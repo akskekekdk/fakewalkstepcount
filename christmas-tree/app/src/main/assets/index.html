@@ -1076,7 +1076,7 @@ function updateRoomActors(dt){
   const mag=Math.hypot(joy.dx,joy.dy);
   hero.moving = joy.active && mag>0.12;
   if(hero.moving){
-    const SPD=Math.min(W,H)*0.55, k=Math.min(1,mag);
+    const SPD=Math.min(W,H)*0.85, k=Math.min(1,mag);
     hero.x += (joy.dx/mag)*SPD*dt*k;
     hero.y += (joy.dy/mag)*SPD*dt*k;
     if(joy.dx<-0.05) hero.dir=-1; else if(joy.dx>0.05) hero.dir=1;
@@ -1094,7 +1094,7 @@ function updateRoomActors(dt){
   if(hero.y>=b.maxY-3 && joy.dy>0.3) exitToHub();
 }
 // 3D 허브(마을): 월드에서 걷기 + 강아지 따라오기 + 건물 접근 시 입장
-const WALK=2.2;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
+const WALK=3.8;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
   const tvx = joy.active? joy.dx*WALK : 0;

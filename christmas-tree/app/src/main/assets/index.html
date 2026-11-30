@@ -1367,15 +1367,15 @@ function bldCottage({x,base,bw,wallH,roofH,s,b}){
 // ── 조경 오브젝트(빌보드) ──
 function bbTree(pr){
   const s=pr.sc, x=pr.sx, base=pr.sy;
-  ctx.save(); ctx.fillStyle='rgba(120,110,120,0.2)'; ctx.beginPath(); ctx.ellipse(x,base,s*0.6,s*0.16,0,0,6.2832); ctx.fill(); ctx.restore();
-  ctx.fillStyle='#8a6a44'; rr(x-s*0.09,base-s*0.6,s*0.18,s*0.6,s*0.03); ctx.fill();
-  // 아래→위 4단 복슬 눈잎
-  for(const [yo,wd] of [[0.62,0.86],[1.1,0.74],[1.55,0.58],[1.95,0.4]]){ const cy=base-s*yo;
-    ctx.fillStyle='#a9cdb0'; ctx.beginPath(); ctx.ellipse(x,cy+s*0.1,s*wd,s*0.46,0,0,6.2832); ctx.fill();
+  ctx.save(); ctx.fillStyle='rgba(120,110,120,0.2)'; ctx.beginPath(); ctx.ellipse(x,base,s*0.42,s*0.11,0,0,6.2832); ctx.fill(); ctx.restore();
+  ctx.fillStyle='#8a6a44'; rr(x-s*0.065,base-s*0.42,s*0.13,s*0.42,s*0.03); ctx.fill();
+  // 아래→위 3단 복슬 눈잎 (작게)
+  for(const [yo,wd] of [[0.44,0.58],[0.76,0.48],[1.06,0.34]]){ const cy=base-s*yo;
+    ctx.fillStyle='#a9cdb0'; ctx.beginPath(); ctx.ellipse(x,cy+s*0.07,s*wd,s*0.32,0,0,6.2832); ctx.fill();
     ctx.fillStyle='#ffffff';
-    ctx.beginPath(); ctx.ellipse(x-s*wd*0.42,cy+s*0.04,s*wd*0.5,s*0.3,0,0,6.2832);
-    ctx.ellipse(x+s*wd*0.42,cy+s*0.04,s*wd*0.5,s*0.3,0,0,6.2832);
-    ctx.ellipse(x,cy-s*0.06,s*wd*0.78,s*0.4,0,0,6.2832); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(x-s*wd*0.42,cy+s*0.03,s*wd*0.5,s*0.21,0,0,6.2832);
+    ctx.ellipse(x+s*wd*0.42,cy+s*0.03,s*wd*0.5,s*0.21,0,0,6.2832);
+    ctx.ellipse(x,cy-s*0.04,s*wd*0.78,s*0.28,0,0,6.2832); ctx.fill(); }
 }
 function bbSnowman(pr){
   const s=pr.sc, x=pr.sx, base=pr.sy;
@@ -1498,13 +1498,14 @@ function bbLamp(pr){
   ctx.fillStyle='rgba(255,255,255,0.85)'; rr(x-s*0.12,base-ph-s*0.19,s*0.24,s*0.05,2); ctx.fill();
 }
 const SCENERY=[
-  {t:'tree',px:-3.1,pz:5.6},{t:'tree',px:3.1,pz:6.0},{t:'tree',px:-3.2,pz:9.2},
-  {t:'tree',px:3.2,pz:9.8},{t:'tree',px:0,pz:11},{t:'tree',px:-2.8,pz:2.4},{t:'tree',px:2.8,pz:2.6},
-  {t:'snowman',px:1.15,pz:3.6},{t:'bench',px:-1.15,pz:3.7},
+  {t:'tree',px:-3.4,pz:8.8},{t:'tree',px:3.4,pz:8.8},{t:'tree',px:-1.75,pz:9.3},
+  {t:'tree',px:1.75,pz:9.3},{t:'tree',px:0,pz:10.2},{t:'tree',px:-3.5,pz:10.6},{t:'tree',px:3.5,pz:10.8},
+  {t:'palm',px:-3.5,pz:8.4},
+  {t:'snowman',px:1.5,pz:2.8},{t:'bench',px:-1.3,pz:3.0},
   {t:'table',px:-1.45,pz:7.0},{t:'lamp',px:1.45,pz:7.0},
   {t:'bush',px:-1.0,pz:3.4},{t:'bush',px:1.0,pz:3.5},{t:'bush',px:-2.4,pz:6.6},{t:'bush',px:2.4,pz:6.8},
   {t:'bush',px:1.95,pz:5.1},
-  {t:'palm',px:-1.95,pz:6.3},{t:'pond',px:-2.4,pz:8.4},
+  {t:'pond',px:-2.4,pz:8.9},
   {t:'fence',px:2.75,pz:5.6},{t:'fence',px:-2.75,pz:4.6},
   {t:'rock',px:2.5,pz:7.6},{t:'rock',px:-2.9,pz:3.0},{t:'rock',px:3.0,pz:3.4},
   {t:'grass',px:-1.05,pz:2.0},{t:'grass',px:1.05,pz:2.0},{t:'grass',px:-1.25,pz:6.4},{t:'grass',px:1.25,pz:6.4},

@@ -1184,9 +1184,12 @@ function drawJoystick(){
 // ── 3D 허브(눈 쌓인 마을): 원근 바닥 + 건물 + 캐릭터 빌보드 ──
 function drawGround(){
   const hor=HOR();
-  // 밝은 겨울 낮 파스텔 하늘
-  const sg=ctx.createLinearGradient(0,0,0,hor); sg.addColorStop(0,'#bcd2e8'); sg.addColorStop(1,'#eef1ec');
+  // 밝은 겨울 낮, 따뜻한 파스텔 하늘 + 부드러운 햇살
+  const sg=ctx.createLinearGradient(0,0,0,hor); sg.addColorStop(0,'#bcd2e8'); sg.addColorStop(0.6,'#dfe6e6'); sg.addColorStop(1,'#f6ecdd');
   ctx.fillStyle=sg; ctx.fillRect(0,0,W,hor);
+  const sun=ctx.createRadialGradient(W*0.74,hor*0.28,0,W*0.74,hor*0.28,W*0.55);
+  sun.addColorStop(0,'rgba(255,238,205,0.55)'); sun.addColorStop(1,'rgba(255,238,205,0)');
+  ctx.fillStyle=sun; ctx.fillRect(0,0,W,hor);
   // 뒤쪽 테라코타 벽돌 담장 + 위에 눈
   const wallH=H*0.072, wy=hor-wallH;
   const bg=ctx.createLinearGradient(0,wy,0,hor); bg.addColorStop(0,'#c78a63'); bg.addColorStop(1,'#b2744c');
@@ -1206,14 +1209,26 @@ function drawGround(){
     ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
   for(let gz=Math.floor(P.pz)-1; gz<=Math.floor(P.pz)+18; gz++){ const a=proj(-7,gz), b=proj(7,gz);
     if(a.sy<hor) continue; ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
-  // 가운데 돌길(원근 디딤돌 한 줄)
-  for(let gz=Math.floor(P.pz); gz<=Math.floor(P.pz)+16; gz++){
-    const pr=proj(0,gz); if(pr.sy<hor+2 || !pr.vis) continue;
-    ctx.fillStyle='rgba(176,168,160,0.5)';
-    ctx.beginPath(); ctx.ellipse(pr.sx,pr.sy,pr.sc*0.17,pr.sc*0.07,0,0,6.2832); ctx.fill();
-    ctx.fillStyle='rgba(226,222,216,0.5)';
-    ctx.beginPath(); ctx.ellipse(pr.sx,pr.sy-pr.sc*0.015,pr.sc*0.12,pr.sc*0.045,0,0,6.2832); ctx.fill();
-  }
+  drawBoardwalk(hor);
+}
+// 나무 데크길(원근) — 앞쪽 광장 + 가운데 길
+function drawBoardwalk(hor){
+  const hw=0.8, z0=Math.max(-1.4,P.pz-1.2), z1=Math.min(10.5,P.pz+15);
+  // 바닥 다각형
+  ctx.beginPath();
+  for(let z=z0; z<=z1+0.001; z+=0.5){ const p=proj(-hw,z); if(z===z0) ctx.moveTo(p.sx,p.sy); else ctx.lineTo(p.sx,p.sy); }
+  for(let z=z1; z>=z0-0.001; z-=0.5){ const p=proj(hw,z); ctx.lineTo(p.sx,p.sy); }
+  ctx.closePath();
+  ctx.fillStyle='#cfa973'; ctx.fill();
+  ctx.strokeStyle='rgba(120,88,52,0.28)'; ctx.lineWidth=1;
+  // 판자 가로선
+  for(let z=Math.ceil(z0*2)/2; z<=z1; z+=0.5){ const a=proj(-hw,z), b=proj(hw,z); ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
+  // 가장자리 라인 + 옅은 눈
+  const lN=proj(-hw,z0), lF=proj(-hw,z1), rN=proj(hw,z0), rF=proj(hw,z1);
+  ctx.strokeStyle='rgba(150,112,70,0.5)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(lN.sx,lN.sy); ctx.lineTo(lF.sx,lF.sy); ctx.moveTo(rN.sx,rN.sy); ctx.lineTo(rF.sx,rF.sy); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(lN.sx-1,lN.sy); ctx.lineTo(lF.sx-1,lF.sy); ctx.moveTo(rN.sx+1,rN.sy); ctx.lineTo(rF.sx+1,rF.sy); ctx.stroke();
 }
 function billboardHero(pr){
   const s=pr.sc*0.26, x=pr.sx, base=pr.sy, bob=P.moving?Math.sin(P.bob)*s*0.1:0;
@@ -1338,6 +1353,13 @@ function bbRose(pr){
     ctx.strokeStyle='#4a8a56'; ctx.lineWidth=Math.max(1,s*0.022); ctx.beginPath(); ctx.moveTo(fx,base); ctx.lineTo(fx,base-s*0.22); ctx.stroke();
     ctx.fillStyle=i===0?'#e8556a':'#f2a6b0'; ctx.beginPath(); ctx.arc(fx,base-s*0.25,s*0.075,0,6.2832); ctx.fill(); }
 }
+function bbFlowerY(pr){   // 노랑 튤립 꽃밭
+  const s=pr.sc, x=pr.sx, base=pr.sy;
+  for(let i=-1;i<=1;i++){ const fx=x+i*s*0.15;
+    ctx.strokeStyle='#4a8a56'; ctx.lineWidth=Math.max(1,s*0.022); ctx.beginPath(); ctx.moveTo(fx,base); ctx.lineTo(fx,base-s*0.24); ctx.stroke();
+    ctx.fillStyle=i===0?'#f6c636':'#fbd96b';
+    ctx.beginPath(); ctx.moveTo(fx-s*0.065,base-s*0.23); ctx.quadraticCurveTo(fx,base-s*0.42,fx+s*0.065,base-s*0.23); ctx.closePath(); ctx.fill(); }
+}
 function bbBench(pr){
   const s=pr.sc, x=pr.sx, base=pr.sy, w=s*0.62, h=s*0.32;
   ctx.save(); ctx.fillStyle='rgba(120,110,120,0.16)'; ctx.beginPath(); ctx.ellipse(x,base,w*0.6,s*0.07,0,0,6.2832); ctx.fill(); ctx.restore();
@@ -1361,9 +1383,13 @@ const SCENERY=[
   {t:'snowman',px:-1.3,pz:4.4},{t:'bench',px:1.3,pz:4.4},
   {t:'table',px:-1.45,pz:7.0},{t:'lamp',px:1.45,pz:7.0},
   {t:'bush',px:-1.0,pz:3.4},{t:'bush',px:1.0,pz:3.5},{t:'bush',px:-2.4,pz:6.6},{t:'bush',px:2.4,pz:6.8},
-  {t:'rose',px:-0.75,pz:2.5},{t:'rose',px:0.75,pz:2.5},{t:'rose',px:-1.5,pz:9.0},{t:'rose',px:1.5,pz:9.0}
+  {t:'bush',px:-1.95,pz:5.0},{t:'bush',px:1.95,pz:5.1},
+  {t:'rose',px:-1.1,pz:2.3},{t:'flowerY',px:1.1,pz:2.3},
+  {t:'flowerY',px:-1.15,pz:5.6},{t:'rose',px:1.15,pz:5.6},
+  {t:'rose',px:-2.1,pz:8.2},{t:'flowerY',px:2.1,pz:8.2},
+  {t:'rose',px:-1.5,pz:9.6},{t:'flowerY',px:1.5,pz:9.6}
 ];
-function drawScenery(o,pr){ if(o.t==='tree')bbTree(pr); else if(o.t==='bush')bbBush(pr); else if(o.t==='rose')bbRose(pr); else if(o.t==='bench')bbBench(pr); else if(o.t==='lamp')bbLamp(pr); else if(o.t==='snowman')bbSnowman(pr); else if(o.t==='table')bbTable(pr); }
+function drawScenery(o,pr){ if(o.t==='tree')bbTree(pr); else if(o.t==='bush')bbBush(pr); else if(o.t==='rose')bbRose(pr); else if(o.t==='flowerY')bbFlowerY(pr); else if(o.t==='bench')bbBench(pr); else if(o.t==='lamp')bbLamp(pr); else if(o.t==='snowman')bbSnowman(pr); else if(o.t==='table')bbTable(pr); }
 function drawHub3(ts,dt){
   drawGround();
   const list=[];
@@ -1376,6 +1402,10 @@ function drawHub3(ts,dt){
   if(!hubSnow){ hubSnow=[]; for(let i=0;i<55;i++) hubSnow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2,v:18+Math.random()*34,ph:Math.random()*6}); }
   ctx.fillStyle='rgba(255,255,255,0.92)';
   for(const f of hubSnow){ f.y+=f.v*dt; f.x+=Math.sin(ts/1000+f.ph)*0.3; if(f.y>H){f.y=-4;f.x=Math.random()*W;} ctx.beginPath(); ctx.arc(f.x,f.y,f.s,0,6.2832); ctx.fill(); }
+  // 포근한 조명(따뜻한 비네트)
+  const vg=ctx.createRadialGradient(W*0.5,H*0.42,Math.min(W,H)*0.3,W*0.5,H*0.55,Math.max(W,H)*0.8);
+  vg.addColorStop(0,'rgba(255,245,225,0)'); vg.addColorStop(1,'rgba(255,214,170,0.14)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
   if(joy.active) drawJoystick();
   drawClock(); drawMinimap();
   ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(60,66,86,0.92)';

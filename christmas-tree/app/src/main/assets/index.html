@@ -821,9 +821,9 @@ let prevTs=0;
 function render(ts){
   const dt=Math.min(0.05,(ts-prevTs)/1000)||0.016; prevTs=ts;
   if(!worldInit) initWorld();
-  if(MODE==='hub'){ updateActors(dt); drawHub(ts); return; }
+  if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
   // 방 안: 배경 장면 + 그 앞에서 걸어다니는 캐릭터/강아지
-  updateActors(dt);
+  updateRoomActors(dt);
   drawBackdrop(ts,dt);
   drawActors();
   if(joy.active) drawJoystick();
@@ -1007,25 +1007,32 @@ let hero={x:0,y:0,dir:1,bob:0,moving:false};
 let dog ={x:0,y:0,dir:1,bob:0,moving:false};
 let joy={active:false, ox:0, oy:0, dx:0, dy:0, id:null};
 let worldInit=false, transitioning=false;
+// 3D(의사원근) 허브용 플레이어/강아지 월드좌표 + 허브 눈
+let P ={px:0, pz:0, vx:0, vz:0, dir:1, bob:0, moving:false};
+let D3={px:-0.6, pz:-0.6, dir:1, bob:0, moving:false};
+let hubSnow=null;
 
-const DOORDEF=[
-  {id:'xmas',  emoji:'🎄', label:'크리스마스', c1:'#2f8a56', c2:'#16502f'},
-  {id:'jai',   emoji:'🏢', label:'자이',       c1:'#3f6098', c2:'#1e3357'},
-  {id:'photo', emoji:'📷', label:'사진',       c1:'#8a5a9c', c2:'#472a55'},
-  {id:'letter',emoji:'💌', label:'편지',       c1:'#c25a6e', c2:'#6e2c3f'}
+// 마을에 서 있는 건물(=각 방 입구). world(px,pz) 좌표.
+const BUILDINGS=[
+  {id:'xmas',  emoji:'🎄', label:'크리스마스', c1:'#2f8a56', c2:'#17502f', px:-1.6, pz:5.0},
+  {id:'jai',   emoji:'🏢', label:'자이',       c1:'#4a6aa0', c2:'#1e3357', px: 1.6, pz:5.0},
+  {id:'photo', emoji:'📷', label:'사진',       c1:'#8a5a9c', c2:'#472a55', px:-1.6, pz:8.6},
+  {id:'letter',emoji:'💌', label:'편지',       c1:'#c25a6e', c2:'#6e2c3f', px: 1.6, pz:8.6}
 ];
-function GEO(){
-  const n=DOORDEF.length, gap=W*0.03;
-  const dw=Math.min(86,(W-gap*(n+1))/n), dh=dw*1.42, topY=H*0.12;
-  const totalW=dw*n+gap*(n-1), x0=(W-totalW)/2;
-  const doors=DOORDEF.map((d,i)=>Object.assign({}, d, {x:x0+i*(dw+gap), y:topY, w:dw, h:dh}));
-  const bounds={minX:24, maxX:W-24, minY:topY+dh*0.62, maxY:H-26};
-  return {doors, dw, dh, topY, bounds};
+const TOWN={minX:-3.4, maxX:3.4, minZ:-1.5, maxZ:10};
+// 의사 3D 투영(바닥 평면). 카메라는 플레이어 뒤·위에서 앞을 바라봄.
+const CAM_H=1.42, CAM_BACK=3.0;
+function HOR(){ return H*0.30; } function FOCAL(){ return H*0.92; }
+function proj(wx,wz){
+  const camX=P.px, camZ=P.pz-CAM_BACK, f=FOCAL();
+  let dz=wz-camZ; const vis=dz>0.35; if(dz<0.35) dz=0.35;
+  return { sx:W/2+(wx-camX)*f/dz, sy:HOR()+(CAM_H*f)/dz, sc:f/dz, dz, vis };
 }
 // 방 안에서 캐릭터가 걷는 바닥(앞쪽)
 function roomBounds(){ return {minX:28, maxX:W-28, minY:H*0.62, maxY:H-H*0.055}; }
 
-function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; worldInit=true; setRoomUI(); }
+function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77;
+  P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=-0.6; D3.pz=-0.6; worldInit=true; setRoomUI(); }
 
 function setRoomUI(){
   const ex=document.getElementById('btnExit');
@@ -1050,7 +1057,7 @@ function spawnActors(inRoom){
   joy.active=false; joy.dx=0; joy.dy=0;
 }
 function enterRoom(id){ joy.active=false; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true); setRoomUI(); }); }
-function exitToHub(){ transition(()=>{ MODE='hub'; spawnActors(false); setRoomUI(); }); }
+function exitToHub(){ transition(()=>{ MODE='hub'; P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=-0.6; D3.pz=-0.6; joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){ joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0; }
@@ -1063,33 +1070,50 @@ window.addEventListener('pointermove', wPointerMove, {passive:true});
 window.addEventListener('pointerup', wPointerUp);
 window.addEventListener('pointercancel', wPointerUp);
 
-function updateActors(dt){
+// 방 안(2D 바닥): 캐릭터 걷기 + 강아지 + 아래로 나가기
+function updateRoomActors(dt){
   if(transitioning){ joy.active=false; return; }
   const mag=Math.hypot(joy.dx,joy.dy);
   hero.moving = joy.active && mag>0.12;
   if(hero.moving){
-    const SPD=Math.min(W,H)*0.6, k=Math.min(1,mag);
+    const SPD=Math.min(W,H)*0.55, k=Math.min(1,mag);
     hero.x += (joy.dx/mag)*SPD*dt*k;
     hero.y += (joy.dy/mag)*SPD*dt*k;
     if(joy.dx<-0.05) hero.dir=-1; else if(joy.dx>0.05) hero.dir=1;
     hero.bob += dt*11;
   } else hero.bob*=0.7;
-  const b = (MODE==='hub')? GEO().bounds : roomBounds();
+  const b = roomBounds();
   hero.x=Math.max(b.minX,Math.min(b.maxX,hero.x));
   hero.y=Math.max(b.minY,Math.min(b.maxY,hero.y));
-  // 강아지: 캐릭터 뒤를 따라옴
   const far=Math.min(W,H)*0.11;
   const tx=hero.x - hero.dir*Math.min(W,H)*0.12, ty=hero.y+Math.min(W,H)*0.03;
   const ddx=tx-dog.x, ddy=ty-dog.y, dd=Math.hypot(ddx,ddy);
   dog.moving = dd>far;
   if(dog.moving){ const sp=Math.min(1,dt*6); dog.x+=ddx*sp; dog.y+=ddy*sp; if(ddx<-1)dog.dir=-1; else if(ddx>1)dog.dir=1; dog.bob+=dt*13; }
   else dog.bob*=0.7;
-  // 전환: 허브=문 입장 / 방=아래로 나가기
-  if(MODE==='hub'){
-    for(const d of GEO().doors){
-      if(hero.x>d.x+8 && hero.x<d.x+d.w-8 && hero.y<=d.y+d.h*0.82){ enterRoom(d.id); break; }
-    }
-  } else if(hero.y>=b.maxY-3 && joy.dy>0.3){ exitToHub(); }
+  if(hero.y>=b.maxY-3 && joy.dy>0.3) exitToHub();
+}
+// 3D 허브(마을): 월드에서 걷기 + 강아지 따라오기 + 건물 접근 시 입장
+const WALK=2.2;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
+function updateHub3(dt){
+  if(transitioning){ joy.active=false; return; }
+  const tvx = joy.active? joy.dx*WALK : 0;
+  const tvz = joy.active? -joy.dy*WALK : 0;   // 위로 밀면 앞으로(+z)
+  const s=Math.min(1,dt*9);
+  P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
+  P.px += P.vx*dt; P.pz += P.vz*dt;
+  P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));
+  P.pz=Math.max(TOWN.minZ,Math.min(TOWN.maxZ,P.pz));
+  P.moving = Math.hypot(P.vx,P.vz)>0.12;
+  if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
+  if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
+  // 강아지: 플레이어 옆·카메라쪽으로 살짝 떨어져 따라옴
+  const tgx=P.px-0.55, tgz=P.pz-0.75;
+  const dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
+  D3.moving = dd>0.25;
+  if(D3.moving){ const k=Math.min(1,dt*4.5); D3.px+=dx*k; D3.pz+=dz*k; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; }
+  else D3.bob*=0.7;
+  for(const b of BUILDINGS){ if(Math.hypot(P.px-b.px,P.pz-b.pz)<0.62){ enterRoom(b.id); break; } }
 }
 
 // ── 캐릭터(여자) + 강아지 ──
@@ -1157,40 +1181,87 @@ function drawJoystick(){
   ctx.restore();
 }
 
-// ── 집(허브): 문 4개 ──
-function drawDoor(d){
-  ctx.save();
-  ctx.fillStyle='rgba(8,12,24,0.6)'; rr(d.x-5,d.y-5,d.w+10,d.h+10,13); ctx.fill();
-  const g=ctx.createLinearGradient(d.x,d.y,d.x,d.y+d.h); g.addColorStop(0,d.c1); g.addColorStop(1,d.c2);
-  ctx.fillStyle=g; rr(d.x,d.y,d.w,d.h,10); ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=2; ctx.stroke();
-  ctx.fillStyle='rgba(255,230,160,0.9)'; ctx.beginPath(); ctx.arc(d.x+d.w-11,d.y+d.h*0.52,3.4,0,6.2832); ctx.fill();
-  ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.font=Math.round(d.w*0.42)+'px serif'; ctx.fillText(d.emoji, d.x+d.w/2, d.y+d.h*0.42);
-  ctx.font='700 '+Math.max(10,Math.round(Math.min(W,H)*0.028))+'px "Space Grotesk",system-ui,sans-serif';
-  ctx.fillStyle='#e8eefc'; ctx.shadowColor='rgba(0,0,0,0.6)'; ctx.shadowBlur=5;
-  ctx.fillText(d.label, d.x+d.w/2, d.y+d.h+13);
-  ctx.restore();
+// ── 3D 허브(눈 쌓인 마을): 원근 바닥 + 건물 + 캐릭터 빌보드 ──
+function drawGround(){
+  const hor=HOR();
+  const sg=ctx.createLinearGradient(0,0,0,hor); sg.addColorStop(0,'#0e1838'); sg.addColorStop(1,'#39507e');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,hor);
+  ctx.save(); ctx.fillStyle='rgba(242,242,224,0.9)'; ctx.shadowColor='rgba(240,240,200,0.5)'; ctx.shadowBlur=20;
+  ctx.beginPath(); ctx.arc(W*0.8,hor*0.42,Math.min(W,H)*0.04,0,6.2832); ctx.fill(); ctx.restore();
+  const gg=ctx.createLinearGradient(0,hor,0,H); gg.addColorStop(0,'#9fabca'); gg.addColorStop(0.5,'#cad3e8'); gg.addColorStop(1,'#eef2fb');
+  ctx.fillStyle=gg; ctx.fillRect(0,hor,W,H-hor);
+  ctx.strokeStyle='rgba(90,110,160,0.26)'; ctx.lineWidth=1;
+  for(let gx=-6; gx<=6; gx++){ const a=proj(gx,P.pz-1), b=proj(gx,P.pz+18);
+    ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
+  for(let gz=Math.floor(P.pz)-1; gz<=Math.floor(P.pz)+18; gz++){ const a=proj(-7,gz), b=proj(7,gz);
+    if(a.sy<hor) continue; ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
 }
-function drawHub(ts){
-  const G=GEO();
-  const fg=ctx.createLinearGradient(0,0,0,H); fg.addColorStop(0,'#2a2238'); fg.addColorStop(0.32,'#3a2e26'); fg.addColorStop(1,'#241a16');
-  ctx.fillStyle=fg; ctx.fillRect(0,0,W,H);
-  const wallY=G.topY+G.dh+16;
-  ctx.strokeStyle='rgba(0,0,0,0.12)'; ctx.lineWidth=1;
-  for(let y=wallY+10; y<H; y+=26){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  const wg=ctx.createLinearGradient(0,0,0,wallY); wg.addColorStop(0,'#1a2140'); wg.addColorStop(1,'#141a30');
-  ctx.fillStyle=wg; ctx.fillRect(0,0,W,wallY);
-  ctx.strokeStyle='rgba(255,255,255,0.05)'; ctx.beginPath(); ctx.moveTo(0,wallY); ctx.lineTo(W,wallY); ctx.stroke();
-  ctx.save(); ctx.fillStyle='rgba(180,70,70,0.16)';
-  ctx.beginPath(); ctx.ellipse(W/2,H*0.72,W*0.34,H*0.17,0,0,6.2832); ctx.fill();
-  ctx.strokeStyle='rgba(230,180,120,0.22)'; ctx.lineWidth=3; ctx.stroke(); ctx.restore();
-  for(const d of G.doors) drawDoor(d);
-  drawActors();
+function billboardHero(pr){
+  const s=pr.sc*0.26, x=pr.sx, base=pr.sy, bob=P.moving?Math.sin(P.bob)*s*0.1:0;
+  ctx.save(); ctx.fillStyle='rgba(30,40,70,0.28)'; ctx.beginPath(); ctx.ellipse(x,base,s*0.7,s*0.24,0,0,6.2832); ctx.fill(); ctx.restore();
+  const by=base-s*1.05+bob;
+  const g=ctx.createLinearGradient(x,by,x,by+s*1.05); g.addColorStop(0,'#e35d5b'); g.addColorStop(1,'#b0333f');
+  ctx.fillStyle=g; rr(x-s*0.6,by,s*1.2,s*1.02,s*0.48); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.92)'; rr(x-s*0.6,by,s*1.2,s*0.2,s*0.1); ctx.fill();
+  const hy=by-s*0.34;
+  ctx.save(); ctx.beginPath(); ctx.arc(x,hy,s*0.6,0,6.2832); ctx.clip();
+  const im=imgs.woman;
+  if(im){ const ar=im.width/im.height, d=s*1.3; let dw=d,dh=d; if(ar>1){dh=d;dw=d*ar;}else{dw=d;dh=d/ar;} ctx.drawImage(im,x-dw/2,hy-dh/2-s*0.04,dw,dh); }
+  else { ctx.fillStyle='#f0c9a0'; ctx.fillRect(x-s*0.6,hy-s*0.6,s*1.2,s*1.2); }
+  ctx.restore();
+  ctx.lineWidth=Math.max(1.5,s*0.05); ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(x,hy,s*0.6,0,6.2832); ctx.stroke();
+  drawMiniHat(x,hy-s*0.18,s*0.8);
+}
+function billboardDog(pr){
+  const s=pr.sc*0.18, x=pr.sx, base=pr.sy, bob=D3.moving?Math.sin(D3.bob)*s*0.12:0;
+  ctx.save(); ctx.fillStyle='rgba(30,40,70,0.24)'; ctx.beginPath(); ctx.ellipse(x,base,s*0.64,s*0.2,0,0,6.2832); ctx.fill(); ctx.restore();
+  const by=base-s*0.85+bob;
+  ctx.strokeStyle='#b9793f'; ctx.lineWidth=s*0.22; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(x+D3.dir*s*0.45,by+s*0.4); ctx.lineTo(x+D3.dir*s*0.9,by+s*0.08+Math.sin(D3.bob*1.5)*s*0.22); ctx.stroke();
+  ctx.fillStyle='#b9793f'; rr(x-s*0.55,by+s*0.05,s*1.1,s*0.78,s*0.4); ctx.fill();
+  const hy=by-s*0.1;
+  ctx.save(); ctx.beginPath(); ctx.arc(x,hy,s*0.56,0,6.2832); ctx.clip();
+  const im=imgs.dog;
+  if(im){ const ar=im.width/im.height, d=s*1.22; let dw=d,dh=d; if(ar>1){dh=d;dw=d*ar;}else{dw=d;dh=d/ar;} ctx.drawImage(im,x-dw/2,hy-dh/2-s*0.02,dw,dh); }
+  else { ctx.fillStyle='#d8a86a'; ctx.fillRect(x-s*0.56,hy-s*0.56,s*1.12,s*1.12); }
+  ctx.restore();
+  ctx.lineWidth=Math.max(1,s*0.05); ctx.strokeStyle='rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(x,hy,s*0.56,0,6.2832); ctx.stroke();
+}
+function billboardBuilding(b,pr){
+  const s=pr.sc, x=pr.sx, base=pr.sy;
+  const bw=0.95*s, bh=1.25*s, near=Math.hypot(P.px-b.px,P.pz-b.pz)<1.35;
+  ctx.save(); ctx.fillStyle='rgba(30,40,70,0.3)'; ctx.beginPath(); ctx.ellipse(x,base,bw*0.62,bw*0.2,0,0,6.2832); ctx.fill(); ctx.restore();
+  const g=ctx.createLinearGradient(x,base-bh,x,base); g.addColorStop(0,b.c1); g.addColorStop(1,b.c2);
+  ctx.fillStyle=g; rr(x-bw/2,base-bh,bw,bh,bw*0.1); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.16)'; ctx.lineWidth=Math.max(1,s*0.008); ctx.stroke();
+  ctx.fillStyle=b.c2; ctx.beginPath(); ctx.moveTo(x-bw*0.6,base-bh); ctx.lineTo(x,base-bh-bh*0.42); ctx.lineTo(x+bw*0.6,base-bh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.moveTo(x-bw*0.5,base-bh); ctx.lineTo(x,base-bh-bh*0.35); ctx.lineTo(x+bw*0.5,base-bh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(18,14,10,0.55)'; rr(x-bw*0.16,base-bh*0.5,bw*0.32,bh*0.5,bw*0.05); ctx.fill();
+  ctx.fillStyle='rgba(255,230,160,0.9)'; ctx.beginPath(); ctx.arc(x+bw*0.1,base-bh*0.25,Math.max(1.5,bw*0.03),0,6.2832); ctx.fill();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=Math.round(bh*0.3)+'px serif'; ctx.fillText(b.emoji, x, base-bh*0.74);
+  ctx.font='700 '+Math.max(11,Math.round(bh*0.15))+'px "Space Grotesk",system-ui,sans-serif';
+  const tw=ctx.measureText(b.label).width+14, ly=base-bh-bh*0.52;
+  ctx.fillStyle= near?'rgba(90,60,30,0.92)':'rgba(10,16,34,0.82)'; rr(x-tw/2,ly-bh*0.13,tw,bh*0.26,6); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.fillText(b.label, x, ly);
+  if(near){ ctx.fillStyle='rgba(255,240,160,0.95)'; ctx.font='700 '+Math.max(10,Math.round(bh*0.14))+'px "Space Grotesk",system-ui,sans-serif';
+    ctx.fillText('들어가기 ▸', x, base+bw*0.28); }
+}
+function drawHub3(ts,dt){
+  drawGround();
+  const list=[];
+  for(const b of BUILDINGS){ const pr=proj(b.px,b.pz); if(pr.vis) list.push({dz:pr.dz, f:()=>billboardBuilding(b,pr)}); }
+  const ph=proj(P.px,P.pz);  list.push({dz:ph.dz, f:()=>billboardHero(ph)});
+  const pd=proj(D3.px,D3.pz); list.push({dz:pd.dz, f:()=>billboardDog(pd)});
+  list.sort((a,b)=>b.dz-a.dz);                 // 먼 것 먼저(원근 겹침)
+  for(const o of list) o.f();
+  if(!hubSnow){ hubSnow=[]; for(let i=0;i<60;i++) hubSnow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2,v:18+Math.random()*34,ph:Math.random()*6}); }
+  ctx.fillStyle='rgba(255,255,255,0.8)';
+  for(const f of hubSnow){ f.y+=f.v*dt; f.x+=Math.sin(ts/1000+f.ph)*0.3; if(f.y>H){f.y=-4;f.x=Math.random()*W;} ctx.beginPath(); ctx.arc(f.x,f.y,f.s,0,6.2832); ctx.fill(); }
   if(joy.active) drawJoystick();
-  ctx.save(); ctx.globalAlpha=0.82; ctx.textAlign='center'; ctx.fillStyle='rgba(220,228,250,0.85)';
+  ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(40,50,80,0.92)';
   ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.026))+'px "Space Grotesk",system-ui,sans-serif';
-  ctx.fillText('드래그해서 걷기 · 문으로 입장 · 방에선 아래로 나가기', W/2, H-14);
+  ctx.fillText('드래그해서 걷기 · 건물에 다가가면 입장', W/2, H-14);
   ctx.restore();
 }
 

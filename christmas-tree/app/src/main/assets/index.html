@@ -17,9 +17,9 @@
   body{margin:0;
     background:radial-gradient(120% 90% at 50% 16%,#0d1430 0%,var(--bg) 45%,var(--bg2) 100%);
     color:var(--ink); font-family:"Space Grotesk",system-ui,sans-serif; overflow:hidden;
-    -webkit-tap-highlight-color:transparent;}
-  #stage{position:fixed; inset:0}
-  canvas{display:block; width:100%; height:100%}
+    -webkit-tap-highlight-color:transparent; touch-action:none; overscroll-behavior:none;}
+  #stage{position:fixed; inset:0; touch-action:none}
+  canvas{display:block; width:100%; height:100%; touch-action:none}
   .hud{position:fixed; top:env(safe-area-inset-top,0); left:0;
     padding:14px 0 0 max(16px,env(safe-area-inset-left,0px));
     font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:12px; line-height:1.55;
@@ -1074,9 +1074,9 @@ window.addEventListener('pointercancel', wPointerUp);
 function updateRoomActors(dt){
   if(transitioning){ joy.active=false; return; }
   const mag=Math.hypot(joy.dx,joy.dy);
-  hero.moving = joy.active && mag>0.12;
+  hero.moving = joy.active && mag>0.08;
   if(hero.moving){
-    const SPD=Math.min(W,H)*0.85, k=Math.min(1,mag);
+    const SPD=Math.min(W,H)*1.15, k=Math.min(1,mag);
     hero.x += (joy.dx/mag)*SPD*dt*k;
     hero.y += (joy.dy/mag)*SPD*dt*k;
     if(joy.dx<-0.05) hero.dir=-1; else if(joy.dx>0.05) hero.dir=1;
@@ -1094,17 +1094,17 @@ function updateRoomActors(dt){
   if(hero.y>=b.maxY-3 && joy.dy>0.3) exitToHub();
 }
 // 3D 허브(마을): 월드에서 걷기 + 강아지 따라오기 + 건물 접근 시 입장
-const WALK=3.8;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
+const WALK=5.6;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
   const tvx = joy.active? joy.dx*WALK : 0;
   const tvz = joy.active? -joy.dy*WALK : 0;   // 위로 밀면 앞으로(+z)
-  const s=Math.min(1,dt*9);
+  const s=Math.min(1,dt*14);
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
   P.px += P.vx*dt; P.pz += P.vz*dt;
   P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));
   P.pz=Math.max(TOWN.minZ,Math.min(TOWN.maxZ,P.pz));
-  P.moving = Math.hypot(P.vx,P.vz)>0.12;
+  P.moving = Math.hypot(P.vx,P.vz)>0.08;
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
   if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
   // 강아지: 플레이어 옆·카메라쪽으로 살짝 떨어져 따라옴

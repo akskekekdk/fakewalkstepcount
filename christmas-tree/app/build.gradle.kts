@@ -40,3 +40,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // 에셋을 https(보안 컨텍스트)로 제공 → WebView에서 WebCrypto(복호화) 사용 가능
+    implementation("androidx.webkit:webkit:1.11.0")
+}

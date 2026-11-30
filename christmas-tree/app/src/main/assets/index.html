@@ -111,6 +111,14 @@
   .gate .lnk{color:#6f80a6; font-size:12px; text-decoration:underline; cursor:pointer; background:none; border:none}
   .gate .copy{background:none; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:6px 12px; font-size:12px; cursor:pointer; align-self:center}
   .gate .row{display:flex; gap:8px} .gate .row input{flex:1}
+  /* ── 월드/방 UI ── */
+  #scrfade{position:fixed; inset:0; background:#04060e; opacity:0; pointer-events:none;
+    transition:opacity .34s ease; z-index:45}
+  #btnExit{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+    left:max(14px,env(safe-area-inset-left,0px)); z-index:30;
+    width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+    background:rgba(10,15,30,0.74); color:var(--ink); font-size:21px; line-height:1; cursor:pointer}
+  #btnExit:active{transform:scale(.95)}
 </style>
 
 <div id="stage"><canvas id="c"></canvas></div>
@@ -124,6 +132,8 @@
   </div>
 </div>
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
+<button id="btnExit" title="나가기" hidden>←</button>
+<div id="scrfade"></div>
 <div class="ctrls">
   <button id="btnTheme" title="테마 바꾸기">🎨</button>
   <button id="btnSound" title="소리">🔊</button>
@@ -142,6 +152,7 @@ let W=0,H=0,DPR=1;
 let parts=[], lights=[], orn=[], snow=[], bgStars=[], baubles=[], gifts=[], fx=[];
 let imgs={dog:null, woman:null};
 let t0=0, started=false, elapsed=0;
+let MODE='hub';                      // 'hub'(집) | 'xmas'(크리스마스 방) | 'jai'(오산 헤리티지 자이 방)
 const ASSEMBLE = RM ? 1 : 14000;
 const ROT_PERIOD = 26000;           // 한 바퀴 도는 시간(ms) — 천천히
 
@@ -809,6 +820,7 @@ function updateHud(el){
 let prevTs=0;
 function render(ts){
   const dt=Math.min(0.05,(ts-prevTs)/1000)||0.016; prevTs=ts;
+  if(MODE!=='xmas'){ renderWorld(ts,dt); return; }   // 집/다른 방은 월드 렌더러로
   if(burst){
     const tb=(ts-burst.t0)/1000;
     if(tb<BURST_DUR){
@@ -961,6 +973,7 @@ document.getElementById('btnReplay').addEventListener('click',replay);
 // 캔버스 탭 → 선물=열기 / 더블탭=폭죽 / 한 번 탭=부서졌다 재생성 (+ 브라우저에선 소리 켜기)
 let lastTapT=0, tapTimer=null;
 cv.addEventListener('pointerdown',e=>{
+  if(MODE!=='xmas') return;      // 집/방 걷기 중엔 트리 탭 동작 끔
   tryResumeAudio();
   const mx=e.clientX, my=e.clientY, now=performance.now();
   const g=giftAt(mx,my,elapsed);
@@ -989,6 +1002,206 @@ document.getElementById('btnTheme').addEventListener('click',()=>{
 if (window.AndroidApp){ const u=document.getElementById('btnUpdTL'); u.hidden=false;
   u.addEventListener('click',()=>{ try{ window.AndroidApp.checkUpdate(); }catch(e){} }); }
 window.addEventListener('resize',()=>{clearTimeout(window._rz); window._rz=setTimeout(resize,160);});
+
+// ════════════ 돌아다니는 월드 (동물의숲 느낌): 집 허브 + 방 입장 ════════════
+let hero={x:0,y:0,dir:1,bob:0,moving:false};
+let joy={active:false, ox:0, oy:0, dx:0, dy:0, id:null};
+let worldInit=false;
+
+function GEO(){
+  const dw=Math.min(120, W*0.26), dh=dw*1.3, topY=H*0.15, off=W*0.06;
+  const doors=[
+    {id:'xmas', x:W*0.5-dw-off, y:topY, w:dw, h:dh, label:'🎄 크리스마스',          emoji:'🎄'},
+    {id:'jai',  x:W*0.5+off,    y:topY, w:dw, h:dh, label:'🏢 오산 헤리티지 자이', emoji:'🏢'}
+  ];
+  const bounds={minX:26, maxX:W-26, minY:topY+dh*0.55, maxY:H-28};
+  return {doors, dw, dh, topY, bounds};
+}
+function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; worldInit=true; setRoomUI(); }
+
+function setRoomUI(){
+  const ex=document.getElementById('btnExit');
+  const ctrls=document.querySelector('.ctrls');
+  const topc=document.querySelector('.topc');
+  if(ex) ex.hidden=(MODE==='hub');
+  if(ctrls) ctrls.style.display=(MODE==='xmas')?'':'none';
+  if(topc)  topc.style.display =(MODE==='xmas')?'':'none';
+}
+
+// ── 화면 전환(페이드) ──
+function transition(cb){
+  const f=document.getElementById('scrfade');
+  if(!f){ cb(); return; }
+  f.style.opacity='1';
+  setTimeout(()=>{ cb(); setTimeout(()=>{ f.style.opacity='0'; }, 60); }, 350);
+}
+function enterRoom(id){ joy.active=false; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); setRoomUI(); }); }
+function exitToHub(){ transition(()=>{ MODE='hub'; setRoomUI(); }); }
+
+// ── 조이스틱(플로팅): 화면 아무 곳이나 드래그 ──
+function wPointerDown(e){ if(MODE!=='hub') return; joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0; }
+function wPointerMove(e){ if(!joy.active || e.pointerId!==joy.id) return;
+  const R=56; let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const m=Math.hypot(dx,dy);
+  if(m>R){ dx=dx/m*R; dy=dy/m*R; } joy.dx=dx/R; joy.dy=dy/R; }
+function wPointerUp(e){ if(e.pointerId===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; } }
+cv.addEventListener('pointerdown', wPointerDown);
+window.addEventListener('pointermove', wPointerMove, {passive:true});
+window.addEventListener('pointerup', wPointerUp);
+window.addEventListener('pointercancel', wPointerUp);
+
+function updateHero(dt){
+  const mag=Math.hypot(joy.dx,joy.dy);
+  hero.moving = joy.active && mag>0.12;
+  if(hero.moving){
+    const SPD=Math.min(W,H)*0.62, k=Math.min(1,mag);
+    hero.x += (joy.dx/mag)*SPD*dt*k;
+    hero.y += (joy.dy/mag)*SPD*dt*k;
+    if(joy.dx<-0.05) hero.dir=-1; else if(joy.dx>0.05) hero.dir=1;
+    hero.bob += dt*11;
+  } else hero.bob*=0.7;
+  const G=GEO(), b=G.bounds;
+  hero.x=Math.max(b.minX,Math.min(b.maxX,hero.x));
+  hero.y=Math.max(b.minY,Math.min(b.maxY,hero.y));
+  for(const d of G.doors){
+    if(hero.x>d.x+8 && hero.x<d.x+d.w-8 && hero.y<=d.y+d.h*0.82){ enterRoom(d.id); break; }
+  }
+}
+
+// ── 캐릭터(여자) ──
+function drawMiniHat(x,y,s){
+  ctx.save();
+  ctx.fillStyle='#d8413f';
+  ctx.beginPath(); ctx.moveTo(x-s*0.5,y-s*0.42); ctx.quadraticCurveTo(x+s*0.1,y-s*1.25,x+s*0.55,y-s*0.5);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.95)';
+  ctx.beginPath(); ctx.arc(x+s*0.55,y-s*0.5,s*0.14,0,6.2832); ctx.fill();
+  ctx.fillRect(x-s*0.55,y-s*0.5,s*1.05,s*0.14);
+  ctx.restore();
+}
+function drawHero(){
+  const x=hero.x, y=hero.y, s=Math.min(W,H)*0.072;
+  const bob=hero.moving?Math.sin(hero.bob)*s*0.1:0;
+  // 그림자
+  ctx.save(); ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x,y+s*0.78,s*0.72,s*0.26,0,0,6.2832); ctx.fill(); ctx.restore();
+  const by=y+bob;
+  // 코트(몸)
+  const g=ctx.createLinearGradient(x,by-s*0.2,x,by+s*1.1); g.addColorStop(0,'#e35d5b'); g.addColorStop(1,'#b0333f');
+  ctx.fillStyle=g; rr(x-s*0.6,by+s*0.02,s*1.2,s*1.02,s*0.48); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.92)'; rr(x-s*0.6,by+s*0.02,s*1.2,s*0.2,s*0.1); ctx.fill();
+  // 머리(여자 얼굴 이미지 원형 클립)
+  const hy=by-s*0.32;
+  ctx.save(); ctx.beginPath(); ctx.arc(x,hy,s*0.6,0,6.2832); ctx.clip();
+  const im=imgs.woman;
+  if(im){ const ar=im.width/im.height, d=s*1.3; let dw=d,dh=d; if(ar>1){dh=d;dw=d*ar;}else{dw=d;dh=d/ar;}
+    ctx.drawImage(im, x-dw/2, hy-dh/2-s*0.04, dw, dh); }
+  else { ctx.fillStyle='#f0c9a0'; ctx.fillRect(x-s*0.6,hy-s*0.6,s*1.2,s*1.2); }
+  ctx.restore();
+  ctx.lineWidth=Math.max(2,s*0.05); ctx.strokeStyle='rgba(255,255,255,0.5)';
+  ctx.beginPath(); ctx.arc(x,hy,s*0.6,0,6.2832); ctx.stroke();
+  drawMiniHat(x,hy-s*0.18,s*0.8);
+}
+function drawJoystick(){
+  ctx.save();
+  ctx.beginPath(); ctx.arc(joy.ox,joy.oy,56,0,6.2832);
+  ctx.fillStyle='rgba(255,255,255,0.07)'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.22)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(joy.ox+joy.dx*56, joy.oy+joy.dy*56, 23,0,6.2832);
+  ctx.fillStyle='rgba(255,255,255,0.55)'; ctx.fill();
+  ctx.restore();
+}
+
+// ── 집(허브) ──
+function drawDoor(d){
+  ctx.save();
+  ctx.fillStyle='rgba(8,12,24,0.6)'; rr(d.x-6,d.y-6,d.w+12,d.h+12,14); ctx.fill();
+  const g=ctx.createLinearGradient(d.x,d.y,d.x,d.y+d.h);
+  if(d.id==='xmas'){ g.addColorStop(0,'#2f8a56'); g.addColorStop(1,'#16502f'); }
+  else { g.addColorStop(0,'#3f6098'); g.addColorStop(1,'#1e3357'); }
+  ctx.fillStyle=g; rr(d.x,d.y,d.w,d.h,11); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=2; ctx.stroke();
+  ctx.fillStyle='rgba(255,230,160,0.9)'; ctx.beginPath(); ctx.arc(d.x+d.w-14,d.y+d.h*0.52,4,0,6.2832); ctx.fill();
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=Math.round(d.w*0.4)+'px serif'; ctx.fillText(d.emoji, d.x+d.w/2, d.y+d.h*0.42);
+  ctx.font='700 '+Math.max(11,Math.round(Math.min(W,H)*0.03))+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillStyle='#e8eefc'; ctx.shadowColor='rgba(0,0,0,0.65)'; ctx.shadowBlur=6;
+  ctx.fillText(d.label, d.x+d.w/2, d.y-15);
+  ctx.restore();
+  ctx.fillStyle='rgba(120,90,60,0.5)'; rr(d.x+d.w*0.1,d.y+d.h+4,d.w*0.8,10,4); ctx.fill();
+}
+function drawHub(ts){
+  const G=GEO();
+  const fg=ctx.createLinearGradient(0,0,0,H); fg.addColorStop(0,'#2a2238'); fg.addColorStop(0.32,'#3a2e26'); fg.addColorStop(1,'#241a16');
+  ctx.fillStyle=fg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,0,0,0.12)'; ctx.lineWidth=1;
+  for(let y=G.topY+G.dh; y<H; y+=26){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  const wg=ctx.createLinearGradient(0,0,0,G.topY+G.dh*0.2); wg.addColorStop(0,'#1a2140'); wg.addColorStop(1,'#141a30');
+  ctx.fillStyle=wg; ctx.fillRect(0,0,W,G.topY+G.dh*0.55);
+  ctx.save(); ctx.fillStyle='rgba(180,70,70,0.16)';
+  ctx.beginPath(); ctx.ellipse(W/2,H*0.66,W*0.34,H*0.2,0,0,6.2832); ctx.fill();
+  ctx.strokeStyle='rgba(230,180,120,0.22)'; ctx.lineWidth=3; ctx.stroke(); ctx.restore();
+  for(const d of G.doors) drawDoor(d);
+  drawHero();
+  if(joy.active) drawJoystick();
+  ctx.save(); ctx.globalAlpha=0.8; ctx.textAlign='center'; ctx.fillStyle='rgba(220,228,250,0.85)';
+  ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.027))+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillText('손가락으로 드래그해서 걸어가 보세요 · 문으로 들어가기', W/2, H-16);
+  ctx.restore();
+}
+
+// ── 오산 헤리티지 자이 방(아파트 외관) ──
+let jaiStars=null, jaiSnow=null;
+function drawJai(ts,dt){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0c1636'); g.addColorStop(0.6,'#0a1024'); g.addColorStop(1,'#05070f');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  if(!jaiStars){ jaiStars=[]; for(let i=0;i<80;i++) jaiStars.push({x:Math.random(),y:Math.random()*0.66,r:Math.random()*1.3+0.3,a:Math.random()*0.5+0.35}); }
+  for(const st of jaiStars){ ctx.globalAlpha=st.a*(0.6+0.4*Math.sin(ts/900+st.x*30)); ctx.fillStyle='#fff';
+    ctx.beginPath(); ctx.arc(st.x*W,st.y*H,st.r,0,6.2832); ctx.fill(); }
+  ctx.globalAlpha=1;
+  // 달
+  ctx.save(); ctx.fillStyle='rgba(240,240,220,0.92)'; ctx.shadowColor='rgba(240,240,200,0.5)'; ctx.shadowBlur=24;
+  ctx.beginPath(); ctx.arc(W*0.82,H*0.16,Math.min(W,H)*0.055,0,6.2832); ctx.fill(); ctx.restore();
+  const groundY=H*0.82;
+  // 뒤쪽 저층 실루엣
+  ctx.fillStyle='#0c1224';
+  for(let i=0;i<5;i++){ const bw=W*0.16, bx=i*W*0.21-W*0.03, bh=H*(0.14+((i*37)%9)/40); ctx.fillRect(bx,groundY-bh,bw,bh); }
+  // 땅
+  ctx.fillStyle='#0b0f1e'; ctx.fillRect(0,groundY,W,H-groundY);
+  // 메인 타워
+  const tw=Math.min(W*0.36,230), th=H*0.58, tx=W/2-tw/2, ty=groundY-th;
+  ctx.fillStyle='#18223c'; rr(tx,ty,tw,th,6); ctx.fill();
+  ctx.strokeStyle='rgba(120,150,210,0.28)'; ctx.lineWidth=1.5; ctx.stroke();
+  // 창문 격자(일부 점등)
+  const cols=6, rows=15, padx=tw*0.1, padyT=th*0.08;
+  const cw=(tw-padx*2)/cols, ch=(th-padyT-th*0.03)/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const lit=(((r*7+c*13+((r*c)%4))%5)===0);
+    ctx.fillStyle= lit?'rgba(255,214,130,0.95)':'rgba(90,120,170,0.16)';
+    ctx.fillRect(tx+padx+c*cw+cw*0.14, ty+padyT+r*ch+ch*0.16, cw*0.72, ch*0.62);
+  }
+  // 옥상 간판: 오산 헤리티지 자이
+  const sy=ty-H*0.055;
+  ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='700 '+Math.max(15,Math.round(Math.min(W,H)*0.04))+'px "Space Grotesk",system-ui,sans-serif';
+  const label='오산 헤리티지 자이', bw=ctx.measureText(label).width+30;
+  ctx.shadowColor='rgba(90,160,255,0.85)'; ctx.shadowBlur=20;
+  ctx.fillStyle='rgba(10,18,40,0.92)'; rr(W/2-bw/2,sy-19,bw,38,10); ctx.fill();
+  ctx.shadowBlur=16; ctx.fillStyle='#bcd6ff'; ctx.fillText(label,W/2,sy);
+  ctx.restore();
+  // 눈
+  if(!jaiSnow){ jaiSnow=[]; for(let i=0;i<70;i++) jaiSnow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2.3,v:22+Math.random()*42,ph:Math.random()*6}); }
+  ctx.fillStyle='rgba(255,255,255,0.85)';
+  for(const f of jaiSnow){ f.y+=f.v*dt; f.x+=Math.sin(ts/1000+f.ph)*0.35; if(f.y>H){f.y=-4;f.x=Math.random()*W;}
+    ctx.beginPath(); ctx.arc(f.x,f.y,f.s,0,6.2832); ctx.fill(); }
+}
+
+function renderWorld(ts,dt){
+  if(!worldInit) initWorld();
+  if(MODE==='hub'){ updateHero(dt); drawHub(ts); }
+  else if(MODE==='jai'){ drawJai(ts,dt); }
+}
+
+(function(){ const ex=document.getElementById('btnExit'); if(ex) ex.addEventListener('click',exitToHub); })();
 
 // ── 하단 코드 에디터 christmas_tree.py ──
 const CODE=[
@@ -1080,7 +1293,7 @@ if(!unlocked && APPROVED_DEVICES.indexOf(DEVID)>=0){
 })();
 
 let pending=2;
-function imgDone(){ pending--; if(pending<=0){ resize(); imagesReady=true; if(unlocked) start(); } }
+function imgDone(){ pending--; if(pending<=0){ resize(); imagesReady=true; initWorld(); } }
 function loadImg(src,key){ const im=new Image(); im.onload=()=>{imgs[key]=im; imgDone();}; im.onerror=imgDone; im.src=src; }
 resize(); requestAnimationFrame(loop);
 loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman');

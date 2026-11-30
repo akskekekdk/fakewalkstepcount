@@ -1394,7 +1394,7 @@ function hlLine(line){
 // ── 접근 승인 게이트 (기기 ID 허용목록 전용) ──
 const _AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 // 승인된 기기 ID만 열 수 있어요. 새 기기를 승인하려면 아래 목록에 기기 ID를 추가하세요.
-const APPROVED_DEVICES=['MUL4UR'];
+const APPROVED_DEVICES=['MUL4UR','CUDVRG'];
 function _getDevId(){ let id=null; try{ id=localStorage.getItem('dev_id'); }catch(e){}
   if(!id){ id=''; for(let i=0;i<6;i++) id+=_AB[Math.floor(Math.random()*32)]; try{ localStorage.setItem('dev_id',id); }catch(e){} }
   return id; }

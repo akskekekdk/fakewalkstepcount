@@ -91,9 +91,60 @@
   #code .ln{display:inline-block; width:26px; color:#44506b; text-align:right; margin-right:12px}
   #code b{font-weight:400}
   #code .k{color:#c792ea} #code .s{color:#7fd88f} #code .n{color:#f78c6c} #code .c{color:#5a6785; font-style:italic}
+  /* ── 접근 승인 게이트 ── */
+  .gate{position:fixed; inset:0; z-index:50; display:grid; place-items:center;
+    padding:max(24px,env(safe-area-inset-top,0px)) 22px;
+    background:radial-gradient(120% 90% at 50% 28%,#0d1430,#04060e); font-family:"Space Grotesk",system-ui,sans-serif}
+  .gate .card{width:min(360px,92vw); display:flex; flex-direction:column; gap:13px; text-align:center}
+  .gate h2{margin:0; font-size:20px; font-weight:700}
+  .gate p{margin:0; color:var(--muted); font-size:13px; line-height:1.6}
+  .gate .idbox{background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:12px; padding:11px; display:flex; flex-direction:column; gap:3px}
+  .gate .idbox .lab{font-size:11px; color:var(--muted)}
+  .gate .idbox .val{font-family:ui-monospace,Menlo,monospace; font-size:23px; letter-spacing:4px; color:var(--gold); font-weight:700}
+  .gate .code{font-family:ui-monospace,Menlo,monospace; font-size:21px; letter-spacing:4px; color:#7fd88f; font-weight:700}
+  .gate input{width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.06);
+    color:var(--ink); font-size:16px; text-align:center; font-family:ui-monospace,Menlo,monospace; letter-spacing:2px; text-transform:uppercase}
+  .gate input:focus{outline:none; border-color:var(--gold)}
+  .gate .btn{padding:14px; border:none; border-radius:12px; cursor:pointer; font-weight:700; font-size:16px; color:#06210f; background:linear-gradient(180deg,#54d983,#2fae55)}
+  .gate .btn:active{transform:scale(.98)}
+  .gate .err{color:#ff8a8a; font-size:12.5px; min-height:1em}
+  .gate .lnk{color:#6f80a6; font-size:12px; text-decoration:underline; cursor:pointer; background:none; border:none}
+  .gate .copy{background:none; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:6px 12px; font-size:12px; cursor:pointer; align-self:center}
+  .gate .row{display:flex; gap:8px} .gate .row input{flex:1}
 </style>
 
 <div id="stage"><canvas id="c"></canvas></div>
+<div class="gate" id="gate" hidden>
+  <div class="card" id="gateUser">
+    <div style="font-size:34px">🔒</div>
+    <h2>승인된 기기 전용</h2>
+    <p>승인된 기기에서만 열려요.<br>아래 <b>기기 ID</b>를 소유자에게 전달하고<br>받은 <b>활성화 코드</b>를 입력하세요.</p>
+    <div class="idbox"><span class="lab">이 기기 ID</span><span class="val" id="gDevId">------</span></div>
+    <button class="copy" id="gCopy">ID 복사</button>
+    <input id="gCode" placeholder="활성화 코드" maxlength="8" autocomplete="off">
+    <button class="btn" id="gUnlock">잠금 해제</button>
+    <div class="err" id="gErr"></div>
+    <button class="lnk" id="gAdminLink">관리자</button>
+  </div>
+  <div class="card" id="gateAdmin" hidden>
+    <div style="font-size:30px">🔑</div>
+    <h2>관리자 승인</h2>
+    <div id="gAdminAuth">
+      <p>관리자 PIN을 입력하세요.</p>
+      <input id="gPin" placeholder="PIN" inputmode="numeric" maxlength="6" autocomplete="off" style="letter-spacing:4px">
+      <button class="btn" id="gPinOk" style="margin-top:10px">확인</button>
+      <div class="err" id="gPinErr"></div>
+    </div>
+    <div id="gAdminTool" hidden>
+      <p>기기 사용자가 보내준 <b>기기 ID</b>를 넣으면<br>활성화 코드가 나와요.</p>
+      <div class="row"><input id="gTargetId" placeholder="기기 ID" maxlength="6"><button class="btn" id="gGen" style="padding:13px 16px">코드</button></div>
+      <div class="idbox" id="gGenOut" hidden><span class="lab">활성화 코드</span><span class="code" id="gGenCode"></span></div>
+      <p style="margin-top:8px">또는 이 기기를 바로 승인:</p>
+      <button class="btn" id="gSelfUnlock">이 기기 잠금 해제</button>
+    </div>
+    <button class="lnk" id="gBack">← 뒤로</button>
+  </div>
+</div>
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
 <div class="ctrls">
   <button id="btnTheme" title="테마 바꾸기">🎨</button>
@@ -1027,8 +1078,45 @@ function hlLine(line){
   el.innerHTML=make()+'\n'+make();
 })();
 
+// ── 접근 승인 게이트 ──
+const _AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const _SECRET='YXNRG5VNAQTSCS7HM7N27M9D';
+const _OWNER_PIN_HASH=828693701;
+function _h32(s){ let h=2166136261>>>0; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
+function _enc(n,len){ let s=''; for(let i=0;i<len;i++){ s=_AB[n%32]+s; n=Math.floor(n/32);} return s; }
+function _actCode(id){ return _enc(_h32(_SECRET+':act:'+(''+id).toUpperCase()),6); }
+function _getDevId(){ let id=null; try{ id=localStorage.getItem('dev_id'); }catch(e){}
+  if(!id){ id=''; for(let i=0;i<6;i++) id+=_AB[Math.floor(Math.random()*32)]; try{ localStorage.setItem('dev_id',id); }catch(e){} }
+  return id; }
+let unlocked=false, imagesReady=false;
+try{ unlocked=localStorage.getItem('unlocked')==='1'; }catch(e){}
+const DEVID=_getDevId();
+function gateUnlock(){ unlocked=true; try{ localStorage.setItem('unlocked','1'); }catch(e){}
+  const g=document.getElementById('gate'); if(g) g.hidden=true; if(imagesReady) start(); }
+(function initGate(){
+  const g=document.getElementById('gate'); if(!g) return;
+  const dv=document.getElementById('gDevId'); if(dv) dv.textContent=DEVID;
+  if(unlocked){ g.hidden=true; return; }
+  g.hidden=false;
+  const $=id=>document.getElementById(id), err=$('gErr');
+  $('gCopy').onclick=()=>{ try{ navigator.clipboard.writeText(DEVID);}catch(e){} };
+  function tryUnlock(){ const c=($('gCode').value||'').trim().toUpperCase();
+    if(c && c===_actCode(DEVID)) gateUnlock(); else err.textContent='코드가 올바르지 않아요.'; }
+  $('gUnlock').onclick=tryUnlock;
+  $('gCode').addEventListener('keydown',e=>{ if(e.key==='Enter') tryUnlock(); });
+  $('gAdminLink').onclick=()=>{ $('gateUser').hidden=true; $('gateAdmin').hidden=false; };
+  $('gBack').onclick=()=>{ $('gateAdmin').hidden=true; $('gateUser').hidden=false; };
+  $('gPinOk').onclick=()=>{ const pin=($('gPin').value||'').trim();
+    if(_h32(_SECRET+':pin:'+pin)===_OWNER_PIN_HASH){ $('gAdminAuth').hidden=true; $('gAdminTool').hidden=false; }
+    else $('gPinErr').textContent='PIN이 틀렸어요.'; };
+  $('gPin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('gPinOk').click(); });
+  $('gGen').onclick=()=>{ const id=($('gTargetId').value||'').trim().toUpperCase();
+    if(id.length>=4){ $('gGenCode').textContent=_actCode(id); $('gGenOut').hidden=false; } else $('gGenCode').textContent=''; };
+  $('gSelfUnlock').onclick=gateUnlock;
+})();
+
 let pending=2;
-function imgDone(){ pending--; if(pending<=0){ resize(); start(); } }
+function imgDone(){ pending--; if(pending<=0){ resize(); imagesReady=true; if(unlocked) start(); } }
 function loadImg(src,key){ const im=new Image(); im.onload=()=>{imgs[key]=im; imgDone();}; im.onerror=imgDone; im.src=src; }
 resize(); requestAnimationFrame(loop);
 loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman');

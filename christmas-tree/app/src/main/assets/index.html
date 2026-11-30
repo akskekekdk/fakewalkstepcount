@@ -1019,7 +1019,7 @@ const BUILDINGS=[   // 가로 1줄(1×4): 왼→오
   {id:'jai',   emoji:'🏢', label:'자이',       style:'shop',    c1:'#4a6aa0', c2:'#1e3357', px: 0.86,pz:7.6},
   {id:'letter',emoji:'💌', label:'편지',       style:'cottage', c1:'#c25a6e', c2:'#6e2c3f', px: 2.6, pz:7.6}
 ];
-const TOWN={minX:-3.6, maxX:3.6, minZ:-1.5, maxZ:9};
+const TOWN={minX:-6.5, maxX:6.5, minZ:-3.0, maxZ:15};
 // 의사 3D 투영(바닥 평면). 카메라는 플레이어 뒤·위에서 앞을 바라봄.
 const CAM_H=1.42, CAM_BACK=2.4;
 function HOR(){ return H*0.30; } function FOCAL(){ return H*0.74; }
@@ -1204,12 +1204,29 @@ function drawGround(){
   const gg=ctx.createLinearGradient(0,hor,0,H); gg.addColorStop(0,'#e7e4ea'); gg.addColorStop(0.5,'#f2eef2'); gg.addColorStop(1,'#faf6f4');
   ctx.fillStyle=gg; ctx.fillRect(0,hor,W,H-hor);
   // 은은한 격자(연한 베이지)
-  ctx.strokeStyle='rgba(176,166,160,0.16)'; ctx.lineWidth=1;
-  for(let gx=-6; gx<=6; gx++){ const a=proj(gx,P.pz-1), b=proj(gx,P.pz+18);
+  ctx.strokeStyle='rgba(176,166,160,0.15)'; ctx.lineWidth=1;
+  for(let gx=-10; gx<=10; gx++){ const a=proj(gx,P.pz-1), b=proj(gx,P.pz+20);
     ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
-  for(let gz=Math.floor(P.pz)-1; gz<=Math.floor(P.pz)+18; gz++){ const a=proj(-7,gz), b=proj(7,gz);
+  for(let gz=Math.floor(P.pz)-1; gz<=Math.floor(P.pz)+20; gz++){ const a=proj(-11,gz), b=proj(11,gz);
     if(a.sy<hor) continue; ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
+  drawGroundDetail(hor);
   drawBoardwalk(hor);
+}
+// 바닥 디테일(잔디·조약돌·눈반짝) — 월드 고정, 동물의숲 느낌
+function h2(a,b){ const n=Math.sin(a*127.1+b*311.7)*43758.5453; return n-Math.floor(n); }
+function drawGroundDetail(hor){
+  const z0=Math.floor(P.pz)-1, z1=Math.floor(P.pz)+19;
+  for(let gz=z0; gz<=z1; gz++) for(let gx=-10; gx<=10; gx++){
+    if(h2(gx,gz)<0.4) continue;
+    const wx=gx+(h2(gx+9,gz)-0.5)*0.85, wz=gz+(h2(gx,gz+9)-0.5)*0.85;
+    if(Math.abs(wx)<0.95) continue;            // 가운데 길은 비움
+    const pr=proj(wx,wz); if(!pr.vis || pr.sy<hor+2) continue;
+    const s=pr.sc, t=h2(gx*3+1,gz*5+2);
+    if(t<0.5){ ctx.strokeStyle='rgba(122,176,112,0.7)'; ctx.lineWidth=Math.max(1,s*0.01);
+      for(let k=-1;k<=1;k++){ ctx.beginPath(); ctx.moveTo(pr.sx+k*s*0.045,pr.sy); ctx.lineTo(pr.sx+k*s*0.045,pr.sy-s*0.065); ctx.stroke(); } }
+    else if(t<0.78){ ctx.fillStyle='rgba(176,170,162,0.55)'; ctx.beginPath(); ctx.ellipse(pr.sx,pr.sy,s*0.05,s*0.025,0,0,6.2832); ctx.fill(); }
+    else { ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(pr.sx,pr.sy,Math.max(0.8,s*0.014),0,6.2832); ctx.fill(); }
+  }
 }
 // 나무 데크길(원근) — 앞쪽 광장 + 가운데 길
 function drawBoardwalk(hor){
@@ -1512,7 +1529,15 @@ const SCENERY=[
   {t:'rose',px:-1.1,pz:2.4},{t:'flowerY',px:1.1,pz:2.4},
   {t:'flowerY',px:-1.15,pz:5.6},{t:'rose',px:1.15,pz:5.6},
   {t:'rose',px:-2.1,pz:8.2},{t:'flowerY',px:2.1,pz:8.2},
-  {t:'rose',px:-1.5,pz:9.6},{t:'flowerY',px:1.5,pz:9.6}
+  {t:'rose',px:-1.5,pz:9.6},{t:'flowerY',px:1.5,pz:9.6},
+  // 넓어진 맵 둘레 채우기
+  {t:'tree',px:-5.2,pz:5.0},{t:'tree',px:5.2,pz:5.2},{t:'tree',px:-5.6,pz:8.5},{t:'tree',px:5.6,pz:8.8},
+  {t:'tree',px:-4.6,pz:12.0},{t:'tree',px:4.6,pz:12.3},{t:'tree',px:0,pz:13.5},
+  {t:'bush',px:-4.4,pz:3.4},{t:'bush',px:4.4,pz:3.6},{t:'bush',px:-4.8,pz:6.6},{t:'bush',px:4.8,pz:6.8},
+  {t:'rose',px:-3.8,pz:2.6},{t:'flowerY',px:3.8,pz:2.6},{t:'flowerY',px:-4.2,pz:10.5},{t:'rose',px:4.2,pz:10.5},
+  {t:'rock',px:-4.9,pz:4.4},{t:'rock',px:5.0,pz:9.4},{t:'fence',px:-4.2,pz:5.6},{t:'fence',px:4.2,pz:5.8},
+  {t:'grass',px:-3.6,pz:4.0},{t:'grass',px:3.6,pz:4.2},{t:'grass',px:-3.9,pz:7.8},{t:'grass',px:3.9,pz:7.8},
+  {t:'snowman',px:-4.0,pz:8.0}
 ];
 function drawScenery(o,pr){ const f={tree:bbTree,bush:bbBush,rose:bbRose,flowerY:bbFlowerY,bench:bbBench,lamp:bbLamp,snowman:bbSnowman,table:bbTable,pond:bbPond,palm:bbPalm,fence:bbFence,rock:bbRock,grass:bbGrass}[o.t]; if(f) f(pr); }
 function drawHub3(ts,dt){
@@ -1563,7 +1588,8 @@ function drawMinimap(){
   ctx.fillStyle='rgba(222,236,224,0.92)'; ctx.strokeStyle='rgba(120,150,120,0.45)'; ctx.lineWidth=2;
   rr(x,y,S,S,12); ctx.fill(); ctx.stroke();
   rr(x+1,y+1,S-2,S-2,11); ctx.clip();
-  const mp=(wx,wz)=>[x+8+((wx+4)/8)*(S-16), y+S-8-((wz+2)/13)*(S-16)];
+  const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ;
+  const mp=(wx,wz)=>[x+8+((wx-TOWN.minX)/spanX)*(S-16), y+S-8-((wz-TOWN.minZ)/spanZ)*(S-16)];
   // 조경(나무) 점
   for(const o of SCENERY){ if(o.t!=='tree') continue; const [mx,my]=mp(o.px,o.pz);
     ctx.fillStyle='rgba(120,180,130,0.8)'; ctx.beginPath(); ctx.arc(mx,my,2.2,0,6.2832); ctx.fill(); }
@@ -1603,43 +1629,69 @@ function drawBush(x,gy,s){
   ctx.beginPath(); ctx.moveTo(x,gy-s*2.2); ctx.lineTo(x-s*0.55,gy-s*0.85); ctx.lineTo(x+s*0.55,gy-s*0.85); ctx.closePath(); ctx.fill();
   ctx.fillStyle='rgba(255,255,255,0.5)'; ctx.fillRect(x-s*0.08,gy-s*0.1,s*0.16,s*0.4);
 }
+function xiTower(tx,ty,tw,th){
+  const g=ctx.createLinearGradient(tx,0,tx+tw,0); g.addColorStop(0,'#aeb6c1'); g.addColorStop(0.5,'#ccd3db'); g.addColorStop(1,'#a6aeba');
+  ctx.fillStyle=g; ctx.fillRect(tx,ty,tw,th);
+  ctx.strokeStyle='rgba(110,120,135,0.4)'; ctx.lineWidth=1; ctx.strokeRect(tx,ty,tw,th);
+  ctx.fillStyle='#9aa2ad'; ctx.fillRect(tx+tw*0.32,ty-th*0.025,tw*0.36,th*0.025);   // 옥탑
+  const cols=Math.max(3,Math.round(tw/12)), rows=Math.max(7,Math.round(th/13)), cw=tw/cols, ch=th/rows;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){ ctx.fillStyle=((r*3+c)%3===0)?'rgba(90,110,132,0.3)':'rgba(158,176,196,0.45)';
+    ctx.fillRect(tx+c*cw+cw*0.17, ty+r*ch+ch*0.2, cw*0.66, ch*0.52); }
+}
 function drawJaiScene(ts,dt){
-  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0c1636'); g.addColorStop(0.55,'#0a1024'); g.addColorStop(1,'#070b16');
+  // 낮 하늘(사진 느낌)
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#bcd6ec'); g.addColorStop(0.5,'#dbe6ee'); g.addColorStop(1,'#eef1ec');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  if(!jaiStars){ jaiStars=[]; for(let i=0;i<70;i++) jaiStars.push({x:Math.random(),y:Math.random()*0.5,r:Math.random()*1.3+0.3,a:Math.random()*0.5+0.35}); }
-  for(const st of jaiStars){ ctx.globalAlpha=st.a*(0.6+0.4*Math.sin(ts/900+st.x*30)); ctx.fillStyle='#fff';
-    ctx.beginPath(); ctx.arc(st.x*W,st.y*H,st.r,0,6.2832); ctx.fill(); }
-  ctx.globalAlpha=1;
-  ctx.save(); ctx.fillStyle='rgba(240,240,220,0.92)'; ctx.shadowColor='rgba(240,240,200,0.5)'; ctx.shadowBlur=24;
-  ctx.beginPath(); ctx.arc(W*0.85,H*0.12,Math.min(W,H)*0.048,0,6.2832); ctx.fill(); ctx.restore();
-  const groundY=H*0.6, u=Math.min(W*0.26,170);
-  drawTower(W*0.5-u*1.15, groundY-H*0.4,  u*0.8,  H*0.4);      // 좌측 동
-  drawTower(W*0.5+u*0.35, groundY-H*0.37, u*0.8,  H*0.37);     // 우측 동
-  drawTower(W*0.5-u*0.42, groundY-H*0.5,  u*0.95, H*0.5);      // 중앙(가장 높음)
-  // 옥상 간판
-  const sy=groundY-H*0.5-H*0.045;
-  ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.font='700 '+Math.max(14,Math.round(Math.min(W,H)*0.037))+'px "Space Grotesk",system-ui,sans-serif';
-  const label='오산 헤리티지 자이', bw=ctx.measureText(label).width+28;
-  ctx.shadowColor='rgba(90,160,255,0.85)'; ctx.shadowBlur=20;
-  ctx.fillStyle='rgba(10,18,40,0.92)'; rr(W/2-bw/2,sy-17,bw,34,9); ctx.fill();
-  ctx.shadowBlur=15; ctx.fillStyle='#bcd6ff'; ctx.fillText(label,W/2,sy);
-  ctx.restore();
-  // 광장 바닥
-  drawRoomFloor('#1a2436','#0c1322');
-  // 중앙 동 로비(입구)
-  const lobW=u*0.5, lobH=H*0.08, lobX=W/2-lobW/2, lobY=groundY-lobH;
-  const lg=ctx.createLinearGradient(0,lobY,0,lobY+lobH); lg.addColorStop(0,'rgba(255,224,150,0.9)'); lg.addColorStop(1,'rgba(255,200,110,0.5)');
-  ctx.fillStyle=lg; rr(lobX,lobY,lobW,lobH,6); ctx.fill();
-  ctx.fillStyle='rgba(20,30,50,0.55)'; ctx.fillRect(W/2-1.5,lobY+4,3,lobH-4);
-  // 조경(관목)
-  drawBush(W*0.12,groundY+H*0.03,13); drawBush(W*0.88,groundY+H*0.03,13);
-  drawBush(W*0.23,groundY+H*0.08,10); drawBush(W*0.8,groundY+H*0.09,11);
+  const groundY=H*0.62;
+  // 뒤쪽 고층 회색 동들(오산 헤리티지 자이 단지)
+  xiTower(W*0.00, groundY-H*0.46, W*0.15, H*0.46);
+  xiTower(W*0.17, groundY-H*0.53, W*0.16, H*0.53);
+  xiTower(W*0.40, groundY-H*0.58, W*0.18, H*0.58);
+  xiTower(W*0.64, groundY-H*0.51, W*0.16, H*0.51);
+  xiTower(W*0.83, groundY-H*0.44, W*0.16, H*0.44);
+  // 입구 게이트(아치 빔 + 기둥)
+  const gH=H*0.16, gY=groundY-gH, colW=W*0.075, gL=W*0.18, gR=W*0.82;
+  ctx.fillStyle='#ece9e2';
+  ctx.fillRect(gL,gY,colW,gH); ctx.fillRect(gR-colW,gY,colW,gH);              // 기둥
+  ctx.fillRect(gL,gY,gR-gL,gH*0.3);                                           // 상단 빔
+  ctx.strokeStyle='rgba(150,150,138,0.45)'; ctx.lineWidth=1; ctx.strokeRect(gL,gY,gR-gL,gH*0.3);
+  ctx.fillStyle='#55554f'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='700 '+Math.max(9,Math.round(Math.min(W,H)*0.021))+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillText('SPECIAL LIFE WITH Xi', W/2, gY+gH*0.15);
+  ctx.font='italic 800 '+Math.round(Math.min(W,H)*0.03)+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillStyle='#2b2b2b'; ctx.fillText('Xi', gR-colW/2, gY+gH*0.62);
+  // 도로/광장 바닥
+  drawRoomFloor('#8c929b','#616771');
+  ctx.strokeStyle='rgba(255,255,255,0.22)'; ctx.lineWidth=3; ctx.setLineDash([11,11]);
+  ctx.beginPath(); ctx.moveTo(0,groundY+H*0.14); ctx.lineTo(W,groundY+H*0.14); ctx.stroke(); ctx.setLineDash([]);
+  // 검은 모뉴먼트 간판(좌하단)
+  const sgW=Math.min(W*0.46,260), sgH=H*0.14, sgX=W*0.04, sgY=groundY+H*0.015;
+  ctx.fillStyle='#17171b'; rr(sgX,sgY,sgW,sgH,5); ctx.fill();
+  ctx.fillStyle='#ededf0'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font='italic 800 '+Math.round(sgH*0.42)+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillText('Xi', sgX+sgW/2, sgY+sgH*0.37);
+  ctx.font='700 '+Math.round(sgH*0.165)+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillStyle='#cfcfd4'; ctx.fillText('오산헤리티지자이', sgX+sgW/2, sgY+sgH*0.73);
+  // 배너 폴(우측)
+  const px=W*0.9, pTop=groundY-H*0.34;
+  ctx.strokeStyle='#9aa0a8'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(px,pTop-H*0.02); ctx.lineTo(px,groundY+H*0.02); ctx.stroke();
+  const banW=W*0.1, banH=H*0.17;
+  ctx.fillStyle='#f6f6f2'; ctx.strokeStyle='rgba(150,150,140,0.4)'; rr(px-banW,pTop,banW,banH,3); ctx.fill(); rr(px-banW,pTop,banW,banH,3); ctx.stroke();
+  ctx.fillStyle='#3a5a8c'; ctx.textAlign='center'; ctx.font='700 '+Math.round(Math.min(W,H)*0.018)+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillText('오산',px-banW/2,pTop+banH*0.3); ctx.fillText('헤리티지',px-banW/2,pTop+banH*0.55); ctx.fillText('자이',px-banW/2,pTop+banH*0.8);
+  // 전나무
+  drawTreeMini(W*0.05,groundY-H*0.02,H*0.12); drawTreeMini(W*0.95,groundY-H*0.0,H*0.11);
   // 눈
-  if(!jaiSnow){ jaiSnow=[]; for(let i=0;i<70;i++) jaiSnow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2.3,v:22+Math.random()*42,ph:Math.random()*6}); }
-  ctx.fillStyle='rgba(255,255,255,0.85)';
-  for(const f of jaiSnow){ f.y+=f.v*dt; f.x+=Math.sin(ts/1000+f.ph)*0.35; if(f.y>H){f.y=-4;f.x=Math.random()*W;}
+  if(!jaiSnow){ jaiSnow=[]; for(let i=0;i<60;i++) jaiSnow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2.2,v:20+Math.random()*38,ph:Math.random()*6}); }
+  ctx.fillStyle='rgba(255,255,255,0.82)';
+  for(const f of jaiSnow){ f.y+=f.v*dt; f.x+=Math.sin(ts/1000+f.ph)*0.32; if(f.y>H){f.y=-4;f.x=Math.random()*W;}
     ctx.beginPath(); ctx.arc(f.x,f.y,f.s,0,6.2832); ctx.fill(); }
+}
+function drawTreeMini(x,base,h){   // 간단 전나무(자이 방 전경)
+  ctx.fillStyle='#6a4a30'; ctx.fillRect(x-h*0.04,base-h*0.18,h*0.08,h*0.18);
+  for(const [yo,wd] of [[0.15,0.5],[0.42,0.4],[0.68,0.28]]){ ctx.fillStyle='#3f7a52';
+    ctx.beginPath(); ctx.moveTo(x,base-h*(yo+0.4)); ctx.lineTo(x-h*wd,base-h*yo); ctx.lineTo(x+h*wd,base-h*yo); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(x,base-h*0.95,h*0.12,0,6.2832); ctx.fill();
 }
 
 // ── 사진방: 벽에 액자(너 · 강아지) ──
@@ -1674,7 +1726,7 @@ function drawPhotoScene(ts,dt){
 }
 
 // ── 편지방: 문구는 아래 LETTER 배열에서 바꾸세요 ──
-const LETTER=['메리 크리스마스 🎄','','올 한 해도 네 곁에서','참 따뜻했어.','','늘 고맙고, 많이 사랑해.','— 너의 산타 올림'];
+const LETTER=['우리 짱짱 다윤','화이팅해! 🎄','','늘 응원할게','메리 크리스마스 ⛄'];
 function drawLetterScene(ts,dt){
   const wg=ctx.createLinearGradient(0,0,0,H); wg.addColorStop(0,'#3a2a3a'); wg.addColorStop(0.6,'#2e2230'); wg.addColorStop(1,'#241a24');
   ctx.fillStyle=wg; ctx.fillRect(0,0,W,H);

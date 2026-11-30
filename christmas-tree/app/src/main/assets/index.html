@@ -118,31 +118,9 @@
   <div class="card" id="gateUser">
     <div style="font-size:34px">🔒</div>
     <h2>승인된 기기 전용</h2>
-    <p>승인된 기기에서만 열려요.<br>아래 <b>기기 ID</b>를 소유자에게 전달하고<br>받은 <b>활성화 코드</b>를 입력하세요.</p>
+    <p>이 기기는 아직 승인되지 않았어요.<br>아래 <b>기기 ID</b>를 소유자에게 전달해<br>등록을 요청하세요.</p>
     <div class="idbox"><span class="lab">이 기기 ID</span><span class="val" id="gDevId">------</span></div>
     <button class="copy" id="gCopy">ID 복사</button>
-    <input id="gCode" placeholder="활성화 코드" maxlength="8" autocomplete="off">
-    <button class="btn" id="gUnlock">잠금 해제</button>
-    <div class="err" id="gErr"></div>
-    <button class="lnk" id="gAdminLink">관리자</button>
-  </div>
-  <div class="card" id="gateAdmin" hidden>
-    <div style="font-size:30px">🔑</div>
-    <h2>관리자 승인</h2>
-    <div id="gAdminAuth">
-      <p>관리자 PIN을 입력하세요.</p>
-      <input id="gPin" placeholder="PIN" inputmode="numeric" maxlength="6" autocomplete="off" style="letter-spacing:4px">
-      <button class="btn" id="gPinOk" style="margin-top:10px">확인</button>
-      <div class="err" id="gPinErr"></div>
-    </div>
-    <div id="gAdminTool" hidden>
-      <p>기기 사용자가 보내준 <b>기기 ID</b>를 넣으면<br>활성화 코드가 나와요.</p>
-      <div class="row"><input id="gTargetId" placeholder="기기 ID" maxlength="6"><button class="btn" id="gGen" style="padding:13px 16px">코드</button></div>
-      <div class="idbox" id="gGenOut" hidden><span class="lab">활성화 코드</span><span class="code" id="gGenCode"></span></div>
-      <p style="margin-top:8px">또는 이 기기를 바로 승인:</p>
-      <button class="btn" id="gSelfUnlock">이 기기 잠금 해제</button>
-    </div>
-    <button class="lnk" id="gBack">← 뒤로</button>
   </div>
 </div>
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
@@ -1078,41 +1056,27 @@ function hlLine(line){
   el.innerHTML=make()+'\n'+make();
 })();
 
-// ── 접근 승인 게이트 ──
+// ── 접근 승인 게이트 (기기 ID 허용목록 전용) ──
 const _AB='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const _SECRET='YXNRG5VNAQTSCS7HM7N27M9D';
-const _OWNER_PIN_HASH=828693701;
-function _h32(s){ let h=2166136261>>>0; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h>>>0; }
-function _enc(n,len){ let s=''; for(let i=0;i<len;i++){ s=_AB[n%32]+s; n=Math.floor(n/32);} return s; }
-function _actCode(id){ return _enc(_h32(_SECRET+':act:'+(''+id).toUpperCase()),6); }
+// 승인된 기기 ID만 열 수 있어요. 새 기기를 승인하려면 아래 목록에 기기 ID를 추가하세요.
+const APPROVED_DEVICES=['MUL4UR'];
 function _getDevId(){ let id=null; try{ id=localStorage.getItem('dev_id'); }catch(e){}
   if(!id){ id=''; for(let i=0;i<6;i++) id+=_AB[Math.floor(Math.random()*32)]; try{ localStorage.setItem('dev_id',id); }catch(e){} }
   return id; }
 let unlocked=false, imagesReady=false;
 try{ unlocked=localStorage.getItem('unlocked')==='1'; }catch(e){}
 const DEVID=_getDevId();
-function gateUnlock(){ unlocked=true; try{ localStorage.setItem('unlocked','1'); }catch(e){}
-  const g=document.getElementById('gate'); if(g) g.hidden=true; if(imagesReady) start(); }
+// 앱 처음 열 때 한 번만: 기기 ID가 허용목록에 있으면 승인하고 기억해 둠
+if(!unlocked && APPROVED_DEVICES.indexOf(DEVID)>=0){
+  unlocked=true; try{ localStorage.setItem('unlocked','1'); }catch(e){}
+}
 (function initGate(){
   const g=document.getElementById('gate'); if(!g) return;
   const dv=document.getElementById('gDevId'); if(dv) dv.textContent=DEVID;
   if(unlocked){ g.hidden=true; return; }
   g.hidden=false;
-  const $=id=>document.getElementById(id), err=$('gErr');
-  $('gCopy').onclick=()=>{ try{ navigator.clipboard.writeText(DEVID);}catch(e){} };
-  function tryUnlock(){ const c=($('gCode').value||'').trim().toUpperCase();
-    if(c && c===_actCode(DEVID)) gateUnlock(); else err.textContent='코드가 올바르지 않아요.'; }
-  $('gUnlock').onclick=tryUnlock;
-  $('gCode').addEventListener('keydown',e=>{ if(e.key==='Enter') tryUnlock(); });
-  $('gAdminLink').onclick=()=>{ $('gateUser').hidden=true; $('gateAdmin').hidden=false; };
-  $('gBack').onclick=()=>{ $('gateAdmin').hidden=true; $('gateUser').hidden=false; };
-  $('gPinOk').onclick=()=>{ const pin=($('gPin').value||'').trim();
-    if(_h32(_SECRET+':pin:'+pin)===_OWNER_PIN_HASH){ $('gAdminAuth').hidden=true; $('gAdminTool').hidden=false; }
-    else $('gPinErr').textContent='PIN이 틀렸어요.'; };
-  $('gPin').addEventListener('keydown',e=>{ if(e.key==='Enter') $('gPinOk').click(); });
-  $('gGen').onclick=()=>{ const id=($('gTargetId').value||'').trim().toUpperCase();
-    if(id.length>=4){ $('gGenCode').textContent=_actCode(id); $('gGenOut').hidden=false; } else $('gGenCode').textContent=''; };
-  $('gSelfUnlock').onclick=gateUnlock;
+  const cp=document.getElementById('gCopy');
+  if(cp) cp.onclick=()=>{ try{ navigator.clipboard.writeText(DEVID);}catch(e){} };
 })();
 
 let pending=2;

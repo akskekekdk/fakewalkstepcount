@@ -1146,7 +1146,7 @@ function updateHub3(dt){
   const running = joy.active && mag>0.82;
   const spdK = running?1.55:1;
   runAmt += ((running?1:0)-runAmt)*Math.min(1,dt*9);
-  const tvx = joy.active? joy.dx*WALK*spdK : 0;
+  const tvx = joy.active? -joy.dx*WALK*spdK : 0;   // 3D 카메라(+z뷰) 기준: 입력 x 반전 → 화면과 좌우 일치
   const tvz = joy.active? -joy.dy*WALK*spdK : 0;   // 위로 밀면 앞으로(+z)
   const s=Math.min(1,dt*14);
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
@@ -1178,7 +1178,7 @@ const ROOM3={minX:-2.2, maxX:2.2, minZ:-0.35, maxZ:2.9};
 function updateRoom3(dt){
   if(transitioning){ joy.active=false; return; }
   const RSPD=3.1;
-  const tvx = joy.active? joy.dx*RSPD : 0;
+  const tvx = joy.active? -joy.dx*RSPD : 0;   // 화면과 좌우 일치(입력 x 반전)
   const tvz = joy.active? -joy.dy*RSPD : 0;   // 위로 밀면 방 안쪽(+z)
   const s=Math.min(1,dt*14);
   P.vx+=(tvx-P.vx)*s; P.vz+=(tvz-P.vz)*s;

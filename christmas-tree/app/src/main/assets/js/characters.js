@@ -43,10 +43,10 @@ G3.register('characters', {
     // 얼굴 = 머리 구의 "앞면 캡"(로컬 -z). 사진을 평면(정사영) UV로 입혀 왜곡 0,
     // 실루엣은 머리 구면과 일치 → 접시처럼 튀지 않고 둥근 머리에 그대로 얹힘.
     // HR=머리 반지름, (cx,cy,cz)=머리 중심, capAng=캡 반각(rad).
-    function makeFace(HR, skin, cx, cy, cz, capAng){
-      capAng = capAng || 1.05;
-      var R = HR*1.006;                       // 머리보다 아주 살짝 밖(z-파이팅 방지)
-      var RINGS=9, SEG=40, row=SEG+1;
+    function makeFace(HR, skin, cx, cy, cz, capAng, tilt){
+      capAng = capAng || 1.05; tilt = tilt||0;
+      var R = HR*1.008;                       // 머리보다 아주 살짝 밖(z-파이팅 방지)
+      var RINGS=10, SEG=44, row=SEG+1;
       var pos=[], uv=[], idx=[];
       var maxR = Math.sin(capAng)*R;          // 캡 가장자리의 반경(UV 정규화용)
       for(var ri=0; ri<=RINGS; ri++){
@@ -73,6 +73,7 @@ G3.register('characters', {
       geo.setIndex(idx); geo.computeVertexNormals();
       var mat=G3.curveMat(new THREE.MeshStandardMaterial({color:skin, roughness:0.9, metalness:0.0, side:THREE.DoubleSide}));
       var mesh=new THREE.Mesh(geo, mat);
+      mesh.rotation.x=tilt;                   // 위(높은 카메라) 쪽으로 기울여 얼굴이 잘 보이게
       mesh.position.set(cx, cy, cz);
       return { mesh:mesh, mat:mat, done:false };
     }
@@ -109,21 +110,21 @@ G3.register('characters', {
       var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,0.07,10), M(skin));
       neck.position.y=0.655; g.add(neck);
 
-      // 머리(살색 구) + 뒤/옆 머리카락 캡
+      // 머리(살색 구) + 뒤/옆 머리카락 캡(정면은 넓게 비워 사진이 꽉 차게)
       var headY=0.83, headR=0.21;
       var head=new THREE.Mesh(new THREE.SphereGeometry(headR, 24, 20), M(skin));
       head.position.y=headY; g.add(head);
-      var cap=new THREE.Mesh(new THREE.SphereGeometry(headR*1.06, 24, 20), M(hair));
-      cap.position.set(0, headY+0.028, 0.045);    // 위·뒤(+z)로 밀어 뒤통수/옆 덮기(정면은 비움)
-      cap.scale.set(1.02,1.0,1.0);
+      var cap=new THREE.Mesh(new THREE.SphereGeometry(headR*1.05, 24, 20), M(hair));
+      cap.position.set(0, headY+0.035, 0.085);    // 더 뒤(+z)로 밀어 정면을 크게 비움
+      cap.scale.set(1.0,1.0,0.96);
       g.add(cap);
-      if(opt.hairTuft){ // 여자: 앞머리 살짝
-        var tuft=new THREE.Mesh(new THREE.SphereGeometry(headR*0.95,18,14), M(hair));
-        tuft.position.set(0, headY+0.10, -0.02); tuft.scale.set(1.08,0.62,1.05); g.add(tuft);
+      if(opt.hairTuft){ // 여자: 윗머리 라인만 살짝(얼굴은 안 가림)
+        var tuft=new THREE.Mesh(new THREE.SphereGeometry(headR*0.9,18,14), M(hair));
+        tuft.position.set(0, headY+0.145, 0.0); tuft.scale.set(1.05,0.5,1.0); g.add(tuft);
       }
 
-      // 얼굴 = 머리 앞면 캡(사진 왜곡 없이 둥근 머리에 그대로)
-      var face=makeFace(headR, skin, 0, headY, 0, 1.02);
+      // 얼굴 = 머리 앞면 캡(크게 + 위로 기울여 높은 카메라에서도 사진이 꽉 보임)
+      var face=makeFace(headR, skin, 0, headY, 0, 1.32, 0.42);
       g.add(face.mesh);
 
       g.visible=true;
@@ -163,8 +164,8 @@ G3.register('characters', {
       // 꼬리(뒤 +z, 위로)
       var tail=makeLimb(0.16, 0.028, DOG, null); tail.position.set(0, 0.30, 0.30); tail.rotation.x=-1.05; g.add(tail);
 
-      // 얼굴 = 머리 앞면 캡(사진). 주둥이는 그 아래 턱으로.
-      var face=makeFace(headR, DOG, 0, headY+0.015, headZ, 0.82);
+      // 얼굴 = 머리 앞면 캡(사진, 크게+위로 기울임). 주둥이는 그 아래 턱으로.
+      var face=makeFace(headR, DOG, 0, headY+0.02, headZ, 1.08, 0.3);
       g.add(face.mesh);
 
       return { group:g, legL:fl, legR:fr, legBL:bl, legBR:br, face:face };

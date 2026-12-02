@@ -1006,8 +1006,12 @@ document.getElementById('btnTheme').addEventListener('click',()=>{
   const i=THEME_ORDER.indexOf(themeName);
   setTheme(THEME_ORDER[(i+1)%THEME_ORDER.length]);
 });
-if (window.AndroidApp){ const u=document.getElementById('btnUpdTL'); u.hidden=false;
-  u.addEventListener('click',()=>{ try{ window.AndroidApp.checkUpdate(); }catch(e){} }); }
+if (window.AndroidApp){ const u=document.getElementById('btnUpdTL');
+  u.addEventListener('click',()=>{ try{ window.AndroidApp.checkUpdate(); }catch(e){} });
+  // 네이티브가 새 버전을 찾았을 때만 버튼 노출 (없으면 숨김 유지)
+  window.onUpdateAvailable=(ver)=>{ u.hidden=false; u.title='새 버전 v'+ver+' 업데이트'; };
+  window.onUpToDate=()=>{ u.hidden=true; };
+}
 window.addEventListener('resize',()=>{clearTimeout(window._rz); window._rz=setTimeout(resize,160);});
 
 // ════════════ 돌아다니는 월드 (동물의숲 느낌): 집 허브 + 4개 방 + 강아지 ════════════

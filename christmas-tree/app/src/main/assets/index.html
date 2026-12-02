@@ -1037,10 +1037,13 @@ const TOWN={minX:-9.5, maxX:9.5, minZ:-3.0, maxZ:22};
 // 의사 3D 투영(바닥 평면). 카메라는 플레이어 뒤·위에서 앞을 바라봄.
 const CAM_H=1.42, CAM_BACK=2.4;
 function HOR(){ return H*0.30; } function FOCAL(){ return H*0.74; }
+// 동물의숲식 둥근 월드: 중앙에서 좌우로 멀수록 지면이 아래로 휘어짐
+function curveY(sx){ const o=(sx-W/2)/(W*0.5); return H*0.055*o*o; }
 function proj(wx,wz){
   const camX=P.px, camZ=P.pz-CAM_BACK, f=FOCAL();
   let dz=wz-camZ; const vis=dz>0.35; if(dz<0.35) dz=0.35;
-  return { sx:W/2+(wx-camX)*f/dz, sy:HOR()+(CAM_H*f)/dz, sc:f/dz, dz, vis };
+  const sx=W/2+(wx-camX)*f/dz;
+  return { sx, sy:HOR()+(CAM_H*f)/dz + curveY(sx), sc:f/dz, dz, vis };
 }
 // 방 안에서 캐릭터가 걷는 바닥(앞쪽)
 function roomBounds(){ return {minX:28, maxX:W-28, minY:H*0.62, maxY:H-H*0.055}; }
@@ -1245,35 +1248,36 @@ function drawJoystick(){
 
 // ── 3D 허브(눈 쌓인 마을): 원근 바닥 + 건물 + 캐릭터 빌보드 ──
 function drawGround(){
-  const hor=HOR();
-  // 실제 시각에 따라 낮(밝음)↔밤(남색) 하늘 보간
-  const na=nightAmt();
+  const hor=HOR(), na=nightAmt(), cMax=H*0.085;
+  const hy=(sx)=> hor + curveY(sx);             // 곡선 지평선 y
+  // 하늘(곡선 지평선 위로 넉넉히)
   const sg=ctx.createLinearGradient(0,0,0,hor);
   sg.addColorStop(0,_mix('#bcd2e8','#0f1c45',na)); sg.addColorStop(0.6,_mix('#dfe6e6','#1a2a56',na)); sg.addColorStop(1,_mix('#f6ecdd','#2a3668',na));
-  ctx.fillStyle=sg; ctx.fillRect(0,0,W,hor);
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,hor+cMax+8);
   const sun=ctx.createRadialGradient(W*0.74,hor*0.28,0,W*0.74,hor*0.28,W*0.55);
   sun.addColorStop(0,'rgba(255,238,205,'+(0.55*(1-na)+0.18*na)+')'); sun.addColorStop(1,'rgba(255,238,205,0)');
-  ctx.fillStyle=sun; ctx.fillRect(0,0,W,hor);
-  if(na>0.35){ // 밤하늘 별
-    ctx.fillStyle='rgba(255,255,255,'+((na-0.35)/0.65*0.8)+')';
+  ctx.fillStyle=sun; ctx.fillRect(0,0,W,hor+cMax+8);
+  if(na>0.35){ ctx.fillStyle='rgba(255,255,255,'+((na-0.35)/0.65*0.8)+')';
     for(let i=0;i<26;i++){ const sx2=((i*137.5)%W), sy2=((i*89.3)%(hor*0.8)); ctx.beginPath(); ctx.arc(sx2,sy2,i%3===0?1.4:0.9,0,6.2832); ctx.fill(); } }
-  // 뒤쪽 테라코타 벽돌 담장 + 위에 눈
-  const wallH=H*0.072, wy=hor-wallH;
-  const bg=ctx.createLinearGradient(0,wy,0,hor); bg.addColorStop(0,'#c78a63'); bg.addColorStop(1,'#b2744c');
-  ctx.fillStyle=bg; ctx.fillRect(0,wy,W,wallH);
-  ctx.strokeStyle='rgba(110,72,48,0.32)'; ctx.lineWidth=1;
-  const brH=wallH/3;
-  for(let r=0;r<3;r++){ const ry=wy+r*brH; ctx.beginPath(); ctx.moveTo(0,ry); ctx.lineTo(W,ry); ctx.stroke();
-    for(let bx=(r%2)*18; bx<W; bx+=36){ ctx.beginPath(); ctx.moveTo(bx,ry); ctx.lineTo(bx,ry+brH); ctx.stroke(); } }
-  ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.beginPath();
-  ctx.moveTo(0,wy); for(let bx=0;bx<=W;bx+=24) ctx.lineTo(bx,wy-3+Math.sin(bx*0.3)*1.5); ctx.lineTo(W,wy+5); ctx.lineTo(0,wy+5); ctx.closePath(); ctx.fill();
-  // 따뜻한 눈 바닥
+  // 곡선 지면(눈 바닥)
   const gg=ctx.createLinearGradient(0,hor,0,H); gg.addColorStop(0,'#e7e4ea'); gg.addColorStop(0.5,'#f2eef2'); gg.addColorStop(1,'#faf6f4');
-  ctx.fillStyle=gg; ctx.fillRect(0,hor,W,H-hor);
+  ctx.fillStyle=gg; ctx.beginPath(); ctx.moveTo(0,hy(0));
+  for(let sx=0;sx<=W;sx+=12) ctx.lineTo(sx,hy(sx)); ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+  // 곡선 테라코타 담장(지평선 따라) + 위 눈 + 가로 벽돌줄
+  const wallH=H*0.07;
+  const bg=ctx.createLinearGradient(0,hor-wallH,0,hor); bg.addColorStop(0,'#c78a63'); bg.addColorStop(1,'#b2744c');
+  ctx.fillStyle=bg; ctx.beginPath(); ctx.moveTo(0,hy(0)-wallH);
+  for(let sx=0;sx<=W;sx+=12) ctx.lineTo(sx,hy(sx)-wallH);
+  for(let sx=W;sx>=0;sx-=12) ctx.lineTo(sx,hy(sx)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(110,72,48,0.3)'; ctx.lineWidth=1;
+  for(let r=1;r<3;r++){ ctx.beginPath(); for(let sx=0;sx<=W;sx+=12){ const y=hy(sx)-wallH*(1-r/3); if(sx===0)ctx.moveTo(sx,y); else ctx.lineTo(sx,y);} ctx.stroke(); }
+  ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.moveTo(0,hy(0)-wallH);
+  for(let sx=0;sx<=W;sx+=12) ctx.lineTo(sx,hy(sx)-wallH-3+Math.sin(sx*0.3)*1.3);
+  for(let sx=W;sx>=0;sx-=12) ctx.lineTo(sx,hy(sx)-wallH+4); ctx.closePath(); ctx.fill();
   drawTerrain(hor);                             // 지형 구역(잔디/흙/모래/물/강/연못)
   // 은은한 격자(연한 베이지)
   ctx.strokeStyle='rgba(176,166,160,0.13)'; ctx.lineWidth=1;
-  for(let gx=-14; gx<=14; gx++){ const a=proj(gx,P.pz-1), b=proj(gx,P.pz+24);
+  for(let gx=-14; gx<=14; gx++){ const a=proj(gx,P.pz+1.2), b=proj(gx,P.pz+24);
     ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }
   for(let gz=Math.floor(P.pz)-1; gz<=Math.floor(P.pz)+24; gz++){ const a=proj(-15,gz), b=proj(15,gz);
     if(a.sy<hor) continue; ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke(); }

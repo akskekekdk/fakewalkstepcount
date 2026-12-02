@@ -1138,7 +1138,7 @@ function updateRoomActors(dt){
   if(hero.y>=b.maxY-3 && joy.dy>0.3) exitToHub();
 }
 // 3D 허브(마을): 월드에서 걷기 + 강아지 따라오기 + 건물 접근 시 입장
-const WALK=5.6;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
+const WALK=1.87;  // 걷는 속도(월드단위/초) — 기존 5.6에서 1/3로 낮춤
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
   // 걷기 vs 달리기: 조이스틱을 끝까지 밀면(≈full) 달리기(×1.55)
@@ -1177,7 +1177,7 @@ function updateHub3(dt){
 const ROOM3={minX:-2.2, maxX:2.2, minZ:-0.35, maxZ:2.9};
 function updateRoom3(dt){
   if(transitioning){ joy.active=false; return; }
-  const RSPD=3.1;
+  const RSPD=1.03;   // 실내 이동속도 1/3로
   const tvx = joy.active? -joy.dx*RSPD : 0;   // 화면과 좌우 일치(입력 x 반전)
   const tvz = joy.active? -joy.dy*RSPD : 0;   // 위로 밀면 방 안쪽(+z)
   const s=Math.min(1,dt*14);

@@ -104,7 +104,7 @@
   var HIDE=['terrain','buildings','_ground','_path'];
   function townVisible(v){ scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=v; }); }
   function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005;
-    camera.position.set(0,3.2,-4.8);
+    camera.position.set(0,3.6,-5.9);
     if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }
   function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE;
     if(roomsMod && roomsMod.hide){ try{roomsMod.hide(G3);}catch(e){} } }
@@ -113,7 +113,7 @@
   function setActive(on){ if(on===active) return; active=on; gl.style.display=on?'block':'none'; if(on) resize(); }
 
   // 방 카메라(고정, 실내를 비스듬히 내려다봄)
-  var roomCamPos=new THREE.Vector3(0,3.2,-4.8), roomCamLook=new THREE.Vector3(0,1.05,0.9);
+  var roomCamPos=new THREE.Vector3(0,3.6,-5.9), roomCamLook=new THREE.Vector3(0,1.25,0.85);
   function render(ts,dt){
     buildOnce();
     if(mode==='room'){

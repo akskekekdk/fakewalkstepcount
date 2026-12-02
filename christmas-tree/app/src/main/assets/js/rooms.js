@@ -68,13 +68,12 @@
     var st=G3.state(), imgs=st.imgs||{};
     var g=shell(0xcdb391, 0xf3e2cf, {rug:0xd98b7a, side:0xecd8c0, base:0xcbb79c});
     var wallZ=3.62;
-    var fw=framed(imgs.woman,1.2,1.5,'너'); fw.position.set(-1.2,1.65,wallZ); g.add(fw);
-    var fd=framed(imgs.dog,1.2,1.5,'우리 강아지'); fd.position.set(1.2,1.65,wallZ); g.add(fd);
-    // 가운데 작은 하트(두 액자 사이 벽장식)
-    var hb=msh(new THREE.SphereGeometry(0.16,16,12), mat(0xe79ab0,{roughness:0.7}));
-    hb.scale.set(1.1,0.9,0.5); hb.position.set(0,2.0,wallZ-0.02); g.add(hb);
+    // 액자 3개: 짱짱다윤(여자) · 나(남자) · 우리 강아지
+    var fw=framed(imgs.woman,1.02,1.28,'짱짱다윤'); fw.position.set(-1.5,1.72,wallZ); g.add(fw);
+    var fm=framed(imgs.man,1.02,1.28,'나');         fm.position.set(0,1.72,wallZ);    g.add(fm);
+    var fd=framed(imgs.dog,1.02,1.28,'우리 강아지'); fd.position.set(1.5,1.72,wallZ);  g.add(fd);
     // 화분
-    g.add(plant(-2.2,0,2.6)); g.add(plant(2.2,0,2.6));
+    g.add(plant(-2.3,0,2.7)); g.add(plant(2.3,0,2.7));
     return g;
   }
 

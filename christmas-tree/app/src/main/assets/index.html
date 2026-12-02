@@ -119,6 +119,12 @@
     width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
     background:rgba(10,15,30,0.74); color:var(--ink); font-size:21px; line-height:1; cursor:pointer}
   #btnExit:active{transform:scale(.95)}
+  #btnEmote{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+    left:max(14px,env(safe-area-inset-left,0px)); z-index:30;
+    width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+    background:rgba(255,255,255,0.88); color:#394760; font-size:24px; line-height:1; cursor:pointer;
+    display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
+  #btnEmote:active{transform:scale(.9)}
 </style>
 
 <div id="stage"><canvas id="c"></canvas></div>
@@ -133,6 +139,7 @@
 </div>
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
 <button id="btnExit" title="나가기" hidden>←</button>
+<button id="btnEmote" title="리액션">😀</button>
 <div id="scrfade"></div>
 <div class="ctrls">
   <button id="btnTheme" title="테마 바꾸기">🎨</button>
@@ -1041,7 +1048,9 @@ function setRoomUI(){
   const ex=document.getElementById('btnExit');
   const ctrls=document.querySelector('.ctrls');
   const topc=document.querySelector('.topc');
+  const em=document.getElementById('btnEmote');
   if(ex) ex.hidden=(MODE==='hub');
+  if(em) em.style.display=(MODE==='hub')?'grid':'none';
   if(ctrls) ctrls.style.display=(MODE==='xmas')?'':'none';
   if(topc)  topc.style.display =(MODE==='xmas')?'':'none';
 }
@@ -1060,12 +1069,21 @@ function spawnActors(inRoom){
   dog.x=W*0.58; dog.y=hero.y+H*0.05;
   joy.active=false; joy.dx=0; joy.dy=0;
 }
-function enterRoom(id){ joy.active=false; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true); setRoomUI(); }); }
-function exitToHub(){ transition(()=>{ MODE='hub'; P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; joy.active=false; spawnActors(false); setRoomUI(); }); }
+function enterRoom(id){ joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true); setRoomUI(); }); }
+function exitToHub(){ emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
-function wPointerDown(e){ joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0; }
-function wPointerMove(e){ if(!joy.active || e.pointerId!==joy.id) return;
+function wPointerDown(e){
+  if(MODE==='hub'){
+    // 리액션 휠 열림: 슬롯 선택 / 바깥 탭 닫기
+    if(emoteOpen){ const i=emoteSliceAt(e.clientX,e.clientY); if(i>=0) popBubble(EMOTES[i],'hero'); emoteOpen=false; emoteHover=-1; return; }
+    // ⓐ 칩 탭: 가장 가까운 대상과 상호작용
+    if(chipRect){ const r=chipRect; if(e.clientX>=r.x-8 && e.clientX<=r.x+r.w+8 && e.clientY>=r.y-8 && e.clientY<=r.y+r.h+8){ triggerNearest(); return; } }
+  }
+  joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0; }
+function wPointerMove(e){
+  if(MODE==='hub' && emoteOpen){ emoteHover=emoteSliceAt(e.clientX,e.clientY); return; }
+  if(!joy.active || e.pointerId!==joy.id) return;
   const R=56; let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const m=Math.hypot(dx,dy);
   if(m>R){ dx=dx/m*R; dy=dy/m*R; } joy.dx=dx/R; joy.dy=dy/R; }
 function wPointerUp(e){ if(e.pointerId===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; } }
@@ -1103,8 +1121,13 @@ function updateRoomActors(dt){
 const WALK=5.6;  // 걷는 속도(월드단위/초) — 키우면 빨라져요
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
-  const tvx = joy.active? joy.dx*WALK : 0;
-  const tvz = joy.active? -joy.dy*WALK : 0;   // 위로 밀면 앞으로(+z)
+  // 걷기 vs 달리기: 조이스틱을 끝까지 밀면(≈full) 달리기(×1.55)
+  const mag=Math.hypot(joy.dx,joy.dy);
+  const running = joy.active && mag>0.82;
+  const spdK = running?1.55:1;
+  runAmt += ((running?1:0)-runAmt)*Math.min(1,dt*9);
+  const tvx = joy.active? joy.dx*WALK*spdK : 0;
+  const tvz = joy.active? -joy.dy*WALK*spdK : 0;   // 위로 밀면 앞으로(+z)
   const s=Math.min(1,dt*14);
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
   P.px += P.vx*dt; P.pz += P.vz*dt;
@@ -1113,6 +1136,10 @@ function updateHub3(dt){
   P.moving = Math.hypot(P.vx,P.vz)>0.08;
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
   if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
+  // 달릴 때 발밑 눈먼지 파티클
+  if(running && P.moving){ footSpawnT-=dt; if(footSpawnT<=0){ footSpawnT=0.045; const pr=proj(P.px,P.pz);
+    for(let k=0;k<2;k++) footP.push({x:pr.sx+(Math.random()-0.5)*pr.sc*0.28, y:pr.sy-2,
+      vx:(Math.random()-0.5)*50 - P.dir*36, vy:-26-Math.random()*44, life:0, max:0.42+Math.random()*0.26, sz:1.4+Math.random()*2.2}); } }
   // 남자(두 번째 사람): 여자 왼쪽 옆을 따라 걸음
   { const tx=P.px-0.46, tz=P.pz-0.1, mdx=tx-M3.px, mdz=tz-M3.pz, mdd=Math.hypot(mdx,mdz);
     M3.moving=mdd>0.12; if(M3.moving){ const k=Math.min(1,dt*5); M3.px+=mdx*k; M3.pz+=mdz*k; if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7; }
@@ -1120,6 +1147,11 @@ function updateHub3(dt){
   { const tgx=P.px+0.12, tgz=P.pz-0.4, dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
     D3.moving=dd>0.2; if(D3.moving){ const k=Math.min(1,dt*4.5); D3.px+=dx*k; D3.pz+=dz*k; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; } else D3.bob*=0.7; }
   for(const b of BUILDINGS){ if(Math.hypot(P.px-b.px,P.pz-b.pz)<0.62){ enterRoom(b.id); break; } }
+  updateNearest();
+  // 동반 캐릭터가 가끔 자동으로 리액션(생동감)
+  autoReactT-=dt; if(autoReactT<=0 && !emoteOpen){ autoReactT=7+Math.random()*9;
+    const who=Math.random()<0.5?'man':'dog';
+    popBubble(who==='dog'?pick(['🐾','❤️','🎉']):pick(['😀','👋','❤️','😮']), who); }
 }
 
 // ── 캐릭터(여자) + 강아지 ──
@@ -1210,12 +1242,17 @@ function drawJoystick(){
 // ── 3D 허브(눈 쌓인 마을): 원근 바닥 + 건물 + 캐릭터 빌보드 ──
 function drawGround(){
   const hor=HOR();
-  // 밝은 겨울 낮, 따뜻한 파스텔 하늘 + 부드러운 햇살
-  const sg=ctx.createLinearGradient(0,0,0,hor); sg.addColorStop(0,'#bcd2e8'); sg.addColorStop(0.6,'#dfe6e6'); sg.addColorStop(1,'#f6ecdd');
+  // 실제 시각에 따라 낮(밝음)↔밤(남색) 하늘 보간
+  const na=nightAmt();
+  const sg=ctx.createLinearGradient(0,0,0,hor);
+  sg.addColorStop(0,_mix('#bcd2e8','#0f1c45',na)); sg.addColorStop(0.6,_mix('#dfe6e6','#1a2a56',na)); sg.addColorStop(1,_mix('#f6ecdd','#2a3668',na));
   ctx.fillStyle=sg; ctx.fillRect(0,0,W,hor);
   const sun=ctx.createRadialGradient(W*0.74,hor*0.28,0,W*0.74,hor*0.28,W*0.55);
-  sun.addColorStop(0,'rgba(255,238,205,0.55)'); sun.addColorStop(1,'rgba(255,238,205,0)');
+  sun.addColorStop(0,'rgba(255,238,205,'+(0.55*(1-na)+0.18*na)+')'); sun.addColorStop(1,'rgba(255,238,205,0)');
   ctx.fillStyle=sun; ctx.fillRect(0,0,W,hor);
+  if(na>0.35){ // 밤하늘 별
+    ctx.fillStyle='rgba(255,255,255,'+((na-0.35)/0.65*0.8)+')';
+    for(let i=0;i<26;i++){ const sx2=((i*137.5)%W), sy2=((i*89.3)%(hor*0.8)); ctx.beginPath(); ctx.arc(sx2,sy2,i%3===0?1.4:0.9,0,6.2832); ctx.fill(); } }
   // 뒤쪽 테라코타 벽돌 담장 + 위에 눈
   const wallH=H*0.072, wy=hor-wallH;
   const bg=ctx.createLinearGradient(0,wy,0,hor); bg.addColorStop(0,'#c78a63'); bg.addColorStop(1,'#b2744c');
@@ -1276,6 +1313,9 @@ function drawBoardwalk(hor){
 function billboardHero(pr){
   const s=pr.sc*0.26, x=pr.sx, base=pr.sy, bob=P.moving?Math.sin(P.bob)*s*0.1:0;
   ctx.save(); ctx.fillStyle='rgba(30,40,70,0.28)'; ctx.beginPath(); ctx.ellipse(x,base,s*0.7,s*0.24,0,0,6.2832); ctx.fill(); ctx.restore();
+  // 달릴 때 살짝 앞으로 기울기(상체 shear)
+  const lean=runAmt*0.16*P.dir;
+  ctx.save(); if(lean){ ctx.translate(x,base); ctx.transform(1,0,-lean,1,0,0); ctx.translate(-x,-base); }
   const by=base-s*1.05+bob;
   const g=ctx.createLinearGradient(x,by,x,by+s*1.05); g.addColorStop(0,'#e35d5b'); g.addColorStop(1,'#b0333f');
   ctx.fillStyle=g; rr(x-s*0.6,by,s*1.2,s*1.02,s*0.48); ctx.fill();
@@ -1288,6 +1328,7 @@ function billboardHero(pr){
   ctx.restore();
   ctx.lineWidth=Math.max(1.5,s*0.05); ctx.strokeStyle='rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(x,hy,s*0.6,0,6.2832); ctx.stroke();
   drawMiniHat(x,hy-s*0.18,s*0.8);
+  ctx.restore();
 }
 function billboardMan(pr){
   const s=pr.sc*0.26, x=pr.sx, base=pr.sy, bob=M3.moving?Math.sin(M3.bob)*s*0.1:0;
@@ -1592,6 +1633,7 @@ function drawHub3(ts,dt){
   const pd=proj(D3.px,D3.pz); list.push({dz:pd.dz, f:()=>billboardDog(pd)});
   list.sort((a,b)=>b.dz-a.dz);                 // 먼 것 먼저(원근 겹침)
   for(const o of list) o.f();
+  drawFootParticles(dt);                       // 달리기 눈먼지(캐릭터 발밑)
   if(!hubSnow){ hubSnow=[]; for(let i=0;i<55;i++) hubSnow.push({x:Math.random()*W,y:Math.random()*H,s:1+Math.random()*2,v:18+Math.random()*34,ph:Math.random()*6}); }
   ctx.fillStyle='rgba(255,255,255,0.92)';
   for(const f of hubSnow){ f.y+=f.v*dt; f.x+=Math.sin(ts/1000+f.ph)*0.3; if(f.y>H){f.y=-4;f.x=Math.random()*W;} ctx.beginPath(); ctx.arc(f.x,f.y,f.s,0,6.2832); ctx.fill(); }
@@ -1599,29 +1641,57 @@ function drawHub3(ts,dt){
   const vg=ctx.createRadialGradient(W*0.5,H*0.42,Math.min(W,H)*0.3,W*0.5,H*0.55,Math.max(W,H)*0.8);
   vg.addColorStop(0,'rgba(255,245,225,0)'); vg.addColorStop(1,'rgba(255,214,170,0.14)');
   ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
-  if(joy.active) drawJoystick();
+  // 낮/밤 소프트 오버레이(밤이면 남색으로 살짝 어둡게)
+  const na=nightAmt(); if(na>0.02){ ctx.fillStyle='rgba(16,24,64,'+(na*0.4)+')'; ctx.fillRect(0,0,W,H); }
+  // 월드 앵커 UI: ⓐ칩 · 말풍선 · 리액션 휠
+  drawNearestChip(ts); drawBubbles(ts); drawSpeech(ts); drawEmoteWheel();
+  if(joy.active && !emoteOpen) drawJoystick();
   drawClock(); drawMinimap();
-  ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(60,66,86,0.92)';
-  ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.026))+'px "Space Grotesk",system-ui,sans-serif';
-  ctx.fillText('드래그해서 걷기 · 건물에 다가가면 입장', W/2, H-14);
-  ctx.restore();
+  // 첫 진입 시 크리스마스 D-day 토스트(한 번)
+  if(!toastShown){ toastShown=true; const dd=Math.ceil((new Date(new Date().getFullYear(),11,25)-new Date())/86400000);
+    showToast(dd>0?('🎄 크리스마스까지 D-'+dd):(dd===0?'🎄 메리 크리스마스!':'❄️ 눈이 내려요')); }
+  drawToast(ts);
+  if(!nearest && !emoteOpen){
+    ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(60,66,86,0.92)';
+    ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.026))+'px "Space Grotesk",system-ui,sans-serif';
+    ctx.fillText('드래그해서 걷기 · 끝까지 밀면 달리기 · 😀 리액션', W/2, H-14);
+    ctx.restore();
+  }
 }
 // ── 상단 시계 HUD (동물의숲풍) ──
 function drawClock(){
   const d=new Date(); let h=d.getHours(); const m=d.getMinutes();
-  const ap=h<12?'오전':'오후'; let hh=h%12; if(hh===0)hh=12;
+  const na=nightAmt(); const night=na>0.5;
+  const ap=h<12?'AM':'PM'; let hh=h%12; if(hh===0)hh=12;
   const days=['일','월','화','수','목','금','토'];
-  const t=ap+' '+hh+':'+String(m).padStart(2,'0');
-  const dt2=(d.getMonth()+1)+'월 '+d.getDate()+'일 '+days[d.getDay()]+'요일';
-  const pad=Math.max(12,W*0.035), cw=Math.min(W*0.42,168), ch=56, x=W-cw-pad, y=pad;
+  const tt=String(hh).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  const sub=(d.getMonth()+1)+'/'+d.getDate()+' ('+days[d.getDay()]+') · '+ap;
+  const pad=Math.max(12,W*0.035), cw=Math.min(W*0.52,192), ch=58, x=W-cw-pad, y=pad;
   ctx.save();
-  ctx.fillStyle='rgba(255,252,246,0.9)'; ctx.strokeStyle='rgba(150,128,104,0.3)'; ctx.lineWidth=1;
-  rr(x,y,cw,ch,14); ctx.fill(); ctx.stroke();
-  ctx.textAlign='center';
-  ctx.fillStyle='#5a4632'; ctx.font='700 '+Math.round(ch*0.42)+'px "Space Grotesk",system-ui,sans-serif';
-  ctx.textBaseline='middle'; ctx.fillText(t, x+cw/2, y+ch*0.38);
-  ctx.fillStyle='#9a8468'; ctx.font='600 '+Math.round(ch*0.22)+'px "Space Grotesk",system-ui,sans-serif';
-  ctx.fillText(dt2, x+cw/2, y+ch*0.74);
+  // 알약형 배경(그림자 포함)
+  ctx.shadowColor='rgba(0,0,0,0.18)'; ctx.shadowBlur=10; ctx.shadowOffsetY=3;
+  ctx.fillStyle=_mix('#fffdf7','#1c2a54',na*0.95);
+  rr(x,y,cw,ch,ch*0.5); ctx.fill();
+  ctx.shadowColor='transparent';
+  ctx.strokeStyle=night?'rgba(170,192,255,0.3)':'rgba(150,128,104,0.28)'; ctx.lineWidth=1; rr(x,y,cw,ch,ch*0.5); ctx.stroke();
+  // 해/달 아이콘
+  const icR=ch*0.3, icx=x+ch*0.52, icy=y+ch*0.5;
+  if(!night){
+    const gg=ctx.createRadialGradient(icx,icy,1,icx,icy,icR); gg.addColorStop(0,'#ffe492'); gg.addColorStop(1,'#ffb43d');
+    ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(icx,icy,icR,0,6.2832); ctx.fill();
+    ctx.strokeStyle='rgba(255,176,60,0.85)'; ctx.lineWidth=1.6; ctx.lineCap='round';
+    for(let i=0;i<8;i++){ const a=i/8*6.2832; ctx.beginPath(); ctx.moveTo(icx+Math.cos(a)*icR*1.28, icy+Math.sin(a)*icR*1.28); ctx.lineTo(icx+Math.cos(a)*icR*1.6, icy+Math.sin(a)*icR*1.6); ctx.stroke(); }
+  } else {
+    ctx.fillStyle='#eaeeff'; ctx.beginPath(); ctx.arc(icx,icy,icR,0,6.2832); ctx.fill();
+    ctx.fillStyle=_mix('#fffdf7','#1c2a54',na*0.95); ctx.beginPath(); ctx.arc(icx+icR*0.45,icy-icR*0.3,icR*0.88,0,6.2832); ctx.fill();
+  }
+  // 시:분 + 요일/날짜
+  const tx=x+ch*0.98;
+  ctx.textAlign='left';
+  ctx.fillStyle=night?'#eaf0ff':'#45372a'; ctx.font='700 '+Math.round(ch*0.42)+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.textBaseline='alphabetic'; ctx.fillText(tt, tx, y+ch*0.5);
+  ctx.fillStyle=night?'rgba(190,205,245,0.85)':'#9a8468'; ctx.font='600 '+Math.round(ch*0.2)+'px "Space Grotesk",system-ui,sans-serif';
+  ctx.fillText(sub, tx, y+ch*0.76);
   ctx.restore();
 }
 // ── 우하단 미니맵 ──
@@ -1645,6 +1715,155 @@ function drawMinimap(){
   ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
   ctx.restore();
 }
+
+// ════════════ 동물의숲풍 상호작용/리액션/낮밤 레이어 ════════════
+// 상태
+let emoteOpen=false, emoteHover=-1;
+const EMOTES=['😀','👋','❤️','😮','😴','🎉','😂','👍'];
+let bubbles=[];            // 머리 위 큰 이모지 말풍선: {emoji, who, t0, dur}
+let speech=null;           // 꼬리 달린 흰 말풍선 대사: {who?,px?,pz?, lines, t0, dur}
+let nearest=null, chipRect=null;   // 가장 가까운 상호작용 대상 + ⓐ칩 히트영역
+let runAmt=0, footSpawnT=0, footP=[];   // 달리기 정도 + 발밑 눈먼지
+let toast=null, toastShown=false, autoReactT=5;
+const SPEECH={
+  man:['오늘 눈이 참 포근하네.','같이 걸으니 좋다!','메리 크리스마스! 🎄'],
+  dog:['멍멍! 🐾','왈왈, 같이 놀자!','꼬리 살랑살랑~'],
+  bench:['여기 앉아 쉬어갈까?','잠깐 쉬었다 가자.'],
+  tree:['트리에 불이 켜졌어!','겨울 나무가 참 예쁘다.']
+};
+// 색 보간(16진→rgb 문자열)
+function _hx(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+function _mix(h1,h2,t){ t=Math.max(0,Math.min(1,t)); const a=_hx(h1),b=_hx(h2);
+  return 'rgb('+Math.round(a[0]+(b[0]-a[0])*t)+','+Math.round(a[1]+(b[1]-a[1])*t)+','+Math.round(a[2]+(b[2]-a[2])*t)+')'; }
+// 밤 정도(0=낮/밝음 .. 1=밤/어두움): 실제 로컬 시각 기준
+function nightAmt(){ const d=new Date(); const h=d.getHours()+d.getMinutes()/60;
+  let day; if(h<5)day=0; else if(h<7.5)day=(h-5)/2.5; else if(h<17)day=1; else if(h<20)day=1-(h-17)/3; else day=0;
+  return 1-Math.max(0,Math.min(1,day)); }
+
+// 대상의 머리(화면좌표) + 대략 크기
+function actorHead(who){
+  if(who==='man'){ const pr=proj(M3.px,M3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26}; }
+  if(who==='dog'){ const pr=proj(D3.px,D3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.18}; }
+  const pr=proj(P.px,P.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26};
+}
+function targetHead(tg){ if(tg.who) return actorHead(tg.who); const pr=proj(tg.px,tg.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.22}; }
+
+function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:1500}); }
+
+// 매 프레임: 가장 가까운 상호작용 대상(건물/동반자/벤치/나무) 1개
+function updateNearest(){
+  nearest=null; let bestD=1e9;
+  for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
+  { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d<bestD){ bestD=d; nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
+  { const d=Math.hypot(P.px-D3.px,P.pz-D3.pz); if(d<1.3 && d<bestD){ bestD=d; nearest={who:'dog',verb:'말 걸기',kind:'dog'}; } }
+  for(const o of SCENERY){ if(o.t!=='bench' && o.t!=='tree') continue; const rng=o.t==='bench'?1.5:1.25;
+    const d=Math.hypot(P.px-o.px,P.pz-o.pz); if(d<rng && d<bestD){ bestD=d; nearest={px:o.px,pz:o.pz,verb:o.t==='bench'?'앉기':'살펴보기',kind:o.t}; } }
+}
+function triggerNearest(){
+  if(!nearest) return;
+  if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
+  const lines=SPEECH[nearest.kind]||['안녕!'];
+  speech={ who:nearest.who, px:nearest.px, pz:nearest.pz, lines:[lines[(Math.random()*lines.length)|0]], t0:performance.now(), dur:2600 };
+}
+
+// ── 흰색 꼬리 말풍선(이모지 또는 한국어 대사) ──
+function drawBubble(sx, tipY, lines, opt){
+  opt=opt||{}; const emoji=opt.emoji;
+  let w,h,lineH;
+  if(emoji){ const fs=Math.max(26,Math.round(Math.min(W,H)*0.075)); ctx.font=fs+'px system-ui'; w=fs*1.5; h=fs*1.5; }
+  else { const fs=Math.max(12,Math.round(Math.min(W,H)*0.032)); ctx.font='600 '+fs+'px "Space Grotesk",system-ui,sans-serif';
+    lineH=fs*1.35; let mw=0; for(const l of lines) mw=Math.max(mw, ctx.measureText(l).width); w=mw+28; h=lines.length*lineH+16; }
+  const x=sx-w/2, y=tipY-10-h;
+  ctx.shadowColor='rgba(0,0,0,0.2)'; ctx.shadowBlur=10; ctx.shadowOffsetY=3;
+  ctx.fillStyle='rgba(255,255,255,0.98)'; rr(x,y,w,h,14); ctx.fill();
+  ctx.shadowColor='transparent';
+  // 꼬리(아래로)
+  ctx.beginPath(); ctx.moveTo(sx-9,y+h-1); ctx.lineTo(sx+9,y+h-1); ctx.lineTo(sx,tipY-1); ctx.closePath(); ctx.fillStyle='rgba(255,255,255,0.98)'; ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,0.06)'; ctx.lineWidth=1; rr(x,y,w,h,14); ctx.stroke();
+  if(emoji){ ctx.fillStyle='#000'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(emoji, sx, y+h/2+1); }
+  else { ctx.fillStyle='#2f3b54'; ctx.textAlign='center'; ctx.textBaseline='middle'; for(let i=0;i<lines.length;i++) ctx.fillText(lines[i], sx, y+8+lineH*(i+0.5)); }
+}
+function drawBubbles(ts){
+  for(let i=bubbles.length-1;i>=0;i--){ const b=bubbles[i]; const age=ts-b.t0;
+    if(age>b.dur){ bubbles.splice(i,1); continue; }
+    const hd=actorHead(b.who), tipY=hd.y-hd.s*1.85;
+    let a=1; if(age<140)a=age/140; else if(age>b.dur-350)a=(b.dur-age)/350;
+    const sc=age<150?(0.7+0.3*(age/150)):1;
+    ctx.save(); ctx.globalAlpha=Math.max(0,a); ctx.translate(hd.x,tipY); ctx.scale(sc,sc); ctx.translate(-hd.x,-tipY);
+    drawBubble(hd.x,tipY,null,{emoji:b.emoji}); ctx.restore();
+  }
+}
+function drawSpeech(ts){
+  if(!speech) return; const age=ts-speech.t0; if(age>speech.dur){ speech=null; return; }
+  const hd=targetHead(speech), tipY=hd.y-hd.s*1.85;
+  let a=1; if(age<120)a=age/120; else if(age>speech.dur-400)a=(speech.dur-age)/400;
+  ctx.save(); ctx.globalAlpha=Math.max(0,a); drawBubble(hd.x,tipY,speech.lines,{}); ctx.restore();
+}
+// ── 플로팅 ⓐ 상호작용 칩 ──
+function drawChip(sx,sy,text){
+  ctx.save();
+  ctx.font='700 '+Math.max(11,Math.round(Math.min(W,H)*0.03))+'px "Space Grotesk",system-ui,sans-serif';
+  const tw=ctx.measureText(text).width, h=28, w=tw+28, x=sx-w/2, y=sy-h;
+  ctx.shadowColor='rgba(0,0,0,0.22)'; ctx.shadowBlur=8; ctx.shadowOffsetY=2;
+  ctx.fillStyle='rgba(255,255,255,0.97)'; rr(x,y,w,h,h/2); ctx.fill();
+  ctx.shadowColor='transparent';
+  ctx.beginPath(); ctx.moveTo(sx-6,y+h-1); ctx.lineTo(sx+6,y+h-1); ctx.lineTo(sx,y+h+7); ctx.closePath(); ctx.fillStyle='rgba(255,255,255,0.97)'; ctx.fill();
+  ctx.fillStyle='#394760'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(text, sx, y+h/2);
+  ctx.restore();
+  return {x,y,w,h};
+}
+function drawNearestChip(ts){
+  chipRect=null; if(!nearest || emoteOpen) return;
+  const hd = nearest.who ? actorHead(nearest.who) : (function(){ const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.2}; })();
+  const bob=Math.sin(ts/300)*3;
+  chipRect=drawChip(hd.x, hd.y - hd.s*2.0 - 6 + bob, 'ⓐ '+nearest.verb);
+}
+// ── 발밑 눈먼지 파티클 ──
+function drawFootParticles(dt){
+  ctx.save();
+  for(let i=footP.length-1;i>=0;i--){ const p=footP[i]; p.life+=dt; if(p.life>=p.max){ footP.splice(i,1); continue; }
+    p.vy+=120*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; const a=1-p.life/p.max;
+    ctx.globalAlpha=a*0.85; ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(p.x,p.y,p.sz,0,6.2832); ctx.fill(); }
+  ctx.restore();
+}
+// ── 리액션(이모트) 라디얼 휠 ──
+function wheelCenter(){ const pr=proj(P.px,P.pz); return {x:pr.sx, y:pr.sy - pr.sc*0.26}; }
+function emoteSliceAt(x,y){ const c=wheelCenter(), R=Math.min(W,H)*0.19, n=EMOTES.length;
+  for(let i=0;i<n;i++){ const a=-Math.PI/2+i/n*6.2832; const ex=c.x+Math.cos(a)*R, ey=c.y+Math.sin(a)*R; if(Math.hypot(x-ex,y-ey)<R*0.36) return i; }
+  return -1; }
+function drawEmoteWheel(){
+  if(!emoteOpen) return;
+  const c=wheelCenter(), R=Math.min(W,H)*0.19, n=EMOTES.length;
+  ctx.save();
+  ctx.fillStyle='rgba(10,14,28,0.3)'; ctx.fillRect(0,0,W,H);
+  ctx.beginPath(); ctx.arc(c.x,c.y,R*1.36,0,6.2832); ctx.fillStyle='rgba(255,255,255,0.12)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(c.x,c.y,R*0.52,0,6.2832); ctx.fillStyle='rgba(22,28,48,0.55)'; ctx.fill();
+  for(let i=0;i<n;i++){ const a=-Math.PI/2+i/n*6.2832; const ex=c.x+Math.cos(a)*R, ey=c.y+Math.sin(a)*R, hov=(i===emoteHover);
+    ctx.beginPath(); ctx.arc(ex,ey,R*0.3*(hov?1.18:1),0,6.2832);
+    ctx.shadowColor='rgba(0,0,0,0.22)'; ctx.shadowBlur=hov?14:6;
+    ctx.fillStyle=hov?'rgba(255,245,220,0.98)':'rgba(255,255,255,0.92)'; ctx.fill(); ctx.shadowColor='transparent';
+    ctx.font=Math.round(R*0.34)+'px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle='#000'; ctx.fillText(EMOTES[i], ex, ey+1); }
+  ctx.fillStyle='rgba(255,255,255,0.88)'; ctx.font=Math.round(R*0.3)+'px system-ui'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('😊', c.x, c.y);
+  ctx.restore();
+}
+// ── NookPhone식 슬라이드 토스트 ──
+function showToast(text){ toast={text, t0:performance.now(), dur:3800}; }
+function drawToast(ts){
+  if(!toast) return; const age=ts-toast.t0; if(age>toast.dur){ toast=null; return; }
+  const inT=340, outT=420; let p=1; if(age<inT)p=age/inT; else if(age>toast.dur-outT)p=(toast.dur-age)/outT;
+  const ease=1-Math.pow(1-Math.max(0,Math.min(1,p)),3);
+  ctx.save(); ctx.font='600 '+Math.max(12,Math.round(Math.min(W,H)*0.032))+'px "Space Grotesk",system-ui,sans-serif';
+  const tw=ctx.measureText(toast.text).width, w=tw+30, h=38, pad=Math.max(12,W*0.035);
+  const y=pad+58+14, xEnd=W-w-pad, slide=(1-ease)*(w+pad+14), x=xEnd+slide;
+  ctx.globalAlpha=0.35+0.65*ease;
+  ctx.shadowColor='rgba(0,0,0,0.22)'; ctx.shadowBlur=12; ctx.shadowOffsetY=3;
+  ctx.fillStyle='rgba(255,255,255,0.97)'; rr(x,y,w,h,h/2); ctx.fill(); ctx.shadowColor='transparent';
+  ctx.fillStyle='#394760'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(toast.text, x+w/2, y+h/2);
+  ctx.restore();
+}
+// 리액션 버튼
+(function(){ const be=document.getElementById('btnEmote');
+  if(be) be.addEventListener('click',()=>{ if(MODE!=='hub') return; emoteOpen=!emoteOpen; emoteHover=-1; joy.active=false; joy.dx=0; joy.dy=0; }); })();
 
 // ── 공통: 방 바닥(앞쪽, 캐릭터가 걷는 곳) ──
 function drawRoomFloor(topCol,botCol){

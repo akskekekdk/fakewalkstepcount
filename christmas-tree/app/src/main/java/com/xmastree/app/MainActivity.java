@@ -95,9 +95,13 @@ public class MainActivity extends Activity {
                 final String cur = currentVersion();
                 ui.post(() -> {
                     if (r != null && Updater.compareVersions(r.version, cur) > 0) {
+                        notifyWeb("onUpdateAvailable", r.version);
                         promptUpdate(r, cur);
-                    } else if (manual) {
-                        Toast.makeText(this, "최신 버전이에요 (v" + cur + ")", Toast.LENGTH_SHORT).show();
+                    } else {
+                        notifyWeb("onUpToDate", cur);
+                        if (manual) {
+                            Toast.makeText(this, "최신 버전이에요 (v" + cur + ")", Toast.LENGTH_SHORT).show();
+                        }
                     }
                 });
             } catch (Exception e) {
@@ -105,6 +109,14 @@ public class MainActivity extends Activity {
                         Toast.makeText(this, "업데이트 확인 실패: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    /** 웹(index.html)에 업데이트 가능 여부를 알려 버튼 노출을 제어한다. */
+    private void notifyWeb(final String fn, final String arg) {
+        if (web == null) return;
+        final String a = arg == null ? "" : arg.replaceAll("[^0-9A-Za-z._-]", "");
+        try { web.evaluateJavascript("window." + fn + "&&window." + fn + "('" + a + "')", null); }
+        catch (Exception ignore) {}
     }
 
     private void promptUpdate(final Updater.Release r, String cur) {

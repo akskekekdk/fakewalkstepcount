@@ -20,6 +20,8 @@
     -webkit-tap-highlight-color:transparent; touch-action:none; overscroll-behavior:none;}
   #stage{position:fixed; inset:0; touch-action:none}
   canvas{display:block; width:100%; height:100%; touch-action:none}
+  #gl{position:fixed; inset:0; width:100%; height:100%; z-index:0; display:none; touch-action:none}
+  #stage{z-index:1}
   .hud{position:fixed; top:env(safe-area-inset-top,0); left:0;
     padding:14px 0 0 max(16px,env(safe-area-inset-left,0px));
     font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:12px; line-height:1.55;
@@ -127,6 +129,7 @@
   #btnEmote:active{transform:scale(.9)}
 </style>
 
+<canvas id="gl"></canvas>
 <div id="stage"><canvas id="c"></canvas></div>
 <div class="gate" id="gate" hidden>
   <div class="card" id="gateUser">
@@ -161,6 +164,7 @@ let parts=[], lights=[], orn=[], snow=[], bgStars=[], baubles=[], gifts=[], fx=[
 let imgs={dog:null, woman:null, man:null};
 let t0=0, started=false, elapsed=0;
 let MODE='hub';                      // 'hub'(집) | 'xmas'(크리스마스 방) | 'jai'(오산 헤리티지 자이 방)
+window.USE_3D = (window.USE_3D!==undefined) ? window.USE_3D : true;   // 허브를 Three.js 3D로 (false면 기존 2D)
 const ASSEMBLE = RM ? 1 : 14000;
 const ROT_PERIOD = 26000;           // 한 바퀴 도는 시간(ms) — 천천히
 
@@ -830,6 +834,7 @@ function render(ts){
   const dt=Math.min(0.05,(ts-prevTs)/1000)||0.016; prevTs=ts;
   if(!worldInit) initWorld();
   if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
+  if(window.engine3d) window.engine3d.setActive(false);          // 방에선 3D 끔(2D 장면)
   // 방 안: 배경 장면 + 그 앞에서 걸어다니는 캐릭터/강아지
   updateRoomActors(dt);
   drawBackdrop(ts,dt);
@@ -1764,6 +1769,11 @@ const SCENERY=[
 ];
 function drawScenery(o,pr){ const f={tree:bbTree,bush:bbBush,rose:bbRose,flowerY:bbFlowerY,bench:bbBench,lamp:bbLamp,snowman:bbSnowman,table:bbTable,pond:bbPond,palm:bbPalm,fence:bbFence,rock:bbRock,grass:bbGrass}[o.t]; if(f) f(pr); }
 function drawHub3(ts,dt){
+  if(window.USE_3D && window.engine3d){
+    // Three.js 엔진이 3D 월드 렌더, 2D 캔버스는 투명하게 비워 HUD만 올림
+    window.engine3d.setActive(true); window.engine3d.render(ts,dt); ctx.clearRect(0,0,W,H);
+  } else {
+  if(window.engine3d) window.engine3d.setActive(false);
   drawGround();
   const list=[];
   for(const o of SCENERY){ const pr=proj(o.px,o.pz); if(pr.vis && pr.dz>0.9) list.push({dz:pr.dz, f:()=>drawScenery(o,pr)}); }
@@ -1784,7 +1794,8 @@ function drawHub3(ts,dt){
   ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
   // 낮/밤 소프트 오버레이(밤이면 남색으로 살짝 어둡게)
   const na=nightAmt(); if(na>0.02){ ctx.fillStyle='rgba(16,24,64,'+(na*0.4)+')'; ctx.fillRect(0,0,W,H); }
-  // 월드 앵커 UI: ⓐ칩 · 말풍선 · 리액션 휠
+  }
+  // 월드 앵커 UI: ⓐ칩 · 말풍선 · 리액션 휠 (HUD — 2D/3D 공통)
   drawNearestChip(ts); drawBubbles(ts); drawSpeech(ts); drawEmoteWheel();
   if(joy.active && !emoteOpen) drawJoystick();
   drawClock(); drawMinimap();
@@ -2258,3 +2269,6 @@ function loadImg(src,key){ const im=new Image(); im.onload=()=>{imgs[key]=im; im
 resize(); requestAnimationFrame(loop);
 loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 </script>
+<!-- Phase ① : Three.js(WebGL) 3D 엔진 (로컬 UMD, file:// 호환) -->
+<script src="vendor/three.min.js"></script>
+<script src="js/engine.js"></script>

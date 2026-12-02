@@ -23,10 +23,11 @@
   var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 220);
   var camPos=new THREE.Vector3(0,CAM_H,-CAM_BACK), camLook=new THREE.Vector3(0,LOOK_H,LOOK_AHEAD);
 
-  // ── 곡면 월드 셰이더 주입 ──
+  // ── 곡면 월드 셰이더 주입 (모든 재질이 공유 uniform 사용 → 실내선 0으로 평탄화) ──
+  var uCurveU={value:CURVE};
   function curveMat(m){
     m.onBeforeCompile=function(sh){
-      sh.uniforms.uCurve={value:CURVE};
+      sh.uniforms.uCurve=uCurveU;
       sh.vertexShader='uniform float uCurve;\n'+sh.vertexShader.replace('#include <project_vertex>',
         [ 'vec4 mvPosition = vec4( transformed, 1.0 );',
           '#ifdef USE_INSTANCING','  mvPosition = instanceMatrix * mvPosition;','#endif',
@@ -46,8 +47,8 @@
   var ambient=new THREE.AmbientLight(0xffffff, 0.16); scene.add(ambient);
 
   // ── 베이스 지면/길(모듈이 그 위에 지형/소품 올림) ──
-  var ground=new THREE.Mesh(new THREE.PlaneGeometry(130,130,56,56), mat(0x9ec98a)); ground.rotation.x=-Math.PI/2; scene.add(ground);
-  var path=new THREE.Mesh(new THREE.PlaneGeometry(1.7,130,1,56), mat(0xc69f68)); path.rotation.x=-Math.PI/2; path.position.y=0.012; scene.add(path);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(130,130,56,56), mat(0x9ec98a)); ground.rotation.x=-Math.PI/2; ground.name='_ground'; scene.add(ground);
+  var path=new THREE.Mesh(new THREE.PlaneGeometry(1.7,130,1,56), mat(0xc69f68)); path.rotation.x=-Math.PI/2; path.position.y=0.012; path.name='_path'; scene.add(path);
 
   // ── 낮/밤 ──
   var skyDay=new THREE.Color(0xbfd7ea), skyNight=new THREE.Color(0x14204a);
@@ -93,13 +94,36 @@
   window.G3=G3;
 
   function buildOnce(){ if(built) return; built=true;
-    modules.forEach(function(m){ if(m.build){ try{m.build(G3);}catch(e){console.warn('[mod '+m._name+'] build',e);} } }); }
+    modules.forEach(function(m){ if(m.build){ try{m.build(G3);}catch(e){console.warn('[mod '+m._name+'] build',e);} } });
+    if(roomsMod && roomsMod.build){ try{roomsMod.build(G3);}catch(e){console.warn('[rooms] build',e);} } }
+
+  // ── 방(실내 3D 디오라마) 지원 ──
+  var roomsMod=null, mode='hub', roomId=null;
+  G3.registerRooms=function(m){ roomsMod=m; if(built && m.build){ try{m.build(G3);}catch(e){console.warn('[rooms] build',e);} } };
+  // 마을(지형/건물/지면/길) 표시 토글. 캐릭터(charactersRoot)와 조명은 유지.
+  var HIDE=['terrain','buildings','_ground','_path'];
+  function townVisible(v){ scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=v; }); }
+  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005;
+    camera.position.set(0,3.2,-4.8);
+    if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }
+  function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE;
+    if(roomsMod && roomsMod.hide){ try{roomsMod.hide(G3);}catch(e){} } }
 
   var active=false;
   function setActive(on){ if(on===active) return; active=on; gl.style.display=on?'block':'none'; if(on) resize(); }
 
+  // 방 카메라(고정, 실내를 비스듬히 내려다봄)
+  var roomCamPos=new THREE.Vector3(0,3.2,-4.8), roomCamLook=new THREE.Vector3(0,1.05,0.9);
   function render(ts,dt){
     buildOnce();
+    if(mode==='room'){
+      camera.position.lerp(roomCamPos, 0.2); camera.lookAt(roomCamLook);
+      applyDayNight();
+      // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신
+      for(var j=0;j<modules.length;j++){ if(modules[j]._name==='characters' && modules[j].update){ try{modules[j].update(dt,G3);}catch(e){} } }
+      if(roomsMod && roomsMod.update){ try{roomsMod.update(dt,G3,roomId);}catch(e){} }
+      renderer.render(scene,camera); return;
+    }
     try{ ground.position.set(P.px,0,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
     // 카메라 팔로우
     try{ var tx=P.px, tz=P.pz;
@@ -113,7 +137,8 @@
   }
 
   window.engine3d={ render:render, setActive:setActive, resize:resize, toScreen:toScreen,
-    setCurve:function(v){ CURVE=v; }, setCam:function(o){ if(o.H!=null)CAM_H=o.H; if(o.BACK!=null)CAM_BACK=o.BACK; if(o.AHEAD!=null)LOOK_AHEAD=o.AHEAD; if(o.FOV!=null){camera.fov=o.FOV;camera.updateProjectionMatrix();} },
-    _info:function(){ return {active:active, built:built, modules:modules.map(function(m){return m._name;})}; } };
+    enterRoom:enterRoom, exitRoom:exitRoom, mode:function(){return mode;},
+    setCurve:function(v){ CURVE=v; uCurveU.value=v; }, setCam:function(o){ if(o.H!=null)CAM_H=o.H; if(o.BACK!=null)CAM_BACK=o.BACK; if(o.AHEAD!=null)LOOK_AHEAD=o.AHEAD; if(o.FOV!=null){camera.fov=o.FOV;camera.updateProjectionMatrix();} },
+    _info:function(){ return {active:active, built:built, mode:mode, room:roomId, modules:modules.map(function(m){return m._name;}), rooms:!!roomsMod}; } };
   console.log('[engine] core ready (three r'+THREE.REVISION+')');
 })();

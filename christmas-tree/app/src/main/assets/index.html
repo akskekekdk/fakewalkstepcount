@@ -834,8 +834,12 @@ function render(ts){
   const dt=Math.min(0.05,(ts-prevTs)/1000)||0.016; prevTs=ts;
   if(!worldInit) initWorld();
   if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
-  if(window.engine3d) window.engine3d.setActive(false);          // 방에선 3D 끔(2D 장면)
-  // 방 안: 배경 장면 + 그 앞에서 걸어다니는 캐릭터/강아지
+  if(MODE==='photo'||MODE==='letter'||MODE==='jai'){             // 실내 3D 디오라마
+    if(window.engine3d){ window.engine3d.setActive(true); updateRoom3(dt); window.engine3d.render(ts,dt); ctx.clearRect(0,0,W,H); }
+    if(joy.active && !emoteOpen) drawJoystick();
+    return;
+  }
+  if(window.engine3d) window.engine3d.setActive(false);          // xmas 등: 2D 방 장면
   updateRoomActors(dt);
   drawBackdrop(ts,dt);
   drawActors();
@@ -1081,8 +1085,12 @@ function spawnActors(inRoom){
   dog.x=W*0.58; dog.y=hero.y+H*0.05;
   joy.active=false; joy.dx=0; joy.dy=0;
 }
-function enterRoom(id){ joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true); setRoomUI(); }); }
-function exitToHub(){ emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; joy.active=false; spawnActors(false); setRoomUI(); }); }
+const ROOM3_SET={photo:1, letter:1, jai:1};
+function enterRoom(id){ joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true);
+  if(ROOM3_SET[id]){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
+    if(window.engine3d) window.engine3d.enterRoom(id); }
+  setRoomUI(); }); }
+function exitToHub(){ emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){
@@ -1164,6 +1172,29 @@ function updateHub3(dt){
   autoReactT-=dt; if(autoReactT<=0 && !emoteOpen){ autoReactT=7+Math.random()*9;
     const who=Math.random()<0.5?'man':'dog';
     popBubble(who==='dog'?pick(['🐾','❤️','🎉']):pick(['😀','👋','❤️','😮']), who); }
+}
+// 3D 실내: 방 바닥에서 걷기 + 동반 따라오기 + 앞(카메라쪽)으로 밀면 나가기
+const ROOM3={minX:-2.2, maxX:2.2, minZ:-0.35, maxZ:2.9};
+function updateRoom3(dt){
+  if(transitioning){ joy.active=false; return; }
+  const RSPD=3.1;
+  const tvx = joy.active? joy.dx*RSPD : 0;
+  const tvz = joy.active? -joy.dy*RSPD : 0;   // 위로 밀면 방 안쪽(+z)
+  const s=Math.min(1,dt*14);
+  P.vx+=(tvx-P.vx)*s; P.vz+=(tvz-P.vz)*s;
+  P.px+=P.vx*dt; P.pz+=P.vz*dt;
+  if(P.pz<=ROOM3.minZ+0.03 && joy.dy>0.35){ exitToHub(); return; }  // 앞으로 밀면 허브로
+  P.px=Math.max(ROOM3.minX,Math.min(ROOM3.maxX,P.px));
+  P.pz=Math.max(ROOM3.minZ,Math.min(ROOM3.maxZ,P.pz));
+  P.moving=Math.hypot(P.vx,P.vz)>0.08;
+  if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
+  if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
+  { const tx=P.px-0.5, tz=P.pz-0.05, mdx=tx-M3.px, mdz=tz-M3.pz, md=Math.hypot(mdx,mdz);
+    M3.moving=md>0.12; if(M3.moving){ const k=Math.min(1,dt*5); M3.px+=mdx*k; M3.pz+=mdz*k; if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10;} else M3.bob*=0.7;
+    M3.px=Math.max(ROOM3.minX,Math.min(ROOM3.maxX,M3.px)); }
+  { const tgx=P.px+0.45, tgz=P.pz-0.35, dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
+    D3.moving=dd>0.18; if(D3.moving){ const k=Math.min(1,dt*4.5); D3.px+=dx*k; D3.pz+=dz*k; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12;} else D3.bob*=0.7;
+    D3.px=Math.max(ROOM3.minX,Math.min(ROOM3.maxX,D3.px)); }
 }
 
 // ── 캐릭터(여자) + 강아지 ──
@@ -2275,3 +2306,4 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/terrain.js"></script>
 <script src="js/characters.js"></script>
 <script src="js/buildings.js"></script>
+<script src="js/rooms.js"></script>

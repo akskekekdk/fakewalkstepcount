@@ -10,7 +10,7 @@
   // ── 조정 상수(카메라/곡률) ──
   var FOV=36, CAM_H=7.2, CAM_BACK=6.2, LOOK_AHEAD=2.6, LOOK_H=0.35;
   var CURVE=0.009;        // 뷰공간 곡률(깊이²에 곱)
-  var FOLLOW=0.14;
+  var FOLLOW=0.22;        // 카메라 추적(클수록 바짝 따라옴 → 캐릭터가 중앙 유지)
 
   var gl=document.getElementById('gl');
   if(!gl){ gl=document.createElement('canvas'); gl.id='gl'; document.body.insertBefore(gl, document.body.firstChild); }

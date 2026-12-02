@@ -1148,7 +1148,7 @@ function updateHub3(dt){
   runAmt += ((running?1:0)-runAmt)*Math.min(1,dt*9);
   const tvx = joy.active? -joy.dx*WALK*spdK : 0;   // 3D 카메라(+z뷰) 기준: 입력 x 반전 → 화면과 좌우 일치
   const tvz = joy.active? -joy.dy*WALK*spdK : 0;   // 위로 밀면 앞으로(+z)
-  const s=Math.min(1,dt*14);
+  const s=Math.min(1,dt*(joy.active?20:28));       // 더 즉각적으로(놓으면 빨리 멈춤) → 원하는 곳에 정확히
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
   P.px += P.vx*dt; P.pz += P.vz*dt;
   P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));

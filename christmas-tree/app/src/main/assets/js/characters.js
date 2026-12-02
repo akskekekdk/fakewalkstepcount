@@ -40,14 +40,40 @@ G3.register('characters', {
       return grp;
     }
 
-    // 얼굴 디스크(로컬 -z 를 향하도록 Y 180° 회전). 처음엔 살색 임시, 로드되면 교체.
-    function makeFace(radius, skin, y, z){
-      var mat=G3.curveMat(new THREE.MeshStandardMaterial({color:skin, roughness:0.92, metalness:0.0}));
-      var geo=new THREE.CircleGeometry(radius, 28);
+    // 얼굴 = 머리 구의 "앞면 캡"(로컬 -z). 사진을 평면(정사영) UV로 입혀 왜곡 0,
+    // 실루엣은 머리 구면과 일치 → 접시처럼 튀지 않고 둥근 머리에 그대로 얹힘.
+    // HR=머리 반지름, (cx,cy,cz)=머리 중심, capAng=캡 반각(rad).
+    function makeFace(HR, skin, cx, cy, cz, capAng){
+      capAng = capAng || 1.05;
+      var R = HR*1.006;                       // 머리보다 아주 살짝 밖(z-파이팅 방지)
+      var RINGS=9, SEG=40, row=SEG+1;
+      var pos=[], uv=[], idx=[];
+      var maxR = Math.sin(capAng)*R;          // 캡 가장자리의 반경(UV 정규화용)
+      for(var ri=0; ri<=RINGS; ri++){
+        var ang = capAng*ri/RINGS;            // -z축에서의 극각
+        var sinA=Math.sin(ang), cosA=Math.cos(ang);
+        for(var si=0; si<=SEG; si++){
+          var az = si/SEG*Math.PI*2;
+          var x = sinA*Math.cos(az)*R;
+          var y = sinA*Math.sin(az)*R;
+          var z = -cosA*R;                    // 앞면(-z, 카메라 쪽)
+          pos.push(x, y, z);
+          uv.push(0.5 + x/(2*maxR), 0.5 + y/(2*maxR));  // 평면 정사영 UV → 사진 왜곡 없음
+        }
+      }
+      for(var r2=0; r2<RINGS; r2++){
+        for(var s2=0; s2<SEG; s2++){
+          var a=r2*row+s2, b=a+1, c=a+row, d=c+1;
+          idx.push(a,c,b, b,c,d);
+        }
+      }
+      var geo=new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+      geo.setIndex(idx); geo.computeVertexNormals();
+      var mat=G3.curveMat(new THREE.MeshStandardMaterial({color:skin, roughness:0.9, metalness:0.0, side:THREE.DoubleSide}));
       var mesh=new THREE.Mesh(geo, mat);
-      mesh.rotation.y=Math.PI;                // 정면(+z 노멀) → -z(카메라) 를 향함
-      mesh.rotation.x=-0.10;                   // 위(카메라)로 살짝 틀어 가시성↑
-      mesh.position.set(0, y, z);
+      mesh.position.set(cx, cy, cz);
       return { mesh:mesh, mat:mat, done:false };
     }
 
@@ -96,8 +122,8 @@ G3.register('characters', {
         tuft.position.set(0, headY+0.10, -0.02); tuft.scale.set(1.08,0.62,1.05); g.add(tuft);
       }
 
-      // 얼굴 디스크(정면 -z)
-      var face=makeFace(headR*0.74, skin, headY+0.006, -headR*0.93);
+      // 얼굴 = 머리 앞면 캡(사진 왜곡 없이 둥근 머리에 그대로)
+      var face=makeFace(headR, skin, 0, headY, 0, 1.02);
       g.add(face.mesh);
 
       g.visible=true;
@@ -125,11 +151,11 @@ G3.register('characters', {
       var headR=0.125, headY=0.33, headZ=-0.255;
       var head=new THREE.Mesh(new THREE.SphereGeometry(headR, 22, 18), M(DOG));
       head.position.set(0, headY, headZ); g.add(head);
-      // 주둥이
-      var snout=new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), M(DOG));
-      snout.scale.set(1.0,0.85,1.15); snout.position.set(0, headY-0.035, headZ-0.10); g.add(snout);
-      var nose=new THREE.Mesh(new THREE.SphereGeometry(0.028,12,10), M(NOSE));
-      nose.position.set(0, headY-0.01, headZ-0.165); g.add(nose);
+      // 주둥이(사진 아래쪽 턱으로 작게 — 사진을 뚫지 않도록 낮춤)
+      var snout=new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), M(DOG));
+      snout.scale.set(1.0,0.8,1.1); snout.position.set(0, headY-0.085, headZ-0.085); g.add(snout);
+      var nose=new THREE.Mesh(new THREE.SphereGeometry(0.026,12,10), M(NOSE));
+      nose.position.set(0, headY-0.075, headZ-0.14); g.add(nose);
       // 귀 2개(납작 구)
       var earGeo=new THREE.SphereGeometry(0.055,14,12);
       var earL=new THREE.Mesh(earGeo, M(DOG2)); earL.scale.set(0.6,1.1,0.4); earL.position.set(-0.085, headY+0.09, headZ+0.02); earL.rotation.z=0.3; g.add(earL);
@@ -137,8 +163,8 @@ G3.register('characters', {
       // 꼬리(뒤 +z, 위로)
       var tail=makeLimb(0.16, 0.028, DOG, null); tail.position.set(0, 0.30, 0.30); tail.rotation.x=-1.05; g.add(tail);
 
-      // 얼굴 디스크(주둥이/머리 정면 -z)
-      var face=makeFace(headR*0.72, DOG, headY+0.01, headZ-0.058);
+      // 얼굴 = 머리 앞면 캡(사진). 주둥이는 그 아래 턱으로.
+      var face=makeFace(headR, DOG, 0, headY+0.015, headZ, 0.82);
       g.add(face.mesh);
 
       return { group:g, legL:fl, legR:fr, legBL:bl, legBR:br, face:face };

@@ -51,13 +51,19 @@
 
   // ── 낮/밤 ──
   var skyDay=new THREE.Color(0xbfd7ea), skyNight=new THREE.Color(0x14204a);
-  var sunDay=new THREE.Color(0xffe9c8), sunNight=new THREE.Color(0x5a6ea0);
+  var sunDay=new THREE.Color(0xffe9c8), sunNight=new THREE.Color(0x6a78b8);
+  var hemiSkyDay=new THREE.Color(0xdfeaff), hemiSkyNight=new THREE.Color(0x2a3a66);
+  var hemiGndDay=new THREE.Color(0xcdbfae), hemiGndNight=new THREE.Color(0x202a44);
+  var ambDay=new THREE.Color(0xffffff), ambNight=new THREE.Color(0x44508a);
   function lerpC(a,b,t){ return a.clone().lerp(b,t); }
   function night(){ try{ return nightAmt(); }catch(e){ return 0; } }
   function applyDayNight(){ var na=night();
     var sky=lerpC(skyDay,skyNight,na); renderer.setClearColor(sky,1); scene.fog.color.copy(sky);
-    sun.color.copy(lerpC(sunDay,sunNight,na)); sun.intensity=0.72*(1-na)+0.28*na;
-    hemi.intensity=0.5*(1-na)+0.32*na; ambient.intensity=0.16*(1-na)+0.32*na;
+    // 밤엔 전반적으로 어둡고 푸르게(앰비언트/헤미 낮춤 → 창문·가로등 발광이 살아남)
+    sun.color.copy(lerpC(sunDay,sunNight,na)); sun.intensity=0.72*(1-na)+0.20*na;
+    hemi.color.copy(lerpC(hemiSkyDay,hemiSkyNight,na)); hemi.groundColor.copy(lerpC(hemiGndDay,hemiGndNight,na));
+    hemi.intensity=0.5*(1-na)+0.18*na;
+    ambient.color.copy(lerpC(ambDay,ambNight,na)); ambient.intensity=0.16*(1-na)+0.13*na;
   }
 
   function toScreen(x,y,z){ var v=new THREE.Vector3(x,y||0,z).project(camera);

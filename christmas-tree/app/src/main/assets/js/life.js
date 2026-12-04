@@ -554,7 +554,8 @@ function makeRes(o){
 function wp(B,lx,yd,abs){ var lf=abs?yd:(B.hd+yd); return [B.x+B.ox*lf+B.rx*lx, B.z+B.oz*lf+B.rz*lx]; }
 function fyaw(B,flx,flf){ var dx=B.rx*flx+B.ox*flf, dz=B.rz*flx+B.oz*flf; return Math.atan2(-dx,-dz); }
 function H(B,lx,yd,o){ var p=wp(B,lx,yd,o.abs), x=p[0], z=p[1];
-  if(!o.sit&&!o.swing&&CL){ var q=CL.resolve(x,z,0.25); x=q[0]; z=q[1]; }
+  if(!o.sit&&!o.swing&&CL){ var q=CL.resolve(x,z,0.25); x=q[0]; z=q[1];
+    if(bad(x,z,0.15,false)){ var bx0=p[0], bz0=p[1], ok=false; for(var rr2=0.7;rr2<3.1&&!ok;rr2+=0.7) for(var kk=0;kk<8&&!ok;kk++){ var aa=kk*0.785, tx=bx0+Math.cos(aa)*rr2, tz=bz0+Math.sin(aa)*rr2; if(!bad(tx,tz,0.25,false)){ x=tx; z=tz; ok=true; } } } }
   var f=o.face||[0,1]; o.x=x; o.z=z; o.yaw=fyaw(B,f[0],f[1]);
   if(o.walk||o.wander){ var w=o.wr||2.2, c1=wp(B,lx-w,yd,o.abs), c2=wp(B,lx+w,yd+(o.wd||1.2),o.abs); o.rect=[Math.min(c1[0],c2[0]),Math.max(c1[0],c2[0]),Math.min(c1[1],c2[1]),Math.max(c1[1],c2[1])]; }
   return makeRes(o); }

@@ -172,7 +172,7 @@
 
   /* ---------- 프리셋 ---------- */
   function begin(G3,Kit){ G=G3; K=Kit; geo(); A=[]; BZ=0; }
-  function shellK(fc,wc,o){ var g=K.shell(fc,wc,o); g.children.forEach(function(m){ var mt=m.material; if(!mt||!mt.color) return; if(m.geometry.type==='PlaneGeometry') mt.color.multiplyScalar(0.8); else mt.emissive=mt.color.clone().multiplyScalar(0.4); }); return g; }
+  function shellK(fc,wc,o){ var g=K.shell(fc,wc,o); g.children.forEach(function(m){ var mt=m.material; if(!mt||!mt.color) return; if(m.geometry.type==='PlaneGeometry') mt.color.multiplyScalar(0.8); else mt.emissive=mt.color.clone().multiplyScalar(0.25); }); return g; }
   function finish(g){ var arr=A, t=0; g.userData.update=function(dt){ if(dt>0.1) dt=0.1; t+=dt; for(var i=0;i<arr.length;i++) arr[i](t,dt); }; return g; }
   function place(o,x,y,z,ry,g){ o.position.set(x,y,z); if(ry) o.rotation.y=ry; g.add(o); return o; }
   function dog(c){ c=c||{}; return quad({s:c.s||1,body:c.body||0xf6efe0,earC:c.earC||0xe6d2ae,ear:'floppy',snout:c.snout||0xfff8ec,tail:'wag',lh:0.13,scarf:c.scarf,spots:c.spots,br:0.15,bl:0.2,hr:0.12}); }
@@ -245,7 +245,7 @@
     shelf(g,1.3,3.4,1.5,2.25,5,false,3); shelf(g,-1.3,3.4,1.5,2.25,5,false,11);
     board(g,['도서관','조용히 읽어요'],{w:512,h:300,bg:'#6a8a78',fg:'#fdf4e0',border:'#e8d6a8',bw:10,size:0.2,top:0.34,lh:0.4,firstBig:true},0,2.4,0.95,0.55,0x7a5232);
     B(g,M(0x7a5232),0,1.5,3.6,0.7,1.2,0.08); PL(g,M(0xbfe3f4,{e:0xcfeaf6,ei:0.2,ds:true}),0,1.5,3.55,0.58,1.05); B(g,M(0x7a5232),0,1.5,3.52,0.04,1.05,0.04); B(g,M(0x7a5232),0,1.5,3.52,0.58,0.04,0.04);
-    [0.5,1.7].forEach(function(z,i){ shelf(g,2.52,z+0.45,1.1,2.1,4,true,20+i); shelf(g,-2.52,z+0.45,1.1,2.1,4,true,30+i); });
+    shelf(g,2.52,1.1,1.1,2.1,3,true,20); shelf(g,-2.52,1.1,1.1,2.1,3,true,30);
     // 사다리 (오른쪽 책장에 기대어)
     var lad=GRP(g,-0.65,0,3.2); lad.rotation.x=-0.12; [-0.2,0.2].forEach(function(x){ B(lad,M(0xc9a070),x,1.1,0,0.05,2.2,0.05); }); for(var i=0;i<8;i++) B(lad,M(0xc9a070),0,0.25+i*0.27,0,0.4,0.04,0.05);
     // 테이블 + 램프
@@ -327,7 +327,7 @@
     [-0.5,0.5].forEach(function(x){ C(al,M(0xf4eee0),x,1.18,0,0.045,0.22); flame(al,x,1.3,0,0.12); });
     B(al,M(0xe8786a),0,0.58,-0.26,0.6,0.5,0.01);
     // 촛대 스탠드
-    [-1.5,1.5].forEach(function(x){ var s=GRP(g,x,0,3.15); C(s,M(0xc9a050),0,0.6,0,0.025,1.2); C(s,M(0xc9a050),0,0.03,0,0.14,0.06); C(s,M(0xf4eee0),0,1.3,0,0.045,0.2); flame(s,0,1.42,0,0.11); S(s,M(0xc9a050),0,1.18,0,0.08,0.03,0.08); });
+    [-1.8,1.8].forEach(function(x){ var s=GRP(g,x,0,3.15); C(s,M(0xc9a050),0,0.6,0,0.025,1.2); C(s,M(0xc9a050),0,0.03,0,0.14,0.06); C(s,M(0xf4eee0),0,1.3,0,0.045,0.2); flame(s,0,1.42,0,0.11); S(s,M(0xc9a050),0,1.18,0,0.08,0.03,0.08); });
     // 긴 의자 (양 옆)
     [1,-1].forEach(function(sd){ [0.5,1.3,2.1].forEach(function(z){ var p=GRP(g,sd*2.42,0,z); B(p,M(0xa8794a),0,0.3,0,0.5,0.06,0.3); B(p,M(0x8a5a38),sd*0.2,0.55,0,0.06,0.5,0.32); B(p,M(0x8a5a38),0,0.1,0,0.45,0.2,0.28); }); });
     // 설교단
@@ -339,7 +339,7 @@
     plant(g,2.35,3.25,1.1); S(g,M(0xf4a8b8),-2.35,0.3,3.3,0.1); C(g,M(0xc9a050),-2.35,0.12,3.3,0.1,0.24);
     // 거주자
     var rev=person({cloth:0x4a4a6a,pant:0x3a3a5a,hair:0xb8b8c0,k:1.08,skirt:0x4a4a6a}); place(rev,1.1,0,3.0,0,g); pacer(rev,-1.2,1.2,2.95,0.2,0); B(rev.userData.armR,M(0x8a3a3a),0.02,-0.3,-0.08,0.12,0.16,0.03);
-    [-1,1].forEach(function(sd,i){ var ch=person({cloth:0xfdf4e8,pant:0xfdf4e8,skirt:0xfdf4e8,hair:i?0x7a4a30:0x2a2a2a,hairStyle:i?'pig':null,k:0.78}); place(ch,sd*0.95-0.6*sd*0+ (i?1.9:-1.9),0,2.95,0,g); idle(ch,i*2);
+    [-1,1].forEach(function(sd,i){ var ch=person({cloth:0xfdf4e8,pant:0xfdf4e8,skirt:0xfdf4e8,hair:i?0x7a4a30:0x2a2a2a,hairStyle:i?'pig':null,k:0.78}); place(ch,(i?1.3:-1.3),0,2.95,0,g); idle(ch,i*2);
       var mo=new T.Mesh(GEO.ci,M(0x6a3a3a)); mo.scale.set(0.035,0.04,1); mo.position.set(0,0.82,-0.215); ch.add(mo); ch.userData.mouth=mo; A.push(function(t){ var v=Math.max(0,Math.sin(t*5+i*2)); mo.scale.set(0.03+v*0.02,0.02+v*0.04,1); }); });
     var dove=bird({body:0xfdfaf2,belly:0xfffefa,wing:0xe8e4da,beak:0xf0a888,s:0.9}); place(dove,2.4,0.66,1.3,PI/2,g); B(g,M(0x8a5a38),2.4,0.6,1.3,0.1,0.01,0.1); birdIdle(dove,1,0.05);
     A.push(function(t){ dove.position.y=0.67+Math.max(0,Math.sin(t*1.7))*0.02; });
@@ -518,8 +518,8 @@
     cs.forEach(function(p){ c.fillStyle='#ffe890'; c.beginPath(); c.arc(p[0],p[1],8,0,7); c.fill(); c.fillStyle='#fffbe0'; c.beginPath(); c.arc(p[0],p[1],4,0,7); c.fill(); });
     c.fillStyle='#fff0b0'; c.font='bold 40px sans-serif'; c.textAlign='center'; c.fillText('북두칠성',380,48); c.strokeStyle='#e8c870'; c.lineWidth=12; c.strokeRect(0,0,512,420);
     var stex=K.unmirror(new T.CanvasTexture(sc)); B(g,gold,-1.3,2.0,3.6,1.3,1.1,0.05); var sp=K.panel(stex,1.2,0.95); sp.position.set(-1.3,2.0,3.55); g.add(sp);
-    board(g,['별 관측소','오늘 밤 별이 맑아요'],{w:512,h:220,bg:'#2c3560',fg:'#fff0b0',border:'#e8c870',bw:8,size:0.17,top:0.34,lh:0.42,firstBig:true},1.1,2.45,1.3,0.45,0xe8c870);
-    board(g,['목성 · 토성','달의 위상','오늘의 별자리'],{w:320,h:240,bg:'#3a3a7a',fg:'#fff0c8',border:'#e8c870',bw:6,size:0.11,top:0.22,lh:0.7,firstBig:true},1.45,1.45,0.85,0.7,0xe8c870);
+    board(g,['별 관측소','오늘 밤 별이 맑아요'],{w:512,h:220,bg:'#2c3560',fg:'#fff0b0',border:'#e8c870',bw:8,size:0.17,top:0.34,lh:0.42,firstBig:true},1.1,2.0,1.3,0.45,0xe8c870);
+    board(g,['목성 · 토성','달의 위상','오늘의 별자리'],{w:320,h:240,bg:'#3a3a7a',fg:'#fff0c8',border:'#e8c870',bw:6,size:0.11,top:0.22,lh:0.7,firstBig:true},1.45,1.2,0.85,0.7,0xe8c870);
     // 큰 망원경
     var tel=GRP(g,0,0,3.05); C(tel,navy,0,0.05,0,0.35,0.1); C(tel,M(0x8a96c0),0,0.55,0,0.06,1.0);
     var arm=GRP(tel,0,1.05,0); var tube=C(arm,M(0xf4f0e8),0,0.3,0.4,0.17,1.7,[-0.9,0,0]); C(arm,gold,0,0.75,0.05,0.19,0.08,[-0.9,0,0]); S(arm,M(0x7a9ccf,{e:0x6a9ad0,ei:0.5}),0,0.58,-0.42,0.13,0.1,0.13);

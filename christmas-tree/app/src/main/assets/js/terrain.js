@@ -159,7 +159,7 @@
 
       // 언덕 목록(지면 높이 함수용)
       var hills = [];
-      function addHill(x,z,rx,rz,h){ hills.push({x:x,z:z,rx:rx,rz:rz,h:h}); }
+      function addHill(x,z,rx,rz,h){ if(z>70 && x>-62 && x<62) return; hills.push({x:x,z:z,rx:rx,rz:rz,h:h}); }
       function gh(x,z){ var hh = 0; for(var i=0;i<hills.length;i++){ var H = hills[i], dx = (x-H.x)/H.rx, dz = (z-H.z)/H.rz, d = 1-dx*dx-dz*dz;
         if(d>0){ var v = H.h*(-0.15 + 1.15*Math.sqrt(d)); if(v>hh) hh = v; } } return hh; }
 
@@ -191,7 +191,7 @@
       function inDoor(x,z,m){ m = m||0; for(var q=0;q<BLD.length;q++){ var b = BLD[q];
         if(Math.abs(x-b[0]) < 1.7+m && z > b[1]-b[2]-2.4-m && z < b[1]-b[2]*0.35+m) return true; } return false; }
       function bfree(x,z,m){ m = m||0; if(inDoor(x,z,m)) return false; for(var q=0;q<BLD.length;q++){ var b = BLD[q], dx = x-b[0], dz = z-b[1], rr_ = b[2]+m; if(dx*dx+dz*dz < rr_*rr_) return false; } return true; }
-      function ok(x,z,m){ m = m||0; return bfree(x,z,m) && !wet(x,z,m+0.6) && !onBeach(x,z,m) && !inCore(x,z) && !inPlaza(x,z) && pathD(x,z) > 0.7+m*0.5 && x > -60 && x < 60; }
+      function ok(x,z,m){ m = m||0; return bfree(x,z,m) && !wet(x,z,m+0.6) && !onBeach(x,z,m) && !inCore(x,z) && !inPlaza(x,z) && pathD(x,z) > 0.7+m*0.5 && x > -60 && x < 60 && z < 71; }
 
       // ═════════════ 데이터: 언덕 ═════════════
       var i, j;
@@ -567,7 +567,7 @@
       }
       for(i=0;i<230;i++){ var shz = rr(-12,100), shx = rr(xi(shz)+0.8, xs(shz)); shell(shx, shz); }
       for(i=0;i<46;i++){ var rz0 = rr(-12,100); var rx0 = xs(rz0) + rr(-1.5,5); if(!bfree(rx0,rz0,1.5)) continue; rockAt(rx0, rz0, rr(0.7,1.6), 0.01); }
-      for(i=0;i<9;i++){ var bz = rr(-8,90), bx = xs(bz)+rr(6,16); if(!bfree(bx,bz,2.5)){ continue; } S('flat', U.sph, J(0x9aa0a8,0.04), bx, 0.0, bz, rr(0.9,1.8), rr(0.5,1.2), rr(0.9,1.6), 0, rr(0,PI), 0); S('flat', U.sph, J(0x8a7f70,0.04), bx+1.2, 0.0, bz+0.4, 0.7, 0.45, 0.6); cCirc(bx,bz,1.1); cCirc(bx+1.2,bz+0.4,0.6); }
+      for(i=0;i<9;i++){ var bz = rr(-8,90), bx = xs(bz)+rr(6,16); if(bz>70||!bfree(bx,bz,2.5)){ continue; } S('flat', U.sph, J(0x9aa0a8,0.04), bx, 0.0, bz, rr(0.9,1.8), rr(0.5,1.2), rr(0.9,1.6), 0, rr(0,PI), 0); S('flat', U.sph, J(0x8a7f70,0.04), bx+1.2, 0.0, bz+0.4, 0.7, 0.45, 0.6); cCirc(bx,bz,1.1); cCirc(bx+1.2,bz+0.4,0.6); }
       // 부표
       var buoys = [[xs(0)+12,0],[xs(60)+14,60],[xs(30)+18,30],[xs(80)+10,80]];
       for(i=0;i<buoys.length;i++){ S('solid', U.sph, J(0xd98b7a,0.02), buoys[i][0], 0.12, buoys[i][1], 0.2, 0.22, 0.2); S('solid', U.cone, J(0xf3e7d6,0.02), buoys[i][0], 0.34, buoys[i][1], 0.1, 0.22, 0.1); }
@@ -999,7 +999,7 @@
             var mm = new THREE.Mesh(gg, MAT[keys[j]]); mm.frustumCulled = false; ch.g.add(mm); nVerts += pr.v;
           }
         }
-        ch.r = Math.max(11.5, ch.b.ext); ch.b = null; group.add(ch.g);
+        ch.r = Math.max(11.5, ch.b.ext); ch.b = null; if(ch.mz < 76 || Math.abs(ch.mx) > 62) group.add(ch.g);
       }
       anim.nVerts = nVerts;
 

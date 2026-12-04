@@ -561,8 +561,8 @@ function buildDongtan(){
   var FZ=-HD-2.6, BZ=HD+0.8, nu=32, nv=12;
   var topFn=function(a,b){ var u=-RW+a*2*RW, v=FZ+b*(BZ-FZ), y=roofY(u,v)+(b<0.14?-(0.14-b)*3.2*0.0:0); return [cx+u,y,cz+v]; };
   var botFn=function(a,b){ var p=topFn(a,b); return [p[0],p[1]-0.55,p[2]]; };
-  S.grid(topFn,nu,nv,0xeef1f4,true,function(i,j){ return (Math.floor(i/3)%2)?0xe6eaef:0xf4f6f8; });
-  S.grid(botFn,nu,nv,0xaab6c6,false);
+  S.grid(topFn,nu,nv,0xd5dce6,false,function(i,j){ return (Math.floor(i/3)%2)?0xc9d2de:0xdbe2eb; });
+  S.grid(botFn,nu,nv,0xaab6c6,true);
   // 전면/측면 처마 띠
   for(var i=0;i<nu;i++){ var a0=i/nu,a1=(i+1)/nu, p0=topFn(a0,0),p1=topFn(a1,0);
     var q=[[p0[0],p0[1]-0.55,p0[2]],[p0[0],p0[1],p0[2]],[p1[0],p1[1],p1[2]],[p1[0],p1[1]-0.55,p1[2]]];

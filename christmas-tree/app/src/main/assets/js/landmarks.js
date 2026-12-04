@@ -681,7 +681,7 @@ function buildCJ(){
 function mkNPC(){
   var N={H:[],A:[],cnt:{H:0,A:0},ph:0};
   var HC=72, AC=26, parts={};
-  function inst(geo,n,flag){ var m=new T.InstancedMesh(geo,G3.mat(0xffffff,{roughness:0.85}),n); m.frustumCulled=false; m.count=0; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.name='lm_npc'; m.visible=true; G3.scene.add(m); var cc=new T.Color(1,1,1); for(var i=0;i<n;i++) m.setColorAt(i,cc); return m; }
+  function inst(geo,n,flag){ var cn=geo.attributes.position.count, ca=new Float32Array(cn*3).fill(1); geo.setAttribute('color',new T.BufferAttribute(ca,3)); var mt=G3.mat(0xffffff,{roughness:0.85}); mt.vertexColors=true; var m=new T.InstancedMesh(geo,mt,n); m.frustumCulled=false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.name='lm_npc'; m.visible=true; G3.scene.add(m); var cc=new T.Color(1,1,1); for(var i=0;i<n;i++) m.setColorAt(i,cc); m.count=0; return m; }
   parts.body=inst(new T.SphereGeometry(0.24,10,8),HC); parts.head=inst(new T.SphereGeometry(0.27,12,10),HC); parts.hair=inst(new T.SphereGeometry(0.285,10,8),HC);
   parts.leg=inst(new T.CylinderGeometry(0.065,0.058,0.24,6),HC*2); parts.arm=inst(new T.CylinderGeometry(0.05,0.045,0.26,6),HC*2); parts.eye=inst(new T.SphereGeometry(0.034,6,5),HC*2);
   var bg=new T.BoxGeometry(1,1,1); parts.accA=inst(bg,HC); parts.accB=inst(bg,HC);

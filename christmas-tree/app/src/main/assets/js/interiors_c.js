@@ -46,9 +46,9 @@ function SIGN(w,h,lines,o){o=o||{};return CV(w,h,function(x,W,H){
     if(o.neon){x.shadowColor=L[2];x.shadowBlur=s*.35;}x.fillStyle=L[2];x.fillText(L[0],W/2,y,W*.94);x.shadowBlur=0;y+=s*.59;}
 });}
 function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
-function ginkgo(x,cx,cy,s,col){x.fillStyle=col;x.beginPath();x.moveTo(cx,cy+s);
-  x.quadraticCurveTo(cx-s*1.0,cy+s*.2,cx-s,cy-s*.5);x.quadraticCurveTo(cx-s*.5,cy-s*.75,cx,cy-s*.3);
-  x.quadraticCurveTo(cx+s*.5,cy-s*.75,cx+s,cy-s*.5);x.quadraticCurveTo(cx+s*1.0,cy+s*.2,cx,cy+s);x.fill();}
+function ginkgo(x,cx,cy,s,col){x.fillStyle=col;x.beginPath();x.moveTo(cx,cy+s);x.lineTo(cx-1.1*s,cy-.2*s);
+  x.quadraticCurveTo(cx-.6*s,cy-.95*s,cx-.05*s,cy-.55*s);x.lineTo(cx,cy-.42*s);x.lineTo(cx+.05*s,cy-.55*s);
+  x.quadraticCurveTo(cx+.6*s,cy-.95*s,cx+1.1*s,cy-.2*s);x.closePath();x.fill();}
 function stripeTex(c1,c2){return CV(128,32,function(x,W,H){for(var i=0;i<8;i++){x.fillStyle=i%2?c2:c1;x.fillRect(i*16,0,16,H);}});}
 
 /* 액터(애니메이션) 큐 */
@@ -205,7 +205,7 @@ R.nightmarket=function(G3,Kit){
   });
   A(function(t){for(var i=0;i<lant.length;i++)lant[i][0].rotation.z=Math.sin(t*1.4+lant[i][1])*.07;});
   // 백열전구 줄(뒷벽)
-  for(var i=0;i<7;i++)es(g,.035,0xfff2c0,0xffd890,1.6,-2.4+i*.8,2.72-.05*Math.abs(Math.sin(i)),3.3);
+  
   // 노점
   var NM={xlb:{n:['小籠包','샤오룽바오 · Xiaolongbao'],bg:'#b3261e',fg:'#ffe9a8',body:0xcf5b44},
     tofu:{n:['臭豆腐','초두부 · Stinky Tofu'],bg:'#2d6a4f',fg:'#fff3c4',body:0x4f8d6b},
@@ -297,7 +297,7 @@ R.dongtan=function(G3,Kit){
   bx(g,5.6,.012,.08,0xf2c83a,0,.01,3.88);
   // 아치 리브 + 조명
   [0.5,1.9,3.3].forEach(function(z){arch(g,z,0xe9edf3,2.74,.95,2.86);});
-  eb(g,.06,.04,4.2,0xfffbe8,0xfff4d0,1.2,-1.3,2.86,1.4);eb(g,.06,.04,4.2,0xfffbe8,0xfff4d0,1.2,1.3,2.86,1.4);
+  
   light(g,0xfff0d8,.7,0,2.5,1.4,9);
   // 열차(SRT 느낌: 흰 몸+네이비/파랑 띠)
   var tr=grp(g,0,0,4.55);
@@ -384,7 +384,7 @@ R.skkustation=function(G3,Kit){
   PL(tr,SIGN(256,80,[['1',.7,'#fff','900']],{bg:'#0052a4'}),.2,.2,-2.2,1.35,-.27);
   A(function(t){var ph=((t+3)%12)/12,k=ph>.2&&ph<.65?Math.min(1,Math.min(ph-.2,.65-ph)*14):0;for(var i=0;i<3;i++){doors[i][0].position.x=doors[i][2]-.16-.26*k;doors[i][1].position.x=doors[i][2]+.16+.26*k;}});
   // 역명판
-  var nm=SIGN(768,200,[['1',.35,'#fff','900'],['성균관대  成均館大',.36,'#fff','900'],['Sungkyunkwan Univ.',.22,'#cfe8ff','700']],{bg:'#0052a4',bd:'#fff',bw:8});
+  var nm=SIGN(768,200,[['성균관대  成均館大',.3,'#fff','900'],['Sungkyunkwan Univ.',.2,'#cfe8ff','700']],{bg:'#0052a4',bd:'#fff',bw:8});
   PL(g,nm,2.4,.62,0,2.45,3.6,PI,.35);
   [-2.0,2.0].forEach(function(x){PL(g,SIGN(512,180,[['◀ 의왕',.3,'#fff','700'],['성균관대',.3,'#ffe27a','900'],['화서 ▶',.3,'#fff','700']],{bg:'#0e3f80'}),x<0?.9:.9,.5,x,2.1,3.6,PI,.3);});
   // 기둥 + 사인
@@ -491,11 +491,11 @@ R.skkuhall=function(G3,Kit){
   var dan=CV(1024,64,function(x,W,H){x.fillStyle='#1f6a5a';x.fillRect(0,0,W,H);for(var i=0;i<16;i++){var X=i*64;x.fillStyle='#2f8a6a';x.fillRect(X+4,6,56,H-12);x.fillStyle='#c0392b';x.beginPath();x.arc(X+32,32,16,0,7);x.fill();x.fillStyle='#f2c24a';x.beginPath();x.arc(X+32,32,7,0,7);x.fill();x.fillStyle='#2a5aa8';x.fillRect(X+4,H-12,56,6);}});
   bx(g,5.6,.2,.26,0x5a3a26,0,2.78,3.52);PL(g,dan,5.5,.2,0,2.55,3.55,PI,.15);bx(g,5.6,.12,.3,0x4a2e1e,0,2.4,3.5);
   for(var i=0;i<9;i++)bx(g,.16,.1,.12,0x6b4a2e,-2.4+i*.6,2.88,3.45);
-  [-2.55,-1.1,1.1,2.55].forEach(function(x){cy(g,.1,.11,2.9,0x7a3f2a,x,1.45,3.42,0,12);bx(g,.3,.16,.3,0x4a2e1e,x,2.7,3.42);cy(g,.15,.15,.1,0x4a2e1e,x,.05,3.42,0,12);});
+  [-2.55,-1.6,1.6,2.55].forEach(function(x){cy(g,.1,.11,2.9,0x7a3f2a,x,1.45,3.42,0,12);bx(g,.3,.16,.3,0x4a2e1e,x,2.7,3.42);cy(g,.15,.15,.1,0x4a2e1e,x,.05,3.42,0,12);});
   bx(g,.26,.2,5.2,0x5a3a26,-2.6,2.78,1.2);bx(g,.26,.2,5.2,0x5a3a26,2.6,2.78,1.2);
   PL(g,dan,5.0,.2,-2.64,2.5,1.2,PI/2,.1);PL(g,dan,5.0,.2,2.64,2.5,1.2,-PI/2,.1);
   // 현판/엠블럼
-  var plq=SIGN(1024,300,[['成均館大學校',.3,'#f2d070','900'],['성균관대학교',.3,'#fff6d8','900'],['SUNGKYUNKWAN UNIVERSITY  ·  1398',.17,'#f2d070','700']],{bg:'#0b4d33',bd:'#d8b050',bw:14});
+  var plq=SIGN(1024,300,[['成均館大學校',.25,'#f2d070','900'],['성균관대학교',.25,'#fff6d8','900'],['SUNGKYUNKWAN UNIVERSITY · 1398',.13,'#f2d070','700']],{bg:'#0b4d33',bd:'#d8b050',bw:14});
   bx(g,2.9,.86,.08,0x4a2e1e,0,2.0,3.56);PL(g,plq,2.7,.76,0,2.0,3.51,PI,.35);
   var emb=CV(256,256,function(x,W,H){x.fillStyle='#0b4d33';x.beginPath();x.arc(128,128,124,0,7);x.fill();x.strokeStyle='#f2c24a';x.lineWidth=10;x.beginPath();x.arc(128,128,108,0,7);x.stroke();ginkgo(x,128,112,62,'#f2c24a');x.fillStyle='#fff6d8';x.font='900 30px '+FONT;x.textAlign='center';x.fillText('SKKU',128,196);x.font='700 18px '+FONT;x.fillText('1398',128,224);},true);
   var em=M(new T.CircleGeometry(.36,24),TM(emb.t,.3),g,0,1.2,3.54);em.rotation.y=PI;
@@ -544,7 +544,7 @@ R.cjpark=function(G3,Kit){
   var fl=CV(256,256,function(x,W,H){x.fillStyle='#ecebe6';x.fillRect(0,0,W,H);x.strokeStyle='#d6d4cd';x.lineWidth=3;x.strokeRect(0,0,W,H);x.fillStyle='rgba(255,255,255,.5)';x.fillRect(0,0,W/2,H/2);});
   fl.t.wrapS=fl.t.wrapT=T.RepeatWrapping;fl.t.repeat.set(5,5);
   var fp=M(new T.PlaneGeometry(5.6,5.2),TM(fl.t),g,0,0,1.2);fp.rotation.x=-PI/2;
-  var wd=M(new T.PlaneGeometry(2.2,1.4),MAT(0xd8b48a,{roughness:.8}),g,1.5,.008,-.9);wd.rotation.x=-PI/2;
+  var wd=M(new T.PlaneGeometry(1.6,.8),MAT(0xd8b48a,{roughness:.8}),g,1.55,.008,-.95);wd.rotation.x=-PI/2;
   bx(g,5.6,2.9,.16,0xf5f4f0,0,1.45,3.7);bx(g,.16,2.9,5.2,0xf2f1ec,-2.78,1.45,1.2);bx(g,.16,2.9,5.2,0xf2f1ec,2.78,1.45,1.2);bx(g,5.6,.18,.2,0xd8d6cf,0,.09,3.63);
   light(g,0xfff2dc,.7,0,2.5,1.6,9);
   // 유리 아트리움(뒷벽 좌)
@@ -557,7 +557,7 @@ R.cjpark=function(G3,Kit){
   var logo=CV(768,420,function(x,W,H){x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#e6002d';x.font='900 250px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('CJ',W/2,170);
     x.font='900 54px '+FONT;x.fillStyle='#222';x.fillText('BLOSSOM PARK',W/2,320);x.font='700 40px '+FONT;x.fillStyle='#e6002d';x.fillText('CJ 블로썸파크',W/2,382);});
   bx(g,.06,1.7,3.2,0xe6002d,-2.7,1.6,1.7);PL(g,logo,3.0,1.55,-2.665,1.6,1.7,PI/2,.2);
-  PL(g,SIGN(512,128,[['CJ  ONLY ONE · Better Tomorrow',.32,'#e6002d','900']],{bg:'#fff',bd:'#e6002d',bw:5}),1.5,.2,1.5,2.7,3.56,PI,.2);
+  PL(g,SIGN(512,200,[['CJ',.5,'#e6002d','900'],['BLOSSOM PARK 블로썸파크',.17,'#333','900']],{bg:'#fff',bd:'#e6002d',bw:6}),1.3,.5,1.5,2.5,3.56,PI,.2);
   // 카페 카운터(뒷벽 우)
   var cc=grp(g,1.55,0,3.15);bx(cc,2.1,.55,.3,0x4a3a2e,0,.275,0);bx(cc,2.16,.05,.36,0xf0e8dc,0,.575,0);bx(cc,2.1,.2,.02,0xe6002d,0,.3,-.16);
   PL(cc,SIGN(512,80,[['CAFE  카페  咖啡',.5,'#fff','900']],{bg:'#4a3a2e'}),1.1,.17,0,.25,-.17,PI);
@@ -569,7 +569,7 @@ R.cjpark=function(G3,Kit){
   [0,.3,.55].forEach(function(x,i){cy(cc,.035,.03,.07,0xfff6e8,.1+x*.5,.62,.1,0,8);});
   PL(g,SIGN(512,320,[['MENU',.14,'#fff','900'],['아메리카노  4,500',.12,'#ffe8c8','700'],['카페라떼  5,000',.12,'#ffe8c8','700'],['블로썸 에이드  5,500',.12,'#ffe8c8','700'],['美式咖啡 · Latte',.1,'#c8e0ff','700']],{bg:'#2a2a2e',bd:'#e6002d',bw:8}),1.1,.7,1.55,1.5,3.58,PI,.2);
   // 펜던트
-  [1.0,1.55,2.1].forEach(function(x){cy(g,.006,.006,.7,0x333,x,2.5,2.85,0,4);es(g,.1,0xfff0d0,0xffd890,1.3,x,2.12,2.85,1,.8,1);});
+  [1.0,1.55,2.1].forEach(function(x){cy(g,.006,.006,.35,0x333,x,2.3,2.85,0,4);es(g,.1,0xfff0d0,0xffd890,1.3,x,2.12,2.85,1,.8,1);});
   // 방문객 키오스크(좌측)
   var ks=grp(g,-2.45,0,.45,PI/2);cy(ks,.2,.22,.05,0x4a4f5e,0,.025,0,0,16);cy(ks,.05,.05,.7,0xe8eaee,0,.4,0,0,10);
   var sc=bx(ks,.46,.34,.05,0xf4f5f8,0,.88,.0);sc.rotation.x=-.25;var scr=eb(ks,.4,.28,.02,0x9ad8ff,0x8ec4ff,.9,0,.885,.03);scr.rotation.x=-.25;

@@ -127,6 +127,11 @@
     background:rgba(255,255,255,0.88); color:#394760; font-size:24px; line-height:1; cursor:pointer;
     display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
   #btnEmote:active{transform:scale(.9)}
+  #storyCard{position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 64px); transform:translateX(-50%) translateY(-8px); width:min(86vw,360px); z-index:30; background:rgba(255,250,238,.96); color:#4a3b2a; border-radius:18px; padding:14px 16px 12px; box-shadow:0 6px 22px rgba(60,40,10,.28); font-family:inherit; opacity:0; pointer-events:none; transition:opacity .35s, transform .35s}
+  #storyCard.on{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto}
+  #storyCard b{display:block; font-size:15px; margin-bottom:6px; color:#8a5a2b}
+  #storyCard p{margin:0; font-size:13.5px; line-height:1.55; white-space:pre-line}
+  #btnStory{position:fixed; right:calc(env(safe-area-inset-right,0px) + 14px); top:calc(env(safe-area-inset-top,0px) + 14px); z-index:31; width:44px; height:44px; border-radius:50%; border:0; background:rgba(255,250,238,.92); font-size:22px; box-shadow:0 3px 10px rgba(0,0,0,.25)}
   #btnCarExit{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 76px);
     left:max(14px,env(safe-area-inset-left,0px)); z-index:30; height:44px; padding:0 18px; border-radius:22px;
     border:1px solid var(--line); background:rgba(255,255,255,0.92); color:#394760; font-size:16px; font-weight:700;
@@ -149,6 +154,8 @@
 <button id="btnExit" title="나가기" hidden>←</button>
 <button id="btnEmote" title="리액션">😀</button>
 <button id="btnCarExit" title="내리기" hidden>🚗 내리기</button>
+<button id="btnStory" title="이 방의 사연" hidden>📖</button>
+<div id="storyCard"></div>
 <div id="scrfade"></div>
 <div class="ctrls">
   <button id="btnTheme" title="테마 바꾸기">🎨</button>
@@ -1095,11 +1102,22 @@ const ROOM3_SET={photo:1, letter:1, jai:1};
 window.ROOM_BUILDERS=window.ROOM_BUILDERS||{};   // interiors.js 가 id→방 빌더 등록
 function isRoom3(m){ return !!(ROOM3_SET[m]||window.ROOM_BUILDERS[m]); }
 let lastDoor=null;   // 마지막으로 들어간 출입구(나올 때 그 앞에 서도록)
+
+// ── 방의 사연(📖): 방에 들어가면 카드가 잠깐 뜨고, 📖 로 다시 볼 수 있다 ──
+let storyTimer=0;
+function storyOf(id){ const S=window.STORIES||{}; return S[id]||null; }
+function showStory(id){ const st=storyOf(id), c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(!c||!b) return;
+  if(!st){ c.classList.remove('on'); b.hidden=true; return; }
+  b.hidden=false; c.innerHTML='<b>📖 '+st.t+'</b><p>'+st.s+'</p>'; c.classList.add('on'); clearTimeout(storyTimer); storyTimer=setTimeout(()=>c.classList.remove('on'),9000); }
+function hideStory(){ const c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(c) c.classList.remove('on'); if(b) b.hidden=true; clearTimeout(storyTimer); }
+(function(){ const b=document.getElementById('btnStory'), c=document.getElementById('storyCard');
+  if(b){ b.addEventListener('click',()=>{ if(c.classList.contains('on')){ c.classList.remove('on'); clearTimeout(storyTimer);} else showStory(MODE); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); }
+  if(c){ c.addEventListener('click',()=>c.classList.remove('on')); c.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 function enterRoom(id,door){ lastDoor=door||null; joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true);
   if(isRoom3(id)){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
-    if(window.engine3d) window.engine3d.enterRoom(id); }
+    if(window.engine3d) window.engine3d.enterRoom(id); showStory(id); }
   setRoomUI(); }); }
-function exitToHub(){ emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; P.px=ex; P.pz=ez; P.vx=0; P.vz=0; D3.px=ex+0.42; D3.pz=ez-0.5; M3.px=ex-0.5; M3.pz=ez-0.12; } joy.active=false; spawnActors(false); setRoomUI(); }); }
+function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; P.px=ex; P.pz=ez; P.vx=0; P.vz=0; D3.px=ex+0.42; D3.pz=ez-0.5; M3.px=ex-0.5; M3.pz=ez-0.12; } joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){
@@ -2352,4 +2370,8 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/interiors_d.js"></script>
 <script src="js/interiors_e.js"></script>
 <script src="js/interiors_f.js"></script>
+<script src="js/interiors_g.js"></script>
+<script src="js/interiors_h.js"></script>
+<script src="js/stories_a.js"></script>
+<script src="js/stories_b.js"></script>
 <script src="js/car.js"></script>

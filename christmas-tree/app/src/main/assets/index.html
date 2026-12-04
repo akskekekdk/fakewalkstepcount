@@ -1953,9 +1953,9 @@ function nightAmt(){ const d=new Date(); const h=d.getHours()+d.getMinutes()/60;
 // 대상의 머리(화면좌표) + 대략 크기
 function _h3(wx,wz,hy){ if(window.USE_3D && window.engine3d && engine3d.mode()==='hub'){ const t=engine3d.toScreen(wx,hy,wz); return {x:t.x,y:t.y,s:6}; } return null; }   // 3D 카메라 기준 머리 위치(이동 카메라 보정과 일치)
 function actorHead(who){
-  if(who==='man'){ const h=_h3(M3.px,M3.pz,1.15); if(h) return h; const pr=proj(M3.px,M3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26}; }
-  if(who==='dog'){ const h=_h3(D3.px,D3.pz,0.62); if(h) return h; const pr=proj(D3.px,D3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.18}; }
-  const h=_h3(P.px,P.pz,1.08); if(h) return h; const pr=proj(P.px,P.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26};
+  if(who==='man'){ const h=_h3(M3.px,M3.pz,1.32); if(h) return h; const pr=proj(M3.px,M3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26}; }
+  if(who==='dog'){ const h=_h3(D3.px,D3.pz,0.78); if(h) return h; const pr=proj(D3.px,D3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.18}; }
+  const h=_h3(P.px,P.pz,1.25); if(h) return h; const pr=proj(P.px,P.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26};
 }
 function targetHead(tg){ if(tg.who) return actorHead(tg.who); { const h=_h3(tg.px,tg.pz,1.2); if(h) return h; } const pr=proj(tg.px,tg.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.22}; }
 

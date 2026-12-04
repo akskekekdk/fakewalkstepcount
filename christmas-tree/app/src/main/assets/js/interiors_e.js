@@ -202,8 +202,8 @@
     var g=new T.Group(), col=M(c.body), mane=M(c.mane||0x3a2a20), dk=M(0x3a3028), s=c.s||1;
     var body=S(g,col,0,0.5,0.02,0.2,0.21,0.36);
     [[-0.1,-0.24],[0.1,-0.24],[-0.1,0.26],[0.1,0.26]].forEach(function(q){ C(g,col,q[0],0.17,q[1],0.04,0.34); S(g,M(c.sock||0x3a3028),q[0],0.03,q[1]-0.005,0.045,0.035,0.055); });
-    var neck=GRP(g,0,0.62,-0.3); neck.rotation.x=-0.75; C(neck,col,0,0.15,0,0.1,0.34);
-    var head=GRP(neck,0,0.33,-0.02); head.rotation.x=0.95;
+    var neck=GRP(g,0,0.62,-0.3); neck.rotation.x=-1.0; C(neck,col,0,0.14,0,0.1,0.3); S(g,col,0,0.62,-0.3,0.15,0.17,0.15);
+    var head=GRP(neck,0,0.33,-0.02); head.rotation.x=1.25;
     S(head,col,0,0,-0.02,0.11,0.13,0.15); S(head,M(c.snout||c.body),0,-0.06,-0.14,0.07,0.065,0.09); S(head,dk,0,-0.07,-0.22,0.04,0.03,0.02);
     S(head,dk,-0.075,0.03,-0.1,0.02,0.025,0.012); S(head,dk,0.075,0.03,-0.1,0.02,0.025,0.012);
     if(c.blaze) S(head,M(0xfff6ea),0,0.02,-0.115,0.025,0.07,0.015);
@@ -212,7 +212,7 @@
     S(head,mane,0,0.12,0.01,0.04,0.05,0.07);
     var tail=GRP(g,0,0.6,0.38); C(tail,mane,0,-0.17,0.03,0.035,0.4,[0.1,0,0]);
     g.scale.setScalar(s); g.userData={head:neck,tail:tail,body:body,s:s,ears:ears};
-    var ph=Math.random()*6; A.push(function(t){ neck.rotation.x=-0.75+Math.sin(t*0.9+ph)*0.07+(Math.sin(t*0.25+ph)>0.8?0.4:0); tail.rotation.z=Math.sin(t*2+ph)*0.25; ears.forEach(function(e,i){ e.rotation.x=Math.sin(t*3+i+ph)*0.1; }); });
+    var ph=Math.random()*6; A.push(function(t){ neck.rotation.x=-1.0+Math.sin(t*0.9+ph)*0.07+(Math.sin(t*0.25+ph)>0.8?0.4:0); tail.rotation.z=Math.sin(t*2+ph)*0.25; ears.forEach(function(e,i){ e.rotation.x=Math.sin(t*3+i+ph)*0.1; }); });
     return g; }
   function crab(){ var g=new T.Group(), r=M(0xe8584a), dk=M(0x3a3028);
     S(g,r,0,0.07,0,0.13,0.07,0.09); [-1,1].forEach(function(d){ C(g,r,d*0.05,0.12,-0.05,0.01,0.06); S(g,M(0xffffff),d*0.05,0.16,-0.05,0.025); S(g,dk,d*0.05,0.16,-0.07,0.012);

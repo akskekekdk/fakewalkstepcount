@@ -1042,7 +1042,7 @@ const BUILDINGS=[   // 가로 1줄(1×4): 왼→오
   {id:'jai',   emoji:'🏢', label:'집',         style:'shop',    c1:'#4a6aa0', c2:'#1e3357', px: 0.86,pz:7.6},
   {id:'letter',emoji:'💌', label:'편지',       style:'cottage', c1:'#c25a6e', c2:'#6e2c3f', px: 2.6, pz:7.6}
 ];
-const TOWN={minX:-9.5, maxX:9.5, minZ:-3.0, maxZ:22};
+const TOWN={minX:-34, maxX:34, minZ:-8, maxZ:80};   // 넓어진 마을(기존 코어 x±9.5,z-3..22 는 그대로 중앙에 포함)
 // 의사 3D 투영(바닥 평면). 카메라는 플레이어 뒤·위에서 앞을 바라봄.
 const CAM_H=1.42, CAM_BACK=2.4;
 function HOR(){ return H*0.30; } function FOCAL(){ return H*0.74; }
@@ -1885,7 +1885,10 @@ function drawMinimap(){
   rr(x,y,S,S,12); ctx.fill(); ctx.stroke();
   rr(x+1,y+1,S-2,S-2,11); ctx.clip();
   const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ;
-  const mp=(wx,wz)=>[x+8+((wx-TOWN.minX)/spanX)*(S-16), y+S-8-((wz-TOWN.minZ)/spanZ)*(S-16)];
+  const mp=(wx,wz)=>[x+8+((TOWN.maxX-wx)/spanX)*(S-16), y+S-8-((wz-TOWN.minZ)/spanZ)*(S-16)];  // 3D 카메라 기준: +x는 화면 왼쪽
+  // 모듈이 추가하는 구역 표시(호수/바다/숲 등): window.MINI_EXTRA=[{px,pz,r,color}]
+  for(const d of (window.MINI_EXTRA||[])){ const [mx,my]=mp(d.px,d.pz); const rr2=Math.max(1.5,(d.r||2)/spanX*(S-16));
+    ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.arc(mx,my,rr2,0,6.2832); ctx.fill(); }
   // 조경(나무) 점
   for(const o of SCENERY){ if(o.t!=='tree') continue; const [mx,my]=mp(o.px,o.pz);
     ctx.fillStyle='rgba(120,180,130,0.8)'; ctx.beginPath(); ctx.arc(mx,my,2.2,0,6.2832); ctx.fill(); }
@@ -2307,3 +2310,4 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/characters.js"></script>
 <script src="js/buildings.js"></script>
 <script src="js/rooms.js"></script>
+<script src="js/life.js"></script>

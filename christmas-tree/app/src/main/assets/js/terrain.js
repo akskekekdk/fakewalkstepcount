@@ -94,6 +94,19 @@
       };
       lamps.push({mat:MAT.glow});
 
+      // ── 충돌 등록 헬퍼 (COL, js/collide.js) ──
+      var COLL = window.COL;
+      function cin(x,z){ return x > -62 && x < 46 && z > -22 && z < 100; }
+      function cCirc(x,z,r){ if(COLL && cin(x,z)) COLL.circle(x,z,r); }
+      function cBox(x,z,hw,hd){ if(COLL && cin(x,z)) COLL.box(x,z,hw,hd); }
+      function cSeg(x1,z1,x2,z2,t){ if(COLL && cin(x1,z1)) COLL.fence(x1,z1,x2,z2,t); }
+      var TH = {};
+      function tnear(x,z,d){ var cx = Math.floor(x/2), cz = Math.floor(z/2);
+        for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l = TH[(cx+a)+','+(cz+b)]; if(!l) continue;
+          for(var q=0;q<l.length;q++){ var dx = x-l[q][0], dz = z-l[q][1]; if(dx*dx+dz*dz < d*d) return true; } }
+        return false; }
+      function tadd(x,z){ var k = Math.floor(x/2)+','+Math.floor(z/2); (TH[k] || (TH[k] = [])).push([x,z]); }
+
       // ── 공유 단위 지오메트리 ──
       function bs(g){ g.computeBoundingSphere(); return g; }
       var U = {
@@ -175,7 +188,9 @@
         [-26,47,3.2],[-18.6,47.8,3.2],[-22.4,58.6,3.2],[-30.4,57,2.8],[-28.6,69.4,2.6],[-20.6,70.4,3.4],[-31,41.8,2.2],[-33,51.6,2.2],[-17.8,54.4,1.8],[-27.4,52.8,1.8],[-26.6,63.6,1.8],[-18.8,63.6,1.8],[-32.6,63.8,1.8],
         [0,46.3,1.8],[17,52.4,2.8],[12.6,59,3],[27.6,52.4,2.8],[24,68,2.4],[29.6,64.4,1.8],[18.6,64.6,1.8],[31.2,71.4,1.7],[15.6,71.6,1.7],[12.4,66.2,2.2],[33,57.6,2.2],[22.4,45.6,2.6],
         [13.6,44.6,1.8],[28,46,1.8],[32.6,50.2,1.8],[10.8,50.6,1.8],[21.6,58.6,1.8],[28.4,59.4,1.8]];
-      function bfree(x,z,m){ m = m||0; for(var q=0;q<BLD.length;q++){ var b = BLD[q], dx = x-b[0], dz = z-b[1], rr_ = b[2]+m; if(dx*dx+dz*dz < rr_*rr_) return false; } return true; }
+      function inDoor(x,z,m){ m = m||0; for(var q=0;q<BLD.length;q++){ var b = BLD[q];
+        if(Math.abs(x-b[0]) < 1.7+m && z > b[1]-b[2]-2.4-m && z < b[1]-b[2]*0.35+m) return true; } return false; }
+      function bfree(x,z,m){ m = m||0; if(inDoor(x,z,m)) return false; for(var q=0;q<BLD.length;q++){ var b = BLD[q], dx = x-b[0], dz = z-b[1], rr_ = b[2]+m; if(dx*dx+dz*dz < rr_*rr_) return false; } return true; }
       function ok(x,z,m){ m = m||0; return bfree(x,z,m) && !wet(x,z,m+0.6) && !onBeach(x,z,m) && !inCore(x,z) && !inPlaza(x,z) && pathD(x,z) > 0.7+m*0.5 && x > -60 && x < 60; }
 
       // ═════════════ 데이터: 언덕 ═════════════
@@ -208,7 +223,7 @@
       }
 
       // ═════════════ 모델 함수 ═════════════
-      function trunk(x,z,y0,h,r,col){ S('solid', U.cyl6, col||J(0x8a6a44,0.05), x, y0+h/2, z, r, h, r); }
+      function trunk(x,z,y0,h,r,col){ cCirc(x,z,Math.min(0.3,Math.max(0.18,r*2.6))); S('solid', U.cyl6, col||J(0x8a6a44,0.05), x, y0+h/2, z, r, h, r); }
       function blob(x,y,z,rx,ry,rz,col){ S('solid', U.sph, col, x, y, z, rx, ry, rz, rr(0,0.3), rr(0,PI), 0); }
 
       function treeFir(x,z,s,snowy,y0){
@@ -265,6 +280,7 @@
           S('solid', U.oct, J(pick([0xd98b7a,0xe27a6a,0xe8a05a]),0.04), x+Math.cos(a)*rd, y0+(0.95+rr(0,0.35))*s, z+Math.sin(a)*rd, 0.045*s, 0.045*s, 0.045*s); }
       }
       function palm(x,z,s,dir,lean){
+        cCirc(x,z,0.16);
         var n = 9, tx = x, tz = z, ty = 0;
         for(var k=0;k<n;k++){ var t = k/(n-1);
           var px = x + Math.cos(dir)*lean*t*t, pz = z + Math.sin(dir)*lean*t*t, py = 0.15 + t*1.65*s;
@@ -282,12 +298,14 @@
       }
       function berryBush(x,z,s){ bushAt(x,z,s,0x7fae86); for(var k=0;k<5;k++) S('solid', U.oct, J(0xd98b7a,0.05), x+rr(-0.2,0.2)*s, rr(0.15,0.35)*s, z+rr(-0.2,0.2)*s, 0.035*s, 0.035*s, 0.035*s); }
       function rockAt(x,z,s,y0){
+        cCirc(x,z,Math.max(0.2,0.34*s));
         y0 = y0||0; var c1 = pick([0x9aa0a8, 0x8a7f70, 0xa3a8ac]);
         S('flat', U.sph, J(c1,0.05), x, y0+0.13*s, z, rr(0.3,0.42)*s, rr(0.2,0.28)*s, rr(0.28,0.4)*s, rr(0,0.4), rr(0,PI), rr(0,0.4));
         if(R()<0.8) S('flat', U.sph, J(pick([0x8a7f70, 0x9aa0a8]),0.05), x+rr(0.25,0.4)*s, y0+0.07*s, z+rr(-0.2,0.2)*s, rr(0.14,0.2)*s, rr(0.1,0.14)*s, rr(0.13,0.18)*s, 0, rr(0,PI), 0);
       }
       function boulders(x,z,s,n,y0){ for(var k=0;k<n;k++) rockAt(x+rr(-1,1)*s, z+rr(-1,1)*s, s*rr(0.8,1.6), y0); }
       function mushroom(x,z,s){
+        cCirc(x,z,0.1*s);
         var cc = pick([0xd98b7a, 0xd9b48a, 0xe79ab0]);
         S('solid', U.cyl6, J(0xf3e7d6,0.03), x, 0.05*s, z, 0.035*s, 0.1*s, 0.035*s);
         S('solid', U.sph, J(cc,0.04), x, 0.11*s, z, 0.09*s, 0.06*s, 0.09*s);
@@ -295,11 +313,13 @@
       }
       function log(x,z,len,yaw){
         var dx = Math.sin(yaw), dz = Math.cos(yaw);
+        cSeg(x-dx*len/2, z-dz*len/2, x+dx*len/2, z+dz*len/2, 0.13);
         S('solid', U.cyl6, J(0x8a6a44,0.05), x, 0.13, z, 0.13, len, 0.13, PI/2, yaw, 0);
         S('solid', U.cyl6, J(0xc9a574,0.03), x+dx*len/2, 0.13, z+dz*len/2, 0.115, 0.02, 0.115, PI/2, yaw, 0);
         S('solid', U.cyl6, J(0xc9a574,0.03), x-dx*len/2, 0.13, z-dz*len/2, 0.115, 0.02, 0.115, PI/2, yaw, 0);
       }
       function stump(x,z,s){
+        cCirc(x,z,0.17*s);
         S('solid', U.cyl6, J(0x8a6a44,0.05), x, 0.09*s, z, 0.15*s, 0.18*s, 0.15*s);
         S('solid', U.cyl6, J(0xc9a574,0.03), x, 0.185*s, z, 0.14*s, 0.02*s, 0.14*s);
       }
@@ -321,6 +341,7 @@
       }
       function umbrella(x,z,pal,tilt){
         var c1 = pal[0], c2 = pal[1];
+        cCirc(x,z,0.1);
         S('solid', U.cyl6, J(0xf3e7d6,0.02), x, 0.55, z, 0.016, 1.1, 0.016, tilt*0.5, 0, 0);
         S('solid', U.cone, function(lx,ly,lz){ var a = Math.atan2(lx,lz); var idx = Math.floor((a+PI)/(PI/4)); return _c2.setHex(idx%2?c1:c2); }, x, 1.15, z, 0.78, 0.34, 0.78, tilt*0.5, 0, 0);
         S('solid', U.sph, J(0xf3e7d6,0.02), x, 1.33, z, 0.04, 0.04, 0.04);
@@ -330,14 +351,14 @@
         S('decal', U.quad, J(c2,0.02), x, 0.034, z, 0.14, 1, 0.96, 0, yaw, 0);
       }
       function lampPost(x,z,s){
-        s = s||1;
+        s = s||1; cCirc(x,z,0.13);
         S('solid', U.cyl6, J(0x7a6e60,0.03), x, 0.55*s, z, 0.035, 1.1*s, 0.035);
         S('solid', U.cyl6, J(0x7a6e60,0.03), x, 0.02, z, 0.08, 0.04, 0.08);
         S('glow', U.sph, J(0xffe0a8,0.0), x, 1.15*s, z, 0.1, 0.12, 0.1);
         S('solid', U.cone, J(0x7a6e60,0.03), x, 1.3*s, z, 0.14, 0.12, 0.14);
       }
       function stoneLantern(x,z,s){
-        s = s||1;
+        s = s||1; cCirc(x,z,0.2*s);
         S('solid', U.box, J(0xa3a8ac,0.03), x, 0.04*s, z, 0.3*s, 0.08*s, 0.3*s);
         S('solid', U.cyl6, J(0x9aa0a8,0.03), x, 0.28*s, z, 0.07*s, 0.4*s, 0.07*s);
         S('solid', U.box, J(0xb0b6bc,0.03), x, 0.55*s, z, 0.2*s, 0.18*s, 0.2*s);
@@ -346,6 +367,7 @@
         S('solid', U.sph, J(0xb0b6bc,0.03), x, 0.83*s, z, 0.04*s, 0.04*s, 0.04*s);
       }
       function benchAt(x,z,yaw){
+        cSeg(x-0.4*Math.cos(yaw), z+0.4*Math.sin(yaw), x+0.4*Math.cos(yaw), z-0.4*Math.sin(yaw), 0.18);
         frame(x,z,yaw);
         S('solid', U.box, J(0xb7905c,0.04), 0, 0.26, 0, 0.9, 0.07, 0.34);
         S('solid', U.box, J(0xb7905c,0.04), 0, 0.42, -0.14, 0.9, 0.28, 0.06);
@@ -354,6 +376,7 @@
         noFrame();
       }
       function signpost(x,z,yaw){
+        cCirc(x,z,0.1);
         frame(x,z,yaw);
         S('solid', U.cyl6, J(0x9c7a4e,0.04), 0, 0.5, 0, 0.045, 1.0, 0.045);
         S('solid', U.box, J(0xd8b98a,0.04), 0.1, 0.85, 0.05, 0.5, 0.15, 0.03, 0, 0, 0.04);
@@ -362,6 +385,7 @@
         noFrame();
       }
       function mailbox(x,z,yaw){
+        cCirc(x,z,0.13);
         frame(x,z,yaw);
         S('solid', U.cyl6, J(0x9c7a4e,0.04), 0, 0.3, 0, 0.035, 0.6, 0.035);
         S('solid', U.box, J(0x7a9ccf,0.04), 0, 0.66, 0, 0.2, 0.17, 0.3);
@@ -381,6 +405,7 @@
           S('solid', U.cone4, J(c,0.06), x+rr(-0.06,0.06), y0+h/2, z+rr(-0.06,0.06), 0.045, h, 0.045, rr(-0.2,0.2), 0, rr(-0.2,0.2)); }
       }
       function planter(x,z,yaw){
+        cSeg(x-0.3*Math.cos(yaw), z+0.3*Math.sin(yaw), x+0.3*Math.cos(yaw), z-0.3*Math.sin(yaw), 0.18);
         frame(x,z,yaw);
         S('solid', U.box, J(0xb7905c,0.04), 0, 0.12, 0, 0.55, 0.24, 0.24);
         S('solid', U.box, J(0x7a5a3a,0.04), 0, 0.245, 0, 0.5, 0.02, 0.2);
@@ -388,12 +413,14 @@
         noFrame();
       }
       function hay(x,z,s,yaw){
+        cCirc(x,z,0.38*s);
         S('solid', U.cyl, J(0xe3c57a,0.04), x, 0.3*s, z, 0.32*s, 0.55*s, 0.32*s, PI/2, yaw, 0);
         var dx = Math.sin(yaw)*0.27*s, dz = Math.cos(yaw)*0.27*s;
         S('solid', U.cyl, J(0xf0dc9a,0.03), x+dx, 0.3*s, z+dz, 0.27*s, 0.02, 0.27*s, PI/2, yaw, 0);
         S('solid', U.cyl, J(0xf0dc9a,0.03), x-dx, 0.3*s, z-dz, 0.27*s, 0.02, 0.27*s, PI/2, yaw, 0);
       }
       function scarecrow(x,z){
+        cCirc(x,z,0.18);
         S('solid', U.cyl6, J(0x9c7a4e,0.03), x, 0.55, z, 0.04, 1.1, 0.04);
         S('solid', U.box, J(0x9c7a4e,0.03), x, 0.8, z, 0.8, 0.05, 0.05);
         S('solid', U.box, J(0xd98b7a,0.04), x, 0.7, z, 0.34, 0.34, 0.16);
@@ -405,6 +432,8 @@
       }
       function fenceLine(x0,z0,x1,z1,step){
         var dx = x1-x0, dz = z1-z0, L = Math.sqrt(dx*dx+dz*dz), n = Math.max(1, Math.round(L/(step||0.9))), yaw = Math.atan2(dx,dz), sl = L/n;
+        for(var k0=0;k0<n;k0++){ var mx = x0+dx*(k0+0.5)/n, mz = z0+dz*(k0+0.5)/n;
+          if(!inDoor(mx,mz,0.4)) cSeg(x0+dx*k0/n, z0+dz*k0/n, x0+dx*(k0+1)/n, z0+dz*(k0+1)/n, 0.08); }
         for(var k=0;k<=n;k++){ var px = x0+dx*k/n, pz = z0+dz*k/n;
           S('solid', U.cyl6, J(0x9c7a4e,0.04), px, 0.25, pz, 0.04, 0.5, 0.04); }
         for(var k2=0;k2<n;k2++){ var cx = x0+dx*(k2+0.5)/n, cz = z0+dz*(k2+0.5)/n;
@@ -415,6 +444,12 @@
         fenceLine(x0,z0,x1,z0); fenceLine(x1,z0,x1,z1); fenceLine(x1,z1,x0,z1); fenceLine(x0,z1,x0,z0);
       }
       function bridge(x,z,yaw,len,w){
+        if(COLL){
+          var sy = Math.sin(yaw), cy2 = Math.cos(yaw);
+          if(Math.abs(sy) < 0.02) COLL.bridge(x, z, w*0.47, len/2);
+          else if(Math.abs(cy2) < 0.02) COLL.bridge(x, z, len/2, w*0.47);
+          else for(var bt=-len/2; bt<=len/2+0.01; bt+=0.4) COLL.bridge(x+sy*bt, z+cy2*bt, w*0.4, w*0.4);
+        }
         frame(x,z,yaw);
         var n = Math.round(len/0.34), pl = len/n;
         for(var k=0;k<n;k++) S('solid', U.box, J(k%2?0xb7905c:0xa98550,0.05), 0, 0.085, -len/2+(k+0.5)*pl, w, 0.05, pl*0.92);
@@ -532,7 +567,7 @@
       }
       for(i=0;i<230;i++){ var shz = rr(-12,100), shx = rr(xi(shz)+0.8, xs(shz)); shell(shx, shz); }
       for(i=0;i<46;i++){ var rz0 = rr(-12,100); var rx0 = xs(rz0) + rr(-1.5,5); if(!bfree(rx0,rz0,1.5)) continue; rockAt(rx0, rz0, rr(0.7,1.6), 0.01); }
-      for(i=0;i<9;i++){ var bz = rr(-8,90), bx = xs(bz)+rr(6,16); if(!bfree(bx,bz,2.5)){ continue; } S('flat', U.sph, J(0x9aa0a8,0.04), bx, 0.0, bz, rr(0.9,1.8), rr(0.5,1.2), rr(0.9,1.6), 0, rr(0,PI), 0); S('flat', U.sph, J(0x8a7f70,0.04), bx+1.2, 0.0, bz+0.4, 0.7, 0.45, 0.6); }
+      for(i=0;i<9;i++){ var bz = rr(-8,90), bx = xs(bz)+rr(6,16); if(!bfree(bx,bz,2.5)){ continue; } S('flat', U.sph, J(0x9aa0a8,0.04), bx, 0.0, bz, rr(0.9,1.8), rr(0.5,1.2), rr(0.9,1.6), 0, rr(0,PI), 0); S('flat', U.sph, J(0x8a7f70,0.04), bx+1.2, 0.0, bz+0.4, 0.7, 0.45, 0.6); cCirc(bx,bz,1.1); cCirc(bx+1.2,bz+0.4,0.6); }
       // 부표
       var buoys = [[xs(0)+12,0],[xs(60)+14,60],[xs(30)+18,30],[xs(80)+10,80]];
       for(i=0;i<buoys.length;i++){ S('solid', U.sph, J(0xd98b7a,0.02), buoys[i][0], 0.12, buoys[i][1], 0.2, 0.22, 0.2); S('solid', U.cone, J(0xf3e7d6,0.02), buoys[i][0], 0.34, buoys[i][1], 0.1, 0.22, 0.1); }
@@ -564,6 +599,7 @@
       reeds(IS.x-2.5, IS.z-0.4, 1.0); reeds(IS.x+2.6, IS.z-0.5, 1.0); reeds(IS.x+0.3, IS.z+2.6, 1.0);
       // 징검다리
       var stones = [[-14.0,57.6],[-13.0,58.5],[-12.0,59.3],[-11.0,60.0]];
+      for(i=0;i<stones.length;i++) if(COLL) COLL.bridge(stones[i][0], stones[i][1], 0.65, 0.65);
       for(i=0;i<stones.length;i++) S('flat', U.cyl, J(0xaab0b4,0.04), stones[i][0], 0.06, stones[i][1], 0.34, 0.1, 0.3, 0, rr(0,PI), 0);
       // 갈대/연잎
       for(i=0;i<46;i++){ var ra = rr(0,PI*2); if(Math.abs(Math.cos(ra)*RL(ra)+LAKE.x) < 2.6 && Math.sin(ra) < 0) { continue; }
@@ -636,6 +672,11 @@
       // 부드러운 언덕
       for(i=0;i<hills.length;i++){
         var H = hills[i], hs = H.h*1.15;
+        if(COLL && H.x+H.rx > -36 && H.x-H.rx < 36 && H.z+H.rz > -10 && H.z-H.rz < 84){
+          var alongX = H.rx >= H.rz, ra = alongX ? H.rx : H.rz, rb = alongX ? H.rz : H.rx;
+          for(var ht=-ra*0.92; ht<=ra*0.92; ht+=0.8){ var hr = Math.min(0.82*rb*Math.sqrt(Math.max(0,1-(ht/ra)*(ht/ra))), 0.95*ra-Math.abs(ht));
+            if(hr > 0.3) cCirc(alongX ? H.x+ht : H.x, alongX ? H.z : H.z+ht, hr); }
+        }
         S('solid', U.sphl, (function(hh){ return function(lx,ly){ if(hh > 6.5 && ly > 0.78) return mix(0xdbe6ea, 0xeef3f8, (ly-0.78)*4); return mix(0x7fae6e, 0xa6d08f, Math.max(0,Math.min(1,ly*1.1))); }; })(H.h),
           H.x, -0.15*H.h, H.z, H.rx, hs, H.rz, 0, 0, 0);
       }
@@ -798,6 +839,7 @@
 
       // ═════════════ 숲 ═════════════
       function treeMix(x,z,mix_){
+        if(tnear(x,z,1.3)) return; tadd(x,z);
         var y0 = gh(x,z) - 0.04, r = R(), s = rr(1.0,1.55);
         if(mix_ === 'north'){
           if(r < 0.30) treeFir(x,z,s*1.1,true,y0); else if(r < 0.48) treeFir(x,z,s*1.05,false,y0); else if(r < 0.68) treePine(x,z,s*0.95,y0);
@@ -923,6 +965,12 @@
       for(i=0;i<SC.length;i++){
         var o = SC[i], bd = builders[o.t]; if(!bd) continue;
         var g = bd.f();
+        if(o.t==='tree') cCirc(o.px,o.pz,0.2); else if(o.t==='palm') cCirc(o.px,o.pz,0.16);
+        else if(o.t==='bench') cBox(o.px,o.pz,0.42,0.18); else if(o.t==='table') cCirc(o.px,o.pz,0.4);
+        else if(o.t==='lamp') cCirc(o.px,o.pz,0.13); else if(o.t==='snowman') cCirc(o.px,o.pz,0.26);
+        else if(o.t==='rock') cCirc(o.px,o.pz,0.34);
+        else if(o.t==='fence'){ var fy = g.rotation.y; cSeg(o.px-0.4*Math.cos(fy), o.pz+0.4*Math.sin(fy), o.px+0.4*Math.cos(fy), o.pz-0.4*Math.sin(fy), 0.08); }
+        else if(o.t==='pond' && COLL){ var pdx = o.px, pdz = o.pz; COLL.water(function(x,z){ var a = (x-pdx)/1.15, b = (z-pdz)/0.88; return a*a+b*b < 1; }); }
         if(bd.keep){ g.position.set(o.px,0,o.pz); chunkRec(o.px,o.pz).g.add(g); g.traverse(function(m){ m.frustumCulled = false; }); continue; }
         if(bd.sw){
           var tb = new Builder(); tb.mx = 0; tb.mz = 0; bakeTo(tb, g);
@@ -966,6 +1014,16 @@
       var mRip = G3.mat(0xffffff, {roughness:0.5, transparent:true, opacity:0.4}); mRip.depthWrite = false;
       var ripMesh = new THREE.InstancedMesh(U.disc, mRip, RN); ripMesh.frustumCulled = false; ripMesh.renderOrder = 4; group.add(ripMesh);
       anim.rip = rip; anim.ripMesh = ripMesh; anim.ripMat = mRip;
+
+      // ── 물 충돌 (해안에서 약간 안쪽에서 막는다) ──
+      if(COLL){
+        COLL.water(function(x,z){ return x > xs(z) - 0.2; });
+        COLL.water(function(x,z){
+          if(x < -17 || x > 9 || z < 44 || z > 73) return false;
+          var dx = x-IS.x, dz = z-IS.z; if(dx*dx+dz*dz < 9.0) return false;   // 섬은 걸을 수 있다
+          return lakeD(x,z) < -0.2; });
+        COLL.water(function(x,z){ if(x < -8 || x > 32 || z < 22 || z > 52) return false; return riverD(x,z) < 1.1; });
+      }
 
       G3.scene.add(group);
 

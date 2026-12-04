@@ -870,7 +870,7 @@ function drawXmasScene(ts,dt){
   updateHud(elapsed);
 }
 let lastFrame=0;
-function loop(ts){ requestAnimationFrame(loop); if(ts-lastFrame<30) return; lastFrame=ts; render(ts); }
+function loop(ts){ requestAnimationFrame(loop); if(!window.COL||!window.G3||ts-lastFrame<30) return; lastFrame=ts; render(ts); }
 
 // ---------- audio: Jingle Bells ----------
 function noteHz(n){

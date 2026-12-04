@@ -26,9 +26,8 @@ import java.util.List;
  */
 public final class Updater {
 
-    // APK 전용 공개 저장소(소스 저장소는 비공개로 두기 위해 분리). CI가 여기에도 릴리즈를 올린다.
     public static final String OWNER = "akskekekdk";
-    public static final String REPO = "xmas-releases";
+    public static final String REPO = "fakewalkstepcount";
     public static final String TAG_PREFIX = "xmas-v";
     public static final String ACTION_INSTALL_STATUS = "com.xmastree.app.INSTALL_STATUS";
 

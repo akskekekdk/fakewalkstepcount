@@ -127,6 +127,11 @@
     background:rgba(255,255,255,0.88); color:#394760; font-size:24px; line-height:1; cursor:pointer;
     display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
   #btnEmote:active{transform:scale(.9)}
+  #btnCarExit{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 76px);
+    left:max(14px,env(safe-area-inset-left,0px)); z-index:30; height:44px; padding:0 18px; border-radius:22px;
+    border:1px solid var(--line); background:rgba(255,255,255,0.92); color:#394760; font-size:16px; font-weight:700;
+    cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.28)}
+  #btnCarExit:active{transform:scale(.94)}
 </style>
 
 <canvas id="gl"></canvas>
@@ -143,6 +148,7 @@
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
 <button id="btnExit" title="나가기" hidden>←</button>
 <button id="btnEmote" title="리액션">😀</button>
+<button id="btnCarExit" title="내리기" hidden>🚗 내리기</button>
 <div id="scrfade"></div>
 <div class="ctrls">
   <button id="btnTheme" title="테마 바꾸기">🎨</button>
@@ -1144,6 +1150,12 @@ function updateRoomActors(dt){
 const WALK=1.87;  // 걷는 속도(월드단위/초) — 기존 5.6에서 1/3로 낮춤
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
+  // 🚗 운전 중: 조이스틱이 차를 몬다(출입구 자동 입장 없음)
+  if(window.CAR && CAR.driving){
+    CAR.drive(dt,joy,P,M3,D3);
+    window.CAM_MOVE={vx:CAR.vx, vz:CAR.vz, ref:WALK, extra:1};
+    runAmt+=(0-runAmt)*Math.min(1,dt*9); updateNearest(); return;
+  }
   // 걷기 vs 달리기: 조이스틱을 끝까지 밀면(≈full) 달리기(×1.55)
   const mag=Math.hypot(joy.dx,joy.dy);
   const running = joy.active && mag>0.82;
@@ -1157,6 +1169,7 @@ function updateHub3(dt){
   P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));
   P.pz=Math.max(TOWN.minZ,Math.min(TOWN.maxZ,P.pz));
   P.moving = Math.hypot(P.vx,P.vz)>0.08;
+  window.CAM_MOVE={vx:P.vx, vz:P.vz, ref:WALK, extra:0};   // 카메라 이동 보정(engine.js)
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
   if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
   // 달릴 때 발밑 눈먼지 파티클
@@ -1846,7 +1859,7 @@ function drawHub3(ts,dt){
   if(!nearest && !emoteOpen){
     ctx.save(); ctx.globalAlpha=0.85; ctx.textAlign='center'; ctx.fillStyle='rgba(60,66,86,0.92)';
     ctx.font='600 '+Math.max(11,Math.round(Math.min(W,H)*0.026))+'px "Space Grotesk",system-ui,sans-serif';
-    ctx.fillText('드래그해서 걷기 · 끝까지 밀면 달리기 · 😀 리액션', W/2, H-14);
+    ctx.fillText((window.CAR&&CAR.driving)?'드래그해서 운전 · 놓으면 서서히 멈춰요':'드래그해서 걷기 · 끝까지 밀면 달리기 · 😀 리액션', W/2, H-14);
     ctx.restore();
   }
 }
@@ -1904,6 +1917,8 @@ function drawMinimap(){
   // 건물 점
   for(const b of BUILDINGS){ const [mx,my]=mp(b.px,b.pz);
     ctx.fillStyle=b.c1; rr(mx-4,my-4,8,8,2); ctx.fill(); }
+  // 주차된 자동차(베이지)
+  if(window.CAR && !CAR.driving){ const [cx2,cy2]=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.5; rr(cx2-3,cy2-4.5,6,9,2); ctx.fill(); ctx.stroke(); }
   // 플레이어
   const [px,py]=mp(P.px,P.pz);
   ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(px,py,4,0,6.2832); ctx.fill();
@@ -1951,12 +1966,19 @@ function updateNearest(){
   for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
   { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d<bestD){ bestD=d; nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
   { const d=Math.hypot(P.px-D3.px,P.pz-D3.pz); if(d<1.3 && d<bestD){ bestD=d; nearest={who:'dog',verb:'말 걸기',kind:'dog'}; } }
-  for(const o of SCENERY){ if(o.t!=='bench' && o.t!=='tree') continue; const rng=o.t==='bench'?1.5:1.25;
+  if(window.CAR && !CAR.driving){ const d=Math.hypot(P.px-CAR.x,P.pz-CAR.z); if(d<2.2){ bestD=-1; nearest={px:CAR.x,pz:CAR.z,verb:'🚗 타다',kind:'car'}; } }
+  for(const o of SCENERY){ if(o.t!=='bench' && o.t!=='tree') continue; if(bestD<0) break; const rng=o.t==='bench'?1.5:1.25;
     const d=Math.hypot(P.px-o.px,P.pz-o.pz); if(d<rng && d<bestD){ bestD=d; nearest={px:o.px,pz:o.pz,verb:o.t==='bench'?'앉기':'살펴보기',kind:o.t}; } }
 }
+// 🚗 타다 / 내리기
+function boardCar(){ if(!window.CAR || CAR.driving || transitioning) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
+function leaveCar(){ if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
+function setCarUI(){ const b=document.getElementById('btnCarExit'); if(b) b.hidden=!(window.CAR && CAR.driving && MODE==='hub'); }
+(function(){ const b=document.getElementById('btnCarExit'); if(b){ b.addEventListener('click',leaveCar); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 function triggerNearest(){
   if(!nearest) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
+  if(nearest.kind==='car'){ boardCar(); return; }
   const lines=SPEECH[nearest.kind]||['안녕!'];
   speech={ who:nearest.who, px:nearest.px, pz:nearest.pz, lines:[lines[(Math.random()*lines.length)|0]], t0:performance.now(), dur:2600 };
 }
@@ -2009,9 +2031,9 @@ function drawChip(sx,sy,text){
 }
 function drawNearestChip(ts){
   chipRect=null; if(!nearest || emoteOpen) return;
-  const hd = nearest.who ? actorHead(nearest.who) : (function(){ const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.2}; })();
+  const hd = nearest.who ? actorHead(nearest.who) : (function(){ const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*(nearest.kind==='car'?0.55:0.2)}; })();
   const bob=Math.sin(ts/300)*3;
-  chipRect=drawChip(hd.x, hd.y - hd.s*2.0 - 6 + bob, 'ⓐ '+nearest.verb);
+  chipRect=drawChip(hd.x, hd.y - hd.s*2.0 - 6 + bob, nearest.kind==='car'?nearest.verb:('ⓐ '+nearest.verb));
 }
 // ── 발밑 눈먼지 파티클 ──
 function drawFootParticles(dt){
@@ -2328,3 +2350,4 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/interiors_d.js"></script>
 <script src="js/interiors_e.js"></script>
 <script src="js/interiors_f.js"></script>
+<script src="js/car.js"></script>

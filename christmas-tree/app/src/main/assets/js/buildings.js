@@ -700,12 +700,16 @@ G3.register('buildings', {
         }
         cB(0,0,w/2,d/2,0);
         if(o.room) doorV(o.room,o.rname||'',dx,o.rfz!=null?o.rfz:fz,w/2,d/2,o.rtheme,o.mat);
-        if(o.fence){ var fw=w/2+0.5, fz2=fz-0.95; fenceLine(-fw,fz2,-0.6,fz2,o.fenceCol); fenceLine(0.6,fz2,fw,fz2,o.fenceCol); fenceLine(-fw,fz2,-fw,fz+0.5,o.fenceCol); fenceLine(fw,fz2,fw,fz+0.5,o.fenceCol); flowerPatch(-fw+0.45,0,fz2+0.5,0.28,5,o.x+o.z); flowerPatch(fw-0.45,0,fz2+0.5,0.28,5,o.x*3+o.z); }
+        if(o.fence){ var fw=w/2+0.5, fz2=fz-0.95, fg=o.room?1.0:0.6; fenceLine(-fw,fz2,dx-fg,fz2,o.fenceCol); fenceLine(dx+fg,fz2,fw,fz2,o.fenceCol); fenceLine(-fw,fz2,-fw,fz+0.5,o.fenceCol); fenceLine(fw,fz2,fw,fz+0.5,o.fenceCol); flowerPatch(-fw+0.45,0,fz2+0.5,0.28,5,o.x+o.z); flowerPatch(fw-0.45,0,fz2+0.5,0.28,5,o.x*3+o.z); }
         NEWSTATS.structs++;
         return {w:w,d:d,h:h,topY:topY,fz:fz,dx:dx};
       }
       // 좌표 기반 무작위 코티지
+      var HOME_N=0, CAB_N=0;
+      var HOME_THEMES=['painter','musician','gardener','scientist','bookworm','gamer','chef','fisher','sleepy','collector','tailor','athlete'];
+      var HOME_NAMES=['민수','서연','지호','하은','도윤','수아','예준','지우','시우','나은','현우','다인','준서','유나','건우','소율','은우','채원','서진','가온','태양','보라','우진','미래','한결','다솜','이안','새봄','민재','아린','시현','초롱','주원','하늘','영재','별이','동하','소망','라온','푸름'];
       function cottage(x,z,seed,to){
+        var hn=++HOME_N, htheme=HOME_THEMES[(hn-1)%HOME_THEMES.length];
         var r=rng(Math.floor(Math.abs(x*13+z*7+(seed||0)*31))+3);
         var kinds=['gable','gable','hip','thatch','mansard','gable','flat'];
         var rt=kinds[Math.floor(r()*kinds.length)];
@@ -713,7 +717,8 @@ G3.register('buildings', {
         var wc=WALLS[Math.floor(r()*WALLS.length)], rc=ROOFS[Math.floor(r()*ROOFS.length)];
         house({s:0.72+r()*0.1,x:x,z:z,to:to||[x*0.45,z-7],w:w,d:d,fl:fl,fh:1.0,wall:wc,roof:rc,rt:rt,ge:(rt==='gable'&&r()>0.55),rh:0.6+r()*0.3,
           chim:r()>0.35,fence:r()>0.3,fbox:r()>0.5?[0xe79ab0,0xf0d86a,0xf5f0e0]:null,dx:(r()>0.5?0.25:-0.25)*w*0.4,
-          door:ROOFS[Math.floor(r()*ROOFS.length)],timber:(rt==='gable'&&r()>0.8)});
+          door:ROOFS[Math.floor(r()*ROOFS.length)],timber:(rt==='gable'&&r()>0.8),
+          room:'home'+hn,rname:HOME_NAMES[(hn-1)%HOME_NAMES.length]+'네 집',rtheme:'home:'+htheme,mat:rc});
       }
 
       // ── 애니메이션 파츠(별도 메시) ──
@@ -764,9 +769,10 @@ G3.register('buildings', {
       function clockTower(x,z){
         begin(x,z,0);
         shade(1.5,1.5);
-        cB(0,0,0.95,0.95,0); regOnly('clocktower','시계탑',0.95,0.95,'plaza');
+        cB(0,0,0.95,0.95,0); doorV('clocktower','시계탑',0,-0.95,0.95,0.95,'plaza',0xe8c06a);
         bx(0,0,0,1.9,0.55,1.9,STONE2);
         bx(0,0.55,0,1.4,2.6,1.4,0xe9d0bd);
+        doorP(0,-0.96,0.5,0.9,0x8a6a44);
         bx(0,0.55,0,1.5,0.1,1.5,WHITE); bx(0,3.1,0,1.55,0.1,1.55,WHITE);
         for(var wy=1.2;wy<2.8;wy+=0.8){ win(0,wy,-0.7,0.26,0.4,WHITE); pushT(0,0,0,Math.PI/2); win(0,wy,-0.7,0.26,0.4,WHITE); popT(); }
         bx(0,3.2,0,1.7,1.5,1.7,0xf3e7d6);
@@ -797,7 +803,7 @@ G3.register('buildings', {
         begin(x,z,0); shade(1.9,1.9);
         var gp=[], gi, g2; for(gi=0;gi<6;gi++){ var ga=gi*Math.PI/3; gp.push([Math.cos(ga)*1.3,Math.sin(ga)*1.3]); cC(gp[gi][0],gp[gi][1],0.1,0); }
         for(gi=0;gi<6;gi++){ if(gi===4) continue; g2=gp[(gi+1)%6]; cF(gp[gi][0],gp[gi][1],g2[0],g2[1],0.05,2); }
-        cC(0,0,0.5,1); regOnly('gazebo','정자',1.6,1.6,'plaza',-1.4);
+        cC(0,0,0.5,1); doorV('gazebo','정자',0,-1.3,1.6,1.6,'plaza',0x79b38a);
         cy(0,0,0,1.6,0.2,WOOD_L,1,8);
         for(var i=0;i<6;i++){ var a=i*Math.PI/3; cy(Math.cos(a)*1.3,0.2,Math.sin(a)*1.3,0.06,1.2,WHITE,1,6);
           if(i!==4){ var m=a+Math.PI/6, th=Math.atan2(-Math.cos(m),-Math.sin(m)); bx(Math.cos(m)*1.126,0.5,Math.sin(m)*1.126,1.3,0.06,0.04,WHITE,th); bx(Math.cos(m)*1.126,0.28,Math.sin(m)*1.126,1.3,0.05,0.04,WHITE,th); } }
@@ -965,31 +971,31 @@ G3.register('buildings', {
       }
       function boatHouse(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.9); shade(2.3,2.0);
-        cB(0,0,1.5,1.3,0); cB(0,-2.6,0.45,0.95,1); cB(1.7,-1.5,0.2,0.2,1); cC(-1.7,-1.5,0.2,1); regOnly('boathouse','보트하우스',1.5,1.3,'sea',-1.4);
+        cB(0,0,1.5,1.3,0); cB(0,-2.6,0.45,0.95,1); cB(2.0,-0.7,0.2,0.2,1); cC(-2.0,-0.8,0.2,1); doorV('boathouse','보트하우스',-1.15,-1.31,1.5,1.3,'sea',0x7a9ccf);
         bx(0,0,0,3.0,1.3,2.6,0xdcc9ab); bx(0,0,0,3.06,0.16,2.66,STONE2);
         gb(0,1.3,0,3.4,3.0,0.85,0x7a9ccf,0);
         bx(0,0,-1.31,1.6,1.0,0.04,0x7c7a88); // 열린 큰 문
         bx(-0.95,0,-1.34,0.12,1.05,0.1,WHITE); bx(0.95,0,-1.34,0.12,1.05,0.1,WHITE); bx(0,1.0,-1.34,2.0,0.1,0.1,WHITE);
-        win(1.2,0.9,-1.31,0.3,0.34); win(-1.2,0.9,-1.31,0.3,0.34);
+        win(1.2,0.9,-1.31,0.3,0.34); doorP(-1.15,-1.33,0.42,0.8,0x7a9ccf);
         // 슬립웨이 + 보트
         bx(0,0,-2.0,1.4,0.06,1.4,0xb88f5e,0,0,0.12);
         put(cur.main,G.hemi,0.0,0.34,-2.6,0.48,0.32,1.0,0xe79ab0,Math.PI,0,0);
-        bx(1.7,0,-1.5,0.4,0.4,0.4,0xb88f5e); cy(-1.7,0,-1.5,0.2,0.4,0xd98b7a,1,10); sp(-1.7,0.5,-1.5,0.12,0.12,0.12,0xf0d86a);
+        bx(2.0,0,-0.7,0.4,0.4,0.4,0xb88f5e); cy(-2.0,0,-0.8,0.2,0.4,0xd98b7a,1,10); sp(-2.0,0.5,-0.8,0.12,0.12,0.12,0xf0d86a);
         lampLocal(1.9,0,-1.9);
         NEWSTATS.structs++;
       }
       function beachCafe(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.85); shade(2.4,2.2);
-        cC(0,0,1.3,0); cB(0,-1.65,0.95,0.25,0); cC(-2.0,-1.2,0.08,1); cC(2.0,-1.2,0.08,1); regOnly('beachcafe','해변카페',1.3,1.3,'sea',-2.3);
+        cC(0,0,1.3,0); cB(-1.3,-1.65,0.6,0.25,0); cC(-2.0,-1.2,0.08,1); cC(2.0,-1.2,0.08,1); doorV('beachcafe','해변카페',0.5,-1.25,1.3,1.3,'sea',0xe8c06a);
         cy(0,0,0,1.25,0.95,0xe3c9a0,1,16); cy(0,0,0,1.3,0.14,STONE2,1,16);
         for(var i=0;i<5;i++){ var a=-Math.PI/2+(i-2)*0.45; gl(Math.cos(a)*1.25,0.35,Math.sin(a)*1.25,0.3,0.4,0.06); }
         cy(0,0.9,0,2.2,0.14,0xc9b476,0.96,18);
         cn(0,0.95,0,2.1,1.25,STRAW,18); cn(0,2.15,0,0.12,0.4,0xb09a58,6);
         for(var p=0;p<6;p++){ var pa=p/6*Math.PI*2; cy(Math.cos(pa)*1.8,0,Math.sin(pa)*1.8,0.05,1.0,WOOD,1,6); }
         // 바 카운터
-        bx(0,0,-1.65,1.9,0.55,0.4,0xe3c9a0); bx(0,0.55,-1.65,2.0,0.06,0.5,WOOD_L);
-        for(var s=0;s<4;s++){ cy(-0.75+s*0.5,0,-2.15,0.04,0.38,WOOD,1,6); cy(-0.75+s*0.5,0.38,-2.15,0.14,0.05,[0xe79ab0,0x8fc7d8,0xf0d86a,0x8bbf86][s],1,8); }
-        sgn('해변바',0,1.15,-1.35,1.3,0.34);
+        bx(-1.3,0,-1.65,1.1,0.55,0.4,0xe3c9a0); bx(-1.3,0.55,-1.65,1.2,0.06,0.5,WOOD_L); doorP(0.5,-1.26,0.45,0.8,0x5aa8a0);
+        for(var s=0;s<4;s++){ cy(-1.8+s*0.3,0,-2.15,0.04,0.38,WOOD,1,6); cy(-1.8+s*0.3,0.38,-2.15,0.14,0.05,[0xe79ab0,0x8fc7d8,0xf0d86a,0x8bbf86][s],1,8); }
+        sgn('해변바',-1.1,1.15,-1.35,1.3,0.34);
         // 횃불 / 파라솔
         [-2.0,2.0].forEach(function(tx){ cy(tx,0,-1.2,0.03,1.2,WOOD,1,5); lampBall(tx,1.3,-1.2,0.1,0xffc070); });
         cy(2.6,0,-0.5,0.025,1.2,GRAYB,1,5); cn(2.6,1.0,-0.5,0.7,0.3,0xe79ab0,10); cy(2.6,0,-0.5,0.3,0.03,WOOD_L,1,8);
@@ -999,15 +1005,15 @@ G3.register('buildings', {
         NEWSTATS.structs++;
       }
       function surfShop(x,z,to){
-        house({s:0.9,x:x,z:z,to:to,w:2.1,d:1.6,fl:1,fh:1.2,wall:0xcfe6d4,roof:0xe79ab0,rt:'gable',rh:0.65,shop:true,awn:[0x5aa8a0,0xf7eee0],sign:'서핑',door:0x5aa8a0});
+        house({s:0.9,x:x,z:z,to:to,w:2.1,d:1.6,fl:1,fh:1.2,wall:0xcfe6d4,roof:0xe79ab0,rt:'gable',rh:0.65,shop:true,awn:[0x5aa8a0,0xf7eee0],sign:'서핑',door:0x5aa8a0,room:'surfshop',rname:'서핑숍',rtheme:'surf',mat:0x5aa8a0});
         var cs=[0xe79ab0,0xf0d86a,0x8fc7d8,0xd98b7a,0xb9a0d8];
         for(var i=0;i<5;i++){ put(cur.main,G.sph,1.5+i*0.0,0.8,-0.9-i*0.2,0.13,0.8,0.035,cs[i],0,0,-0.2+i*0.0); put(cur.main,G.sph,1.5,0.8,-0.93-i*0.2,0.05,0.76,0.03,0xf7eee0,0,0,-0.2); }
         bx(1.2,0.0,-0.7,0.06,1.1,0.06,WOOD); bx(1.2,0,-1.9,0.06,1.1,0.06,WOOD);
       }
       function harborCrane(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.7); shade(1.0,1.0);
-        cB(0,0,0.65,0.65,0);
-        bx(0,0,0,1.3,0.22,1.3,0xb7b1a6);
+        cB(0,0,0.65,0.65,0); doorV('crane','항구 크레인',0,-0.65,0.65,0.65,'sea',0xe8b060);
+        bx(0,0,0,1.3,0.22,1.3,0xb7b1a6); bx(0,0.22,-0.5,0.6,0.8,0.3,0x8a6a44); doorP(0,0.22,-0.66,0.34,0.62,0xe8b060);
         [[-0.3,-0.3],[0.3,-0.3],[-0.3,0.3],[0.3,0.3]].forEach(function(p){ cy(p[0],0.2,p[1],0.045,2.7,0xe8b060,0.8,6); });
         for(var r=0;r<4;r++){ bx(0,0.7+r*0.65,-0.3,0.6,0.04,0.04,0xe8b060); bx(0,0.7+r*0.65,0.3,0.6,0.04,0.04,0xe8b060); bx(-0.3,0.7+r*0.65,0,0.04,0.04,0.6,0xe8b060); bx(0.3,0.7+r*0.65,0,0.04,0.04,0.6,0xe8b060); }
         cy(0,2.9,0,0.5,0.1,0x9aa0a8,1,10);
@@ -1039,9 +1045,10 @@ G3.register('buildings', {
         hayBale(4.7,-1.6,0.4); trough(4.4,-3.1,0,1.2); lanternPost(-3.0,-0.8,0xffc070);
         NEWSTATS.structs++;
       }
+      var SILO_DONE=false;
       function silo(x,z,r,h){
         r=r||0.8; h=h||3.2; begin(x,z,0,0,0.92); shade(r*1.3,r*1.3);
-        cC(0,0,r,0);
+        cC(0,0,r,0); if(!SILO_DONE){ SILO_DONE=true; doorV('silo','사일로',0,-r,r,r,'farm',0xb0786a); }
         cy(0,0,0,r,h,0xdcd6c8,1,14); for(var i=1;i<6;i++) cy(0,i*h/6,0,r+0.02,0.07,0xb0a898,1,14);
         dm(0,h,0,r+0.02,r*0.85,0xb0786a); cn(0,h+r*0.8,0,0.12,0.3,GRAYB,6);
         bx(0,0,-r+0.0,0.4,0.7,0.05,0x8a6a44);
@@ -1049,7 +1056,7 @@ G3.register('buildings', {
       }
       function windmill(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.85); shade(1.4,1.4);
-        cC(0,0,1.05,0); regOnly('windmill','풍차',1.1,1.1,'farm',-1.0);
+        cC(0,0,1.05,0); doorV('windmill','풍차',0,-1.0,1.1,1.1,'farm',0x7a9ccf);
         cy(0,0,0,1.05,3.0,0xf3e7d6,0.62,10); cy(0,0,0,1.12,0.2,STONE2,1,10);
         cy(0,3.0,0,0.75,0.14,0xb0786a,1.15,10);
         cn(0,3.1,0,0.85,1.0,0xd98b7a,10); sp(0,4.15,0,0.1,0.1,0.1,GOLD);
@@ -1066,7 +1073,7 @@ G3.register('buildings', {
       }
       function greenhouse(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.9); shade(2.2,1.5);
-        cB(0,0,1.5,0.95,0); regOnly('greenhouse','온실',1.5,0.95,'farm',-0.95);
+        cB(0,0,1.5,0.95,0); doorV('greenhouse','온실',0,-0.95,1.5,0.95,'farm',0x79b38a);
         bx(0,0,0,3.0,0.28,1.9,STONE2);
         ts(0,0.28,0,2.9,0.85,1.8,0xdaf0f4);
         put(cur.trans,G.gable,0,1.13,0,2.9,0.6,1.8,0xdaf0f4,0,0,0);
@@ -1080,29 +1087,30 @@ G3.register('buildings', {
       }
       function chickenCoop(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.9); shade(1.2,1.0);
-        cB(0,0,0.6,0.45,0);
+        cB(0,0,0.6,0.45,0); doorV('coop','닭장',0,-0.42,0.6,0.45,'farm',0xd98b7a);
         [[-0.4,-0.3],[0.4,-0.3],[-0.4,0.3],[0.4,0.3]].forEach(function(p){ cy(p[0],0,p[1],0.04,0.35,WOOD,1,6); });
         bx(0,0.35,0,1.0,0.6,0.8,0xe8c9a0); gb(0,0.95,0,1.25,1.0,0.4,0xd98b7a,0);
         bx(0,0.45,-0.41,0.22,0.3,0.04,0x6e6258); bx(0,0,-0.65,0.2,0.04,0.55,WOOD_L,0,0,0.0);
         bx(0.6,0.5,0,0.18,0.3,0.4,0xb88f5e);
-        fenceLine(-1.2,-1.3,1.2,-1.3,0xb88f5e); fenceLine(-1.2,-1.3,-1.2,-0.4,0xb88f5e); fenceLine(1.2,-1.3,1.2,-0.4,0xb88f5e);
+        fenceLine(-1.2,-1.3,-0.75,-1.3,0xb88f5e); fenceLine(0.75,-1.3,1.2,-1.3,0xb88f5e); fenceLine(-1.2,-1.3,-1.2,-0.4,0xb88f5e); fenceLine(1.2,-1.3,1.2,-0.4,0xb88f5e);
         [[-0.5,-0.9,0],[0.3,-1.0,2],[0.7,-0.7,4]].forEach(function(c){ sp(c[0],0.14,c[1],0.11,0.11,0.14,0xf7eee0); sp(c[0],0.28,c[1]-0.07,0.06,0.06,0.06,0xf7eee0); spS(c[0],0.34,c[1]-0.08,0.03,0xd98b7a); });
         NEWSTATS.structs++;
       }
       function stable(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.9); shade(2.2,1.2);
-        cB(0,0,1.7,0.75,0); regOnly('stable','마구간',1.7,0.75,'farm',-0.8);
+        cB(0,0,1.7,0.75,0); doorV('stable','마구간',0,-0.78,1.7,0.75,'farm',0xa8785a);
         bx(0,0,0,3.4,1.0,1.5,0xd4a574); bx(0,0,0,3.46,0.14,1.56,STONE2);
         gb(0,1.0,0,3.8,1.9,0.65,0x9a6a52,0);
         for(var i=0;i<3;i++){ var dx=-1.1+i*1.1; bx(dx,0,-0.77,0.78,0.5,0.05,0xa8785a); bx(dx,0.5,-0.77,0.78,0.48,0.05,0x7c7a88); bx(dx,0.5,-0.78,0.82,0.05,0.06,WHITE); bx(dx,0,-0.78,0.82,0.05,0.06,WHITE);
-          sp(dx,0.62,-0.82,0.17,0.17,0.2,i===1?0x9a6a42:0xc9a06e); }
+          if(i!==1) sp(dx,0.62,-0.82,0.17,0.17,0.2,0xc9a06e); }
+        doorP(0,-0.79,0.6,0.85,0x8a5a3a);
         bx(1.9,0,-0.9,0.5,0.4,0.5,STRAW); cy(-1.95,0,-0.9,0.2,0.4,0xa8785a,1,10);
-        fenceLine(-1.6,-1.6,1.6,-1.6,0xb88f5e);
+        fenceLine(-1.6,-1.6,-0.8,-1.6,0xb88f5e); fenceLine(0.8,-1.6,1.6,-1.6,0xb88f5e);
         NEWSTATS.structs++;
       }
       function farmStand(x,z,to){
         var ry=Math.atan2(-(to[0]-x),-(to[1]-z)); begin(x,z,ry,0,0.9); shade(1.0,0.8);
-        cB(0,0,0.85,0.45,0);
+        cB(0,0,0.85,0.45,0); doorV('farmstand','농산물 가판대',0,-0.45,0.85,0.45,'farm',0xe8a04a);
         [[-0.8,-0.45,1.3],[0.8,-0.45,1.3],[-0.8,0.45,1.8],[0.8,0.45,1.8]].forEach(function(p){ cy(p[0],0,p[1],0.045,p[2],WOOD,1,6); });
         bx(0,0,-0.1,1.6,0.5,0.6,0xe3c9a0); bx(0,0.5,-0.1,1.7,0.05,0.7,WHITE);
         awning(0,1.82,0.5,1.9,1.1,0xd98b7a,WHITE,6);
@@ -1113,11 +1121,12 @@ G3.register('buildings', {
       function waterTower(x,z){
         begin(x,z,0); shade(1.0,1.0);
         [[-0.55,-0.55],[0.55,-0.55],[-0.55,0.55],[0.55,0.55]].forEach(function(q){ cC(q[0],q[1],0.12,0); });
+        doorV('watertower','급수탑',0,-0.56,0.6,0.6,'farm',0x7a9ccf); doorP(0,-0.55,0.55,1.0,0x7a9ccf);
         [[-0.55,-0.55],[0.55,-0.55],[-0.55,0.55],[0.55,0.55]].forEach(function(p){ cy(p[0],0,p[1],0.07,2.3,0x9a8a7a,0.85,6); });
         for(var r=0;r<2;r++){ var y=0.6+r*0.8; bx(0,y,-0.55,1.1,0.05,0.05,0x9a8a7a); bx(0,y,0.55,1.1,0.05,0.05,0x9a8a7a); bx(-0.55,y,0,0.05,0.05,1.1,0x9a8a7a); bx(0.55,y,0,0.05,0.05,1.1,0x9a8a7a); }
         cy(0,2.3,0,0.9,1.0,0xb9c7d6,1,14); cy(0,2.3,0,0.93,0.08,0x9aa8b8,1,14); cy(0,3.0,0,0.93,0.08,0x9aa8b8,1,14);
         cn(0,3.3,0,1.0,0.55,0xd98b7a,14); sp(0,3.88,0,0.08,0.08,0.08,GOLD);
-        bx(0.0,0,-0.9,0.06,2.4,0.06,0x9a8a7a);
+        bx(0.8,0,-0.6,0.06,2.4,0.06,0x9a8a7a);
         NEWSTATS.structs++;
       }
       function tractor(x,z,ry){
@@ -1239,7 +1248,7 @@ G3.register('buildings', {
       }
       function manor(x,z,to){
         begin(x,z,faceRy(x,z,to),0,0.92); shade(3.0,2.2);
-        cB(0,0,1.6,1.2,0); cC(-1.7,-1.0,0.7,0); cC(1.7,-1.0,0.7,0); cB(0,-1.3,0.6,0.25,0); regOnly('manor','저택',1.8,1.5,'hill',-1.6);
+        cB(0,0,1.6,1.2,0); cC(-1.7,-1.0,0.7,0); cC(1.7,-1.0,0.7,0); cB(0,-1.3,0.6,0.25,0); doorV('manor','저택',0,-1.62,1.8,1.5,'hill',0xe8c06a);
         bx(0,0,0,3.2,2.0,2.4,0xe3ddd0); bx(0,0,0,3.26,0.18,2.46,0xc3bbac);
         bx(0,2.0,0,3.4,0.14,2.6,0xc3bbac);
         for(var i=0;i<9;i++){ bx(-1.6+i*0.4,2.14,-1.25,0.22,0.22,0.16,0xc3bbac); bx(-1.6+i*0.4,2.14,1.25,0.22,0.22,0.16,0xc3bbac); }
@@ -1263,7 +1272,8 @@ G3.register('buildings', {
         s=s||1; begin(x,z,faceRy(x,z,to)); shade(1.9*s,1.5*s);
         var w=3.0*s, d=2.2*s, h=1.3, c1=0xb4875a, c2=0x9e7448;
         cB(0,0,w/2,d/2,0);
-        if(s>=1){ doorV('lodge','산장',-w*0.18,-d/2-0.85,w/2,d/2,'mountain',0x6f9a78);
+        var cn_=++CAB_N; doorV('cabin'+cn_,'통나무집 '+cn_,-w*0.18,-d/2-0.85,w/2,d/2,'cabin',roofC||0x6f9a78);
+        if(s>=1){
           canoe(w/2+1.3,-0.9,0.12,0xe8a04a); woodpileL(-w/2-1.5,-1.4,0.25); lanternPost(w/2+0.4,-d/2-0.6,0xffc070); stonePath(-w*0.18,-d/2-1.2,-w*0.18,-d/2-3.0,4); }
         for(var i=0;i<6;i++) bx(0,i*0.22,0,w+(i%2)*0.1,0.22,d+(i%2)*0.1,i%2?c2:c1);
         gb(0,h,0,d+0.3,w+0.5,0.95,roofC||0x6f9a78,Math.PI/2);
@@ -1283,7 +1293,7 @@ G3.register('buildings', {
       }
       function teaHouse(x,z,to){
         begin(x,z,faceRy(x,z,to),0,0.85); shade(2.4,1.9);
-        cB(0,0,1.2,0.8,0); regOnly('teahouse','찻집',1.7,1.3,'hill',-1.3);
+        cB(0,0,1.2,0.8,0); doorV('teahouse','찻집',0.6,-1.3,1.7,1.3,'hill',0xc9675a);
         bx(0,0,0,3.4,0.2,2.6,0xcfc4b2);
         bx(0,0.2,0,2.4,0.95,1.6,0xf3e7d6);
         [[-1.2,-0.8],[1.2,-0.8],[-1.2,0.8],[1.2,0.8],[0,-0.8]].forEach(function(p){ cy(p[0],0.2,p[1],0.07,1.0,0xc9675a,1,8); });
@@ -1293,7 +1303,7 @@ G3.register('buildings', {
         py(0,1.25,0,3.8,3.0,0.85,0x6f9a78,0);
         [[-1.9,-1.5],[1.9,-1.5],[-1.9,1.5],[1.9,1.5]].forEach(function(p){ cn(p[0],1.25,p[1],0.14,0.28,0x6f9a78,5); });
         cy(0,2.05,0,0.06,0.5,GOLD,0.5,6);
-        sgn('찻집',0,1.1,-1.35,0.8,0.26); bx(0,0,-1.32,0.06,1.0,0.06,WOOD);
+        sgn('찻집',-0.85,1.1,-1.35,0.8,0.26); bx(-0.85,0,-1.32,0.06,1.0,0.06,WOOD); doorP(0.6,-0.86,0.45,0.78,0xc9675a);
         [-1.3,1.3].forEach(function(lx){ cy(lx,0.2,-1.35,0.03,0.9,WOOD,1,5); lampBall(lx,1.2,-1.35,0.14,0xffb0a0); cC(lx,-1.35,0.06,1); });
         // 연못 + 징검돌
         put(cur.main,cylG(1,16),2.6,0.0,-1.2,1.0,0.04,0.7,0x8fc7d8);
@@ -1303,8 +1313,8 @@ G3.register('buildings', {
       }
       function pagoda(x,z){
         begin(x,z,0,0,0.85); shade(1.8,1.8);
-        cB(0,0,1.2,1.2,0); regOnly('pagoda','오층탑',1.2,1.2,'hill',-1.3);
-        bx(0,0,0,2.4,0.25,2.4,0xcfc4b2);
+        cB(0,0,1.2,1.2,0); doorV('pagoda','오층탑',0,-1.2,1.2,1.2,'hill',0x79b38a);
+        bx(0,0,0,2.4,0.25,2.4,0xcfc4b2); bx(0,0.25,-0.82,0.44,0.64,0.05,0x8a4a3a);
         var y=0.25, wd=1.6, cols=[0xe0a090,0xe8b8a0,0xf0c8a8];
         for(var i=0;i<4;i++){
           var hh=0.8;

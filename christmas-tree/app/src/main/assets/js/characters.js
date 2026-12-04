@@ -214,6 +214,7 @@ G3.register('characters', {
 
   update:function(dt,G3){
     if(!this._chars) return;
+    function isDogKey(k){ return k==='D3'; }
     if(dt>0.1) dt=0.1;
     var st=G3.state();
 
@@ -225,6 +226,15 @@ G3.register('characters', {
       var s=data[k]; if(!s) continue;
       var c=this._chars[k];
       var g=c.group;
+
+      // 자동차 좌석: s.seat={x,y,z}(월드). 얼굴은 카메라 쪽 유지, 팔다리는 가만히.
+      if(s.seat){
+        g.position.set(s.seat.x, s.seat.y, s.seat.z);
+        this._yaw[k]+=(0-this._yaw[k])*Math.min(1,dt*8); g.rotation.y=this._yaw[k];
+        if(isDogKey(k)){ c.legL.rotation.x=c.legR.rotation.x=c.legBL.rotation.x=c.legBR.rotation.x=0; }
+        else { c.legL.rotation.x=c.legR.rotation.x=0; c.armL.rotation.x=c.armR.rotation.x=0; }
+        continue;
+      }
 
       // 절대 월드 배치(발=y0). 걷기 바운스 + 아이들 호흡.
       g.position.x=s.px;

@@ -428,6 +428,18 @@ function buildMarket(){
   S.box(cx,0.02,hz-hd-0.5,3.6,0.07,1.0,0x7a3a2a); doorMark(B,'nightmarket','nightmarket',cx,hz-hd-0.55,0xc8433a,2.6);
   COL.box(cx,hz,hw-0.1,hd-0.1);
   regB('nightmarket','대만 야시장',cx,hz,hw,hd,cx,hz-hd-0.55,'nightmarket');
+  // ─ 야시장 먹거리 2호관 (nm_hall): 2층 간식 홀, 서쪽 좌석 구역 앞 ─
+  var mx=9.6, mz=91.7, mhw=2.7, mhd=1.6, mf=mz-mhd;
+  S.box(mx,-0.3,mz,mhw*2,6.0,mhd*2,0xf3e7d6); S.box(mx,-0.3,mf-0.05,mhw*2+0.2,0.9,0.15,RED); S.box(mx,2.55,mf-0.1,mhw*2+0.5,0.25,0.4,RED); S.box(mx,5.6,mf-0.1,mhw*2+0.6,0.28,0.4,RED);
+  S.gable(mx,5.7,mz,mhw*2+0.9,1.6,mhd*2+1.0,GREEN,0); S.box(mx,7.2,mz,mhw*2+1.0,0.12,0.3,GOLD);
+  S.cone(mx-mhw-0.45,5.7,mf-0.5,0.12,0.5,GOLD,0,0.6); S.cone(mx+mhw+0.45,5.7,mf-0.5,0.12,0.5,GOLD,0,-0.6);
+  [-1.8,1.8].forEach(function(dx){ G.box(mx+dx,0.7,mf-0.06,1.0,1.1,0.1,0xffd89a); S.box(mx+dx,0.65,mf-0.1,1.15,0.06,0.1,RED); });
+  [-1.8,0,1.8].forEach(function(dx){ G.box(mx+dx,3.1,mf-0.06,1.0,1.3,0.1,0xffd89a); S.box(mx+dx,3.05,mf-0.1,1.15,0.06,0.1,RED); S.box(mx+dx,4.45,mf-0.1,1.15,0.06,0.1,RED); });
+  S.box(mx,-0.05,mf-0.08,1.2,2.2,0.12,0x6a3a2a); G.box(mx,0.1,mf-0.15,0.95,1.9,0.06,0xffd89a); S.box(mx,1.05,mf-0.19,0.05,2.0,0.06,0x6a3a2a);
+  [-1.2,1.2].forEach(function(dx){ G.sph(mx+dx,2.2,mf-0.4,0.26,0.3,0.26,0xe0463a); S.cyl(mx+dx,2.5,mf-0.4,0.05,0.05,0.4,GOLD,5); });
+  B.sign({bg:'#1f1830',fg:'#ff9ab8',fg2:'#9dffe0',lines:['SNACK HALL 2F','먹거리 2호관 · 간식 홀'],rel:0.5,border:'#ff9ab8',neon:1},mx,4.0,mf-0.3,4.6,0.8,PI,160);
+  doorMark(B,'nm_hall','nm_hall',mx,mf-0.6,0xc8433a,2.2);
+  COL.box(mx,mz,mhw-0.1,mhd-0.1); regB('nm_hall','야시장 먹거리 2호관',mx,mz,mhw,mhd,mx,mf-0.6,'landmark');
   // 홀 옆 포장마차 장식 & 입구 램프
   [-6.6,6.6].forEach(function(dx){ lamp(B,cx+dx,121.5,3.2); });
   B.finish();
@@ -512,7 +524,8 @@ function buildSkku(){
   S.box(sx,0.02,sz-4.2,1.8,2.2,0.15,0x6a5a48);
   B.sign({bg:'#23634b',fg:'#fff',fg2:'#ffe08a',lines:['학생회관','STUDENT UNION'],rel:0.5},sx,3.8,sz-4.2,3.8,0.8,PI,150);
   B.sign({bg:'#f3e7d6',fg:'#2a7a5c',fg2:'#d9604a',lines:['학식 · 카페 · 동아리방'],rel:1},sx,2.55,sz-4.2,2.6,0.4,PI,150);
-  COL.box(sx,sz,3.85,3.95);
+  doorMark(B,'studentunion','studentunion',sx,sz-4.6,GR,2.2);
+  COL.box(sx,sz,3.85,3.95); regB('studentunion','성균관대 학생회관',sx,sz,3.9,4,sx,sz-4.6,'landmark');
   // 본관(skkuhall) + 시계탑
   var hx=-21,hz=138,hw=6.5,hd=3.5;
   S.box(hx,-0.3,hz,hw*2,5.9,hd*2,0xe9e1cf); S.box(hx,-0.3,hz-hd-0.05,hw*2+0.2,0.8,0.15,0xcfc6b2);
@@ -545,7 +558,9 @@ function buildSkku(){
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){ S.cone(kx+c[0]*4.2,2.7,kz+c[1]*3.2,0.22,0.7,0x5f656e,c[1]*-0.5,c[0]*0.5); });
   B.sign({bg:'#2f2620',fg:'#f0d078',lines:['明倫堂'],border:'#f0d078',neon:0},kx,3.05,kz-3.25,2.4,0.7,PI,160);
   S.box(kx,-0.04,kz-3.1,1.8,0.12,1.4,0xcfc7b8); S.cyl(kx+3.8,-0.05,kz-3.6,0.2,0.2,0.6,0xb0aca0,8); S.cyl(kx+3.8,0.55,kz-3.6,0.3,0.1,0.25,0xb0aca0,8); S.sph(kx+3.8,0.95,kz-3.6,0.14,0.14,0.14,0xffe08a);
-  COL.box(kx,kz,3.15,2.35);
+  B.g.disc(kx,kz-3.6,0.5,0.12,0xffe08a,16); COL.door({id:'hanok',room:'hanok',x:kx,z:kz-3.5,r:0.55});
+  B.sign({bg:'#2f2620',fg:'#f0d078',fg2:'#fff',lines:['명륜당','MYEONGNYUNDANG'],rel:0.5,border:'#f0d078'},kx-1.9,1.3,kz-3.25,1.5,0.5,PI,150);
+  COL.box(kx,kz,3.15,2.35); regB('hanok','명륜당 (한옥 강당)',kx,kz,3.15,2.35,kx,kz-3.5,'landmark');
   // 벤치/화단/나무
   bench(B,-27,110.5,0); bench(B,-27,114.5,0); bench(B,-16,126,PI); bench(B,-26,124,PI/2);
   tree(B,-32.2,108.4,'ginkgo',1.0); tree(B,-9.2,109.4,'ginkgo',1.0); tree(B,-9.6,128,'ginkgo',1.0); tree(B,-32.6,121,'ginkgo',0.95);
@@ -613,7 +628,8 @@ function buildDongtan(){
   [[3.5,146.7],[8.0,146.7]].forEach(function(p,k){
     S.box(p[0],-0.05,p[1]+0.5,2.4,2.4,0.1,0x9fb4c4); B.w.box(p[0],0.4,p[1]+0.5,2.3,1.9,0.06,0xbcd8ea); S.box(p[0],2.35,p[1],2.8,0.12,1.3,0x3a8a5a); S.box(p[0]-1.2,-0.05,p[1],0.08,2.4,0.08,0x9aa0a8); S.box(p[0]+1.2,-0.05,p[1],0.08,2.4,0.08,0x9aa0a8);
     bench(B,p[0],p[1]+0.15,0,0xb7905c);
-    B.sign({bg:'#3a8a5a',fg:'#fff',fg2:'#e8ffe8',lines:['버스정류장 BUS',k?'광역 M5422 · 1007':'7 · 9 · 1004'],rel:0.5,border:'#fff'},p[0],2.78,p[1]-0.4,2.0,0.5,PI,140); COL.box(p[0],p[1]+0.3,1.3,0.5); });
+    B.sign({bg:'#3a8a5a',fg:'#fff',fg2:'#e8ffe8',lines:['버스정류장 BUS',k?'광역 M5422 · 1007':'7 · 9 · 1004'],rel:0.5,border:'#fff'},p[0],2.78,p[1]-0.4,2.0,0.5,PI,140); COL.box(p[0],p[1]+0.3,1.3,0.5);
+    var bid=k?'busstop2':'busstop'; doorMark(B,bid,bid,p[0],145.3,0x3a8a5a,1.8); regB(bid,k?'버스 정류장 2 (광역)':'버스 정류장 1',p[0],p[1]+0.3,1.3,0.5,p[0],145.3,'landmark'); });
   // 버스 + 택시
   S.box(8.0,0.0,142.9,7.2,2.2,2.5,0xd8503f,0); S.box(8.0,0.9,141.62,7.1,0.9,0.06,0xe6f0f8); S.box(8.0,0.2,141.62,7.2,0.3,0.06,0xf3e7d6);
   for(i=0;i<6;i++) B.w.box(5.3+i*1.08,1.0,141.6,0.9,0.8,0.04,0x6a86a8);
@@ -652,21 +668,26 @@ function buildCJ(){
   S.box(12.6,-0.3,152.5,4.2,11.5,4.2,0xf4f1ea); for(f=0;f<4;f++){ B.w.box(12.6,0.5+f*2.7,150.35,3.8,2.0,0.1,0x7fa8c8); S.box(12.6,2.5+f*2.7,150.32,4.4,0.22,0.4,0xffffff); }
   B.w.box(10.5,0.5,152.5,0.1,10.5,3.8,0x7fa8c8); B.w.box(14.7,0.5,152.5,0.1,10.5,3.8,0x7fa8c8);
   S.box(12.6,11.4,152.5,4.5,0.3,4.5,0xffffff); B.sign({bg:'#ffffff',fg:'#e5321f',lines:['CJ'],border:'#e5321f'},12.6,10.3,150.32,1.6,0.9,PI,150);
-  COL.box(12.6,152.5,2.0,2.0);
+  B.sign({bg:'#ffffff',fg:'#e5321f',fg2:'#666',lines:['CJ 타워','CJ TOWER'],rel:0.5,border:'#e5321f'},12.6,3.2,150.28,2.4,0.6,PI,150);
+  doorMark(B,'cjtower','cjtower',12.6,149.85,0xe0463a,2.2);
+  COL.box(12.6,152.5,2.0,2.0); regB('cjtower','CJ 타워',12.6,152.5,2.1,2.1,12.6,149.85,'landmark');
   // 상가: CGV / 올리브영 / 뚜레쥬르
-  var shops=[[31,142,3.0,2.2,4.4,'CGV','CGV · 영화관',0xc43a3a,'#c43a3a'],[31.2,152.4,2.9,2.2,4.0,'OLIVE YOUNG','올리브영',0x9bd36f,'#8ac85a'],[17.5,142,2.2,1.8,3.6,'뚜레쥬르','TOUS les JOURS',0xf0c070,'#c8402a']];
+  var shops=[[31,142,3.0,2.2,4.4,'CGV','CGV · 영화관',0xc43a3a,'#c43a3a','cgv','CGV 영화관'],[31.2,152.4,2.9,2.2,4.0,'OLIVE YOUNG','올리브영',0x9bd36f,'#8ac85a','oliveyoung','올리브영'],[17.5,142,2.2,1.8,3.6,'뚜레쥬르','TOUS les JOURS',0xf0c070,'#c8402a','tlj','뚜레쥬르']];
   shops.forEach(function(s){ S.box(s[0],-0.3,s[1],s[2]*2,s[4]+0.3,s[3]*2,0xf4f1ea); S.box(s[0],s[4]-0.4,s[1]-s[3]-0.1,s[2]*2+0.2,0.8,0.2,s[7]); S.box(s[0],s[4]-0.05,s[1],s[2]*2+0.4,0.2,s[3]*2+0.4,0xdcd4c4);
     B.w.box(s[0],0.2,s[1]-s[3]-0.06,s[2]*2-0.6,1.9,0.1,0x9fc0d8);
     B.sign({bg:s[8],fg:'#fff',fg2:'#fff',lines:[s[5],s[6]],rel:0.45,border:'#fff',neon:1},s[0],s[4]-0.4,s[1]-s[3]-0.22,s[2]*2,0.78,PI,150);
-    S.box(s[0],-0.02,s[1]-s[3]-0.7,s[2]*2-0.2,0.05,0.8,0xd6ccbc); COL.box(s[0],s[1],s[2]-0.1,s[3]-0.1); });
+    S.box(s[0],-0.02,s[1]-s[3]-0.7,s[2]*2-0.2,0.05,0.8,0xd6ccbc); COL.box(s[0],s[1],s[2]-0.1,s[3]-0.1);
+    var dz=s[1]-s[3]-0.6; S.box(s[0],-0.05,s[1]-s[3]-0.12,1.2,2.3,0.1,0x5a4a3a); S.box(s[0]+0.4,0.95,s[1]-s[3]-0.19,0.08,0.08,0.06,0xf0c24a);
+    doorMark(B,s[9],s[9],s[0],dz,s[7],2.0); regB(s[9],s[10],s[0],s[1],s[2],s[3],s[0],dz,'landmark'); });
   // 카페 키오스크
   S.box(16.4,-0.3,146.5,2.6,2.3,2.0,0xf4c6d2); S.box(16.4,2.0,146.5,3.2,0.14,2.6,0xe79ab0); B.w.box(16.4,0.4,145.5,2.0,1.2,0.06,0xbcd8ea);
   B.sign({bg:'#f4c6d2',fg:'#8a2640',fg2:'#a05060',lines:['CJ CAFE','블로썸 카페'],rel:0.5,border:'#8a2640'},16.4,1.95,145.44,2.1,0.46,PI,150); COL.box(16.4,146.5,1.4,1.0);
-  [[16.4,143.6,0xf3e7d6],[18.4,144.2,0xf4c6d2]].forEach(function(p){ S.cyl(p[0],-0.02,p[1],0.05,0.05,0.7,0x9aa0a8,6); S.cyl(p[0],0.7,p[1],0.4,0.4,0.05,p[2],12); COL.circle(p[0],p[1],0.5); });
+  doorMark(B,'cjcafe','cjcafe',16.4,144.8,0xe79ab0,1.8); regB('cjcafe','CJ 블로썸 카페',16.4,146.5,1.4,1,16.4,144.8,'landmark');
+  [[19.4,143.2,0xf3e7d6],[20.6,144.4,0xf4c6d2]].forEach(function(p){ S.cyl(p[0],-0.02,p[1],0.05,0.05,0.7,0x9aa0a8,6); S.cyl(p[0],0.7,p[1],0.4,0.4,0.05,p[2],12); COL.circle(p[0],p[1],0.5); });
   // 연못 가장자리 돌 + 벚꽃
   for(i=0;i<22;i++){ var an=i/22*PI*2; S.sph(23+Math.cos(an)*5.15,148+Math.sin(an)*3.2*0.97,0.32,0.28,0.2,0.28,(i%2)?0xb0b6bc:0xa0a6ae); }
   for(i=0;i<13;i++){ var a2=i/13*PI*2+0.2, tx=23+Math.cos(a2)*7.6, tz=148+Math.sin(a2)*5.9;
-    if(tz>152.5&&Math.abs(tx-24)<4) continue; if(tz<139) continue; tree(B,tx,tz,'cherry',1.0+hash2(i,2)*0.2); }
+    if(tz>152.5&&Math.abs(tx-24)<4) continue; if(Math.abs(tx-31.2)<1.8&&tz>147&&tz<151) continue; if(Math.abs(tx-16.4)<2.2&&tz>143&&tz<147) continue; if(tz<139) continue; tree(B,tx,tz,'cherry',1.0+hash2(i,2)*0.2); }
   for(i=0;i<7;i++){ tree(B,13.3,141+i*3.4,'cherry',0.95); }
   tree(B,33.2,146.5,'cherry',1.0); tree(B,33,157,'cherry',1.0); tree(B,33,163,'cherry',1.0); tree(B,16,166,'cherry',1.0); tree(B,29.5,166,'cherry',1.0);
   [[20,153.2,PI],[27,153.2,PI],[17.8,148,PI/2],[28.5,148,-PI/2]].forEach(function(p){ bench(B,p[0],p[1],p[2]); });

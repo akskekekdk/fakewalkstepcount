@@ -21,6 +21,7 @@
   var scene=new THREE.Scene();
   scene.fog=new THREE.Fog(0xbfd7ea, 36, 95);
   var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 220);
+  var camK={d:0,l:0,e:0};   // 이동 기반 카메라 보정(아래 이동량, 좌우 이동량, 운전 여유)
   var camPos=new THREE.Vector3(0,CAM_H,-CAM_BACK), camLook=new THREE.Vector3(0,LOOK_H,LOOK_AHEAD);
 
   // ── 곡면 월드 셰이더 주입 (모든 재질이 공유 uniform 사용 → 실내선 0으로 평탄화) ──
@@ -125,10 +126,14 @@
       renderer.render(scene,camera); return;
     }
     try{ ground.position.set(P.px,0,P.pz); path.position.set(0,0.012,P.pz); }catch(e){}
-    // 카메라 팔로우
+    // 카메라 팔로우 — 이동 방향에 따라 부드럽게 이동(아래/−z 로 갈 때 뒤로·위로 빠지고 시선은 진행 쪽으로)
     try{ var tx=P.px, tz=P.pz;
-      camPos.x+=((tx)-camPos.x)*FOLLOW; camPos.z+=((tz-CAM_BACK)-camPos.z)*FOLLOW; camPos.y=CAM_H;
-      camLook.x+=((tx)-camLook.x)*FOLLOW; camLook.z+=((tz+LOOK_AHEAD)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
+      var cm=window.CAM_MOVE||{vx:0,vz:0,ref:1.87,extra:0}, ref=cm.ref||1.87, kk=1-Math.exp(-Math.min(dt||0.016,0.1)*2.4);
+      var dn=Math.max(0,Math.min(1.6,-cm.vz/ref)), lt=Math.max(-1.6,Math.min(1.6,cm.vx/ref)), ex=cm.extra||0;
+      camK.d+=(dn-camK.d)*kk; camK.l+=(lt-camK.l)*kk; camK.e+=(ex-camK.e)*kk;
+      var back=CAM_BACK+2.5*camK.d+1.8*camK.e, hh=CAM_H+1.2*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-4.1*camK.d;
+      camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
+      camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
       camera.position.copy(camPos); camera.lookAt(camLook);
     }catch(e){}
     applyDayNight();

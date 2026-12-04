@@ -1042,7 +1042,7 @@ const BUILDINGS=[   // 가로 1줄(1×4): 왼→오
   {id:'jai',   emoji:'🏢', label:'집',         style:'shop',    c1:'#4a6aa0', c2:'#1e3357', px: 0.86,pz:7.6},
   {id:'letter',emoji:'💌', label:'편지',       style:'cottage', c1:'#c25a6e', c2:'#6e2c3f', px: 2.6, pz:7.6}
 ];
-const TOWN={minX:-34, maxX:34, minZ:-8, maxZ:80};   // 넓어진 마을(기존 코어 x±9.5,z-3..22 는 그대로 중앙에 포함)
+const TOWN={minX:-34, maxX:34, minZ:-8, maxZ:170};   // 넓어진 마을(기존 코어 x±9.5,z-3..22 는 그대로 중앙에 포함)
 // 의사 3D 투영(바닥 평면). 카메라는 플레이어 뒤·위에서 앞을 바라봄.
 const CAM_H=1.42, CAM_BACK=2.4;
 function HOR(){ return H*0.30; } function FOCAL(){ return H*0.74; }
@@ -2323,3 +2323,5 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/life.js"></script>
 <script src="js/interiors_a.js"></script>
 <script src="js/interiors_b.js"></script>
+<script src="js/landmarks.js"></script>
+<script src="js/interiors_c.js"></script>

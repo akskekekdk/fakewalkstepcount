@@ -149,7 +149,7 @@
       var Gm=new Merger();
       Gm.add(slab(1.18,1.3,0.3,0.5,0.05), GLASS, 0,0.76,-0.05);
       Gm.add(slab(1.26,1.38,0.32,0.03,0.025), BEIGE, 0,1.31,-0.05);
-      var glass=new THREE.Mesh(Gm.geo(), vmat({roughness:0.15,transparent:true,opacity:0.4})); glass.material.depthWrite=false; tilt.add(glass);
+      var glass=new THREE.Mesh(Gm.geo(), vmat({roughness:0.15,transparent:true,opacity:0.28})); glass.material.depthWrite=false; tilt.add(glass);
 
       // 헤드라이트(밤에 발광)
       var H=new Merger();
@@ -197,7 +197,7 @@
       for(var j=0;j<R.pivots.length;j++) R.pivots[j].rotation.y=CAR.steer;
       var n=G3.night(), k=clamp((n-0.25)/0.5,0,1);
       R.headMat.emissiveIntensity=0.1+1.7*k;
-      R.pool.visible=k>0.02; R.poolMat.opacity=0.75*k;
+      R.pool.visible=k>0.02; R.poolMat.opacity=0.45*k;
     }
   });
 })();

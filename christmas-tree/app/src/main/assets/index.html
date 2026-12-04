@@ -1963,6 +1963,7 @@ function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:
 // 매 프레임: 가장 가까운 상호작용 대상(건물/동반자/벤치/나무) 1개
 function updateNearest(){
   nearest=null; let bestD=1e9;
+  if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
   for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
   { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d<bestD){ bestD=d; nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
   { const d=Math.hypot(P.px-D3.px,P.pz-D3.pz); if(d<1.3 && d<bestD){ bestD=d; nearest={who:'dog',verb:'말 걸기',kind:'dog'}; } }
@@ -2033,7 +2034,7 @@ function drawNearestChip(ts){
   chipRect=null; if(!nearest || emoteOpen) return;
   const hd = nearest.who ? actorHead(nearest.who) : (function(){ const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*(nearest.kind==='car'?0.55:0.2)}; })();
   const bob=Math.sin(ts/300)*3;
-  chipRect=drawChip(hd.x, hd.y - hd.s*2.0 - 6 + bob, nearest.kind==='car'?nearest.verb:('ⓐ '+nearest.verb));
+  chipRect=drawChip(Math.max(70,Math.min(W-70,hd.x)), Math.max(96,hd.y - hd.s*2.0 - 6 + bob), nearest.kind==='car'?nearest.verb:('ⓐ '+nearest.verb));
 }
 // ── 발밑 눈먼지 파티클 ──
 function drawFootParticles(dt){

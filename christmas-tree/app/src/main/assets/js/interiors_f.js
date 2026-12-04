@@ -406,7 +406,7 @@ R.cgv=function(G3,Kit){
   [-1,1].forEach(function(s){var cu=bx(g,.28,1.9,.1,0xa01828,s*.88,1.05,3.52);cu.rotation.z=s*.04;for(var i=0;i<5;i++)bx(g,.03,1.85,.11,0x7a1020,s*.88+(i-2)*.05,1.05,3.52);});
     eb(g,2.1,.05,.1,0xffe9a0,0xffe0a0,1.1,0,2.12,3.5);
   // CGV 네온
-  sgn(g,2.4,.9,[['CGV',.56,'#ff2a3a','900'],['CINE · 4DX · IMAX · SCREENX',.14,'#ffd0d0','700']],{bg:'#0c0709',neon:1,bd:'#ff2a3a',bw:6},0,2.5,3.55,PI,1.0);
+  sgn(g,1.9,.84,[['CGV',.56,'#ff2a3a','900'],['4DX · IMAX · SCREENX',.14,'#ffd0d0','700']],{bg:'#0c0709',neon:1,bd:'#ff2a3a',bw:6},-.2,2.55,3.55,PI,1.0);
   // 포스터 라이트박스 (왼쪽 뒤)
   var pp=[['#1f2a5a','#ffe27a','한밤의 별','MIDNIGHT STAR','#ff7ab0'],['#5a1a2a','#fff','크리스마스 기적','XMAS MIRACLE 聖誕','#ffd24a'],['#1a4a3a','#ffffff','고양이 탐정','CAT DETECTIVE','#ffe27a'],['#3a2a60','#fff','우주 대전','SPACE WAR 星際','#6ae8ff'],['#7a4a1a','#fff','맛있는 인생','DELICIOUS LIFE','#ffe0a0']].map(function(a){return POST(a[0],a[1],a[2],a[3],a[4],200,300);});
   [[-1.9,1.55],[-1.2,1.55]].forEach(function(q,i){bx(g,.66,.96,.06,0x15101a,q[0],q[1],3.58);PL(g,pp[i],.58,.88,q[0],q[1],3.54,PI,.8);});
@@ -428,7 +428,7 @@ R.cgv=function(G3,Kit){
   [.6,.72,.84].forEach(function(x){cy(ct,.035,.03,.1,0x4aa0e0,x,.97,.1,0,10);cy(ct,.03,.03,.01,0xffffff,x,1.03,.1,0,10);});
   [.2,.6,.9].forEach(function(x,i){bx(ct,.04,.1,.02,i%2?0xf0c030:0xe04a4a,x-.2,1.5,-.0);});
   // 메뉴보드
-  sgn(g,1.5,.6,[['팝콘 콤보 9,000원',.22,'#ffe27a','900'],['爆米花套餐 · Cola · Nachos',.17,'#ffffff','700'],['카라멜 팝콘 +1,000원',.15,'#ffb0b0','700']],{bg:'#15101a',bd:'#c0202e',bw:6},1.75,2.05,3.54,PI,.8);
+  sgn(g,1.5,.6,[['팝콘 콤보 9,000원',.22,'#ffe27a','900'],['爆米花套餐 · Cola · Nachos',.17,'#ffffff','700'],['카라멜 팝콘 +1,000원',.15,'#ffb0b0','700']],{bg:'#15101a',bd:'#c0202e',bw:6},1.85,1.95,3.54,PI,.8);
   // 키오스크 (왼쪽 벽)
   [1.5,2.4].forEach(function(z){var k=grp(g,-2.45,0,z,PI/2);bx(k,.5,1.3,.3,0x20242e,0,.65,0);bx(k,.5,.1,.32,0xc0202e,0,1.32,0);bx(k,.44,.34,.03,0x0c1018,0,1.0,.16).rotation.x=-.2;
     var sc=eb(k,.4,.28,.01,0x66aaff,0x4a8aff,.95,0,1.0,.185);sc.rotation.x=-.2;bx(k,.16,.04,.04,0xffffff,0,.7,.17);bx(k,.2,.05,.02,0xf0f0f0,0,.55,.15);
@@ -462,7 +462,7 @@ R.oliveyoung=function(G3,Kit){
     if(k===0)cy(r,.035,.04,.16,c,px,.08,0,0,8);else if(k===1)bx(r,w/n*.7,.15+rn()*.05,.1,c,px,.09,0);else if(k===2){cy(r,.04,.04,.1,c,px,.05,0,0,8);cy(r,.015,.015,.07,0xffffff,px,.14,0,0,6);}else bx(r,w/n*.6,.2,.07,c,px,.1,0);}
     return r;}
   function unit(p,x,z,w,ry,rows){var u=shelf(p,x,z,w,rows,ry,0xfdfdf8,0xdfeed2,.36,0x6fb53a);
-    for(var r=0;r<rows;r++)row(u,0,.115+r*.36,.0,w-.12,Math.round(w*6),0);return u;}
+    for(var r=0;r<rows;r++)row(u,0,.115+r*.36,.0,w-.12,Math.round(w*4.5),0);return u;}
   // 뒷벽 선반
   unit(g,-1.78,3.45,1.9,PI,5);unit(g,1.78,3.45,1.9,PI,5);
   // 사이드 선반
@@ -479,7 +479,7 @@ R.oliveyoung=function(G3,Kit){
   sgn(g,1.7,.34,[['OLIVE YOUNG',.5,'#fff','900'],['올리브영 · K-Beauty 美妝',.2,'#e8ffd0','700']],{bg:'#6fb53a'},0,1.78,3.55,PI,.4);
   PL(g,CV(256,380,function(x,W,H){x.fillStyle='#fff200';x.fillRect(0,0,W,H);x.fillStyle='#e8212a';x.textAlign='center';x.textBaseline='middle';x.font='900 '+W*.34+'px '+FONT;x.fillText('올영세일',W/2,H*.3,W*.9);x.fillStyle='#222';x.font='900 '+W*.22+'px '+FONT;x.fillText('1+1',W/2,H*.55);x.font='700 '+W*.11+'px '+FONT;x.fillText('마스크팩 · 립 · 선크림',W/2,H*.75,W*.9);x.fillText('今日限定',W/2,H*.88);}),.9,1.3,-2.69,2.25,2.7,PI/2,.3);
   PL(g,CV(256,380,function(x,W,H){x.fillStyle='#e8212a';x.fillRect(0,0,W,H);x.fillStyle='#fff200';x.textAlign='center';x.textBaseline='middle';x.font='900 '+W*.3+'px '+FONT;x.fillText('SALE',W/2,H*.3);x.fillStyle='#fff';x.font='900 '+W*.2+'px '+FONT;x.fillText('올영세일',W/2,H*.52);x.font='700 '+W*.11+'px '+FONT;x.fillText('1+1 · 2+1 · 쿠폰 받기',W/2,H*.75,W*.9);}),.9,1.3,2.69,2.1,1.6,-PI/2,.3);
-  [[-.9,2.45],[.95,2.45]].forEach(function(q){bx(g,.26,.24,.03,0xff4a5a,q[0],q[1],3.4).rotation.z=.1;});
+  
   // 바구니 쌓기 + 카트
   [0,1,2].forEach(function(i){bx(g,.4,.14,.28,0x6fb53a,-1.0,.08+i*.15,3.3).rotation.y=i*.1;bx(g,.36,.04,.24,0x4a8a28,-1.0,.17+i*.15,3.3);});
   var bk=grp(g,.95,0,3.0);bx(bk,.4,.2,.28,0x6fb53a,0,.1,0);cy(bk,.012,.012,.4,0x4a8a28,0,.24,0,0,5).rotation.z=PI/2;bx(bk,.1,.08,.1,0xff8aa8,-.1,.24,0);
@@ -519,8 +519,8 @@ R.tlj=function(G3,Kit){
   // 로고 배너
   var lg=CV(900,300,function(x,W,H){x.fillStyle='#2f7d4a';x.fillRect(0,0,W,H);x.fillStyle='#fdf6e4';x.textAlign='center';x.textBaseline='middle';x.font='900 '+H*.38+'px '+FONT;x.fillText('TOUS les JOURS',W/2,H*.34);x.font='900 '+H*.26+'px '+FONT;x.fillText('뚜레쥬르',W/2,H*.7);
     x.fillStyle='#f0b030';x.beginPath();x.ellipse(W*.09,H*.5,W*.04,H*.26,.5,0,7);x.fill();x.beginPath();x.ellipse(W*.91,H*.5,W*.04,H*.26,-.5,0,7);x.fill();});
-  bx(g,2.0,.72,.06,0x1f5a34,.0,2.35,3.6);PL(g,lg,1.9,.62,0,2.35,3.56,PI,.4);
-  sgn(g,1.7,.34,[['갓 구운 빵 · Fresh · 新鮮',.5,'#2f7d4a','900']],{bg:'#fdf6e4',bd:'#2f7d4a',bw:6},0,1.65,3.55,PI,.3);
+  bx(g,1.7,.72,.06,0x1f5a34,.5,2.35,3.6);PL(g,lg,1.6,.62,.5,2.35,3.56,PI,.4);
+  sgn(g,1.4,.34,[['갓 구운 빵 · 新鮮',.5,'#2f7d4a','900']],{bg:'#fdf6e4',bd:'#2f7d4a',bw:6},.5,1.75,3.55,PI,.3);
   // 오븐 (가운데)
   var ov=grp(g,.05,0,3.42);bx(ov,1.1,1.1,.4,0x8a8f98,0,.55,0);bx(ov,.8,.5,.02,0x1a1410,0,.62,-.21);eb(ov,.7,.4,.02,0xff8a2a,0xff6a10,1.1,0,.62,-.215);bx(ov,.9,.04,.04,0xd0d4dc,0,.9,-.22);
   bx(g,.9,.04,.3,0x333,.05,.0,3.2);
@@ -577,12 +577,12 @@ R.cjcafe=function(G3,Kit){
   // 소파 2 (왼쪽 벽), 사이드 테이블
   function sofa(x,z,ry,c){var s=grp(g,x,0,z,ry);bx(s,.8,.3,1.2,c,0,.2,0);bx(s,.2,.5,1.2,c,-.3,.45,0);[-1,1].forEach(function(k){bx(s,.8,.4,.14,c,0,.35,k*.6);});bx(s,.5,.1,.5,0xf0e0c0,.1,.42,.3).rotation.y=.2;bx(s,.5,.1,.4,0xe0a050,.1,.42,-.3);return s;}
   sofa(-2.35,1.6,PI/2,0x8a4a3a);sofa(-2.35,2.75,PI/2,0x4a6a58);
-  cy(g,.18,.18,.04,0x5a3a20,-2.55,.5,1.7,0,14);cy(g,.03,.03,.5,0x3a2818,-2.55,.25,1.7,0,6);mug(g,-2.55,.52,1.7,0xffffff);
+  cy(g,.18,.18,.04,0x5a3a20,-2.55,.5,2.2,0,14);cy(g,.03,.03,.5,0x3a2818,-2.55,.25,2.2,0,6);mug(g,-2.55,.52,2.2,0xffffff);
   // 오른쪽 바 + 스툴
   var bar=grp(g,2.5,0,1.3);bx(bar,.4,.05,1.8,0x6a4a30,0,.95,0);bx(bar,.08,.95,1.8,0x4a3220,.16,.48,0);
   stool(g,2.05,.7,0x8a3b2a,.6,.15);stool(g,2.05,1.5,0x8a3b2a,.6,.15);stool(g,2.05,2.3,0x8a3b2a,.6,.15);
   // 펜던트 램프
-  [-1.7,1.7,0].forEach(function(x,i){pend(g,x,2.25,.5+i*.5,0xe8c070,0xffc060,.13);});
+  [-1.9,1.9].forEach(function(x,i){pend(g,x,2.25,-.3+i*.4,0xe8c070,0xffc060,.13);});
   [[-1.0,3.35],[.0,3.35]].forEach(function(q,i){g.add(potPlant(g,q[0]-(i?-.5:.0)+(i?0:1.5)+(i?0:0),q[1],.85,0xd8c8a8));});
   // 주민
   var bz=person({top:0x2f2f36,bot:0x2f2f36,apron:0x8a3b2a,hat:'cap',hatc:0x2f2f36,hs:'short',hair:0x2a1c14,s:.95});bz.position.set(1.3,0,3.5);bz.rotation.y=PI;g.add(bz);
@@ -633,10 +633,17 @@ function busRoom(G3,Kit,V){
   var tr=grp(g,V.binX,0,3.3);cy(tr,.14,.12,.5,0x3a6a4a,0,.25,0,0,12);cy(tr,.15,.15,.03,0x2a4a34,0,.5,0,0,12);
   // 좌석 표시 라인 바닥 + 안전선
   bx(g,5.4,.012,.08,0xf0d040,0,.01,-.3);
+  // 소품: 자판기 · 광고 라이트박스 · 시계 · 우산꽂이
+  var vm=grp(g,V.vmX,0,2.2,V.vmX>0?-PI/2:PI/2);bx(vm,.6,1.55,.5,V.hd==='#1a4a9a'?0xd8302a:0xf0a020,0,.78,0);bx(vm,.5,.9,.02,0x1c2430,0,1.0,.26);eb(vm,.46,.86,.01,0xfff5d8,0xfff0c0,.55,0,1.0,.272);
+  for(var r=0;r<4;r++)for(var c=0;c<5;c++)bx(vm,.07,.12,.03,[0xe04a4a,0x4a8ae0,0xf0c030,0x4ab05a,0xe08a3a][(r+c)%5],-.18+c*.09,1.33-r*.2,.285);bx(vm,.5,.12,.04,0x15181f,0,.28,.26);
+  PL(g,POST(V.pc[1]==='#ffd24a'?'#f4f0e0':'#fff0c8','#1a2a4a','서울 · 동탄 · 오산','TAIWAN 台灣 TRAVEL','#6ae8ff',300,420),.8,1.1,-V.vmX*1.075,1.5,.8,V.vmX>0?PI/2:-PI/2,.8);
+  var ck=grp(g,V.brdX,2.45,3.52);cy(ck,.16,.16,.04,0xf4f4f4,0,0,0,0,20).rotation.x=PI/2;eb(ck,.01,.1,.01,0x222222,0x222222,0,0,.04,.03);cy(ck,.14,.14,.01,0xfdfdf8,0,0,-.03,0,20).rotation.x=PI/2;
+  var hd1=bx(ck,.012,.1,.01,0x222,0,.05,-.04),hd2=bx(ck,.012,.07,.01,0x222,.03,0,-.04);hd2.rotation.z=-PI/2;A(function(t){hd1.rotation.z=-t*.1;});
+  cy(g,.1,.09,.4,0x2a3a5a,V.binX+.4,.2,3.3,0,12);[0,1].forEach(function(i){cy(g,.015,.015,.5,[0xe04a4a,0xf0c030][i],V.binX+.37+i*.06,.55,3.3,0,5).rotation.z=(i-.5)*.2;});
   return {g:g,A:A};
 }
 R.busstop=function(G3,Kit){
-  var V={floor:0x66707e,wall:0xc4d2de,side:0xb4c4d2,base:0x4a5668,sky:['#9ac8f0','#e8f0f8'],bus:'#2a6ac0',bn:'1007',winX:-1.1,brdX:1.45,brdY:1.7,signX:-1.1,benchX:-1.1,benchC:0x2f6ab0,heatX:2.35,postX:.22,pc:['#2a6ac0','#ffd24a'],pt:['첫차 5:30','시간표 TIMETABLE'],binX:.5,hd:'#1a4a9a',title:'동탄 1007 · 성균관대',foot:'↑ 다음 정류장: 성균관대 SKKU · 北上',
+  var V={vmX:2.5,floor:0x66707e,wall:0xc4d2de,side:0xb4c4d2,base:0x4a5668,sky:['#9ac8f0','#e8f0f8'],bus:'#2a6ac0',bn:'1007',winX:-1.1,brdX:1.45,brdY:1.7,signX:-1.1,benchX:-1.1,benchC:0x2f6ab0,heatX:2.35,postX:.22,pc:['#2a6ac0','#ffd24a'],pt:['첫차 5:30','시간표 TIMETABLE'],binX:.5,hd:'#1a4a9a',title:'동탄 1007 · 성균관대',foot:'↑ 다음 정류장: 성균관대 SKKU · 北上',
     rows:[['1007','동탄 → 성균관대 · 수원',3,'#6ae8ff'],['M5438','동탄 → 서울역 · 광역',8,'#ff9a6a'],['1112','오산대 · 동탄역',12,'#8cffa8'],['9','동탄역 ↔ 병점',17,'#ffe27a']]};
   var o=busRoom(G3,Kit,V),g=o.g,A=o.A;
   var cm=person({top:0x2a3a58,bot:0x3a3a42,hs:'short',hair:0x1a1410,pack:0x2a2a30,glasses:1,s:.95});cm.position.set(-1.45,0,3.38);cm.rotation.y=PI;g.add(cm);sitP(cm,.38);
@@ -649,7 +656,7 @@ R.busstop=function(G3,Kit){
   return g;
 };
 R.busstop2=function(G3,Kit){
-  var V={floor:0x7a8270,wall:0xd8e0c4,side:0xc8d4b0,base:0x5a6a48,sky:['#f4c890','#fce8c8'],bus:'#2f9a5a',bn:'1112',winX:1.1,brdX:-1.4,brdY:1.7,signX:1.1,benchX:1.1,benchC:0x2f8a5a,heatX:-2.35,postX:-.15,pc:['#2f9a5a','#fff0a0'],pt:['등하교 셔틀','SCHOOL BUS 學生'],binX:-.6,hd:'#2f7a4a',title:'동탄역 ↔ 오산대 · 1112',foot:'오늘도 안전하게 · 교통카드 태그 Tap Card',
+  var V={vmX:-2.5,floor:0x7a8270,wall:0xd8e0c4,side:0xc8d4b0,base:0x5a6a48,sky:['#f4c890','#fce8c8'],bus:'#2f9a5a',bn:'1112',winX:1.1,brdX:-1.4,brdY:1.7,signX:1.1,benchX:1.1,benchC:0x2f8a5a,heatX:-2.35,postX:-.15,pc:['#2f9a5a','#fff0a0'],pt:['등하교 셔틀','SCHOOL BUS 學生'],binX:-.6,hd:'#2f7a4a',title:'동탄역 ↔ 오산대 · 1112',foot:'오늘도 안전하게 · 교통카드 태그 Tap Card',
     rows:[['1112','오산대 · 동탄역 방면',2,'#8cffa8'],['셔틀5','성균관대 캠퍼스 순환',6,'#6ae8ff'],['9','동탄역 · 병점 · 호수공원',11,'#ffe27a'],['G6000','광역 · 강남 · 판교',19,'#ff9a6a']]};
   var o=busRoom(G3,Kit,V),g=o.g,A=o.A;
   var kd=person({top:0xf0d040,bot:0x2f3a68,hs:'twin',hair:0x2a1c14,hat:'cap',hatc:0xf0d040,pack:0xe85a3a,s:.78});kd.position.set(1.45,0,3.38);kd.rotation.y=PI;g.add(kd);sitP(kd,.38);
@@ -681,7 +688,7 @@ R.nm_hall=function(G3,Kit){
   sgn(g,1.5,.4,[['共同餐桌',.5,'#ffd24a','900'],['공용 테이블 · Share',.2,'#fff0c0','700']],{bg:'#1a1024',neon:1},-2.69,2.2,1.4,PI/2,.9);
   // 홍등 줄
   var lant=[];[2.0].forEach(function(z,ri){cy(g,.012,.012,5.4,0x2a2a2a,0,2.66,z,0,5).rotation.z=PI/2;
-    for(var i=0;i<7;i++){var x=-2.4+i*.8,sw=grp(g,x,2.66-.08*(1-Math.pow(x/2.6,2)),z),red=(i+ri)%2===0;es(sw,.12,red?0xd8302a:0xf3b73a,red?0xff3a2a:0xffb020,.85,0,-.14,0,1,.88,1);cy(sw,.05,.05,.03,0xd8a93a,0,-.03,0,0,8);lant.push([sw,i+ri*2]);}});
+    [-2.4,-1.9,-1.4,1.4,1.9,2.4].forEach(function(x,i){var sw=grp(g,x,2.66-.08*(1-Math.pow(x/2.6,2)),z),red=(i+ri)%2===0;es(sw,.12,red?0xd8302a:0xf3b73a,red?0xff3a2a:0xffb020,.85,0,-.14,0,1,.88,1);cy(sw,.05,.05,.03,0xd8a93a,0,-.03,0,0,8);lant.push([sw,i+ri*2]);});});
   A(function(t){for(var i=0;i<lant.length;i++)lant[i][0].rotation.z=Math.sin(t*1.4+lant[i][1])*.07;});
   // 중이층 위: 훠궈 테이블
   var ht=grp(g,0,.83,3.0);bx(ht,3.2,.05,.62,0x8a5a38,0,.45,0);[[-1.5,.25],[1.5,.25],[-1.5,-.25],[1.5,-.25]].forEach(function(q){bx(ht,.07,.44,.07,0x4a2a18,q[0],.22,q[1]);});

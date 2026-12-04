@@ -68,7 +68,9 @@
     ambient.color.copy(lerpC(ambDay,ambNight,na)); ambient.intensity=0.16*(1-na)+0.13*na;
   }
 
-  function toScreen(x,y,z){ var v=new THREE.Vector3(x,y||0,z).project(camera);
+  function toScreen(x,y,z){ camera.updateMatrixWorld(); var v=new THREE.Vector3(x,y||0,z).applyMatrix4(camera.matrixWorldInverse);
+    v.y-=uCurveU.value*v.z*v.z;   // 곡면 셰이더와 동일하게 보정
+    v.applyMatrix4(camera.projectionMatrix);
     return { x:(v.x*0.5+0.5)*window.innerWidth, y:(-v.y*0.5+0.5)*window.innerHeight, vis:v.z<1 }; }
 
   function resize(){ var w=window.innerWidth, h=window.innerHeight;
@@ -131,7 +133,7 @@
       var cm=window.CAM_MOVE||{vx:0,vz:0,ref:1.87,extra:0}, ref=cm.ref||1.87, kk=1-Math.exp(-Math.min(dt||0.016,0.1)*2.4);
       var dn=Math.max(0,Math.min(1.6,-cm.vz/ref)), lt=Math.max(-1.6,Math.min(1.6,cm.vx/ref)), ex=cm.extra||0;
       camK.d+=(dn-camK.d)*kk; camK.l+=(lt-camK.l)*kk; camK.e+=(ex-camK.e)*kk;
-      var back=CAM_BACK+2.5*camK.d+1.8*camK.e, hh=CAM_H+1.2*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-4.1*camK.d;
+      var back=CAM_BACK+2.2*camK.d+1.8*camK.e, hh=CAM_H+1.1*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-2.8*camK.d;
       camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
       camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
       camera.position.copy(camPos); camera.lookAt(camLook);

@@ -1951,12 +1951,13 @@ function nightAmt(){ const d=new Date(); const h=d.getHours()+d.getMinutes()/60;
   return 1-Math.max(0,Math.min(1,day)); }
 
 // 대상의 머리(화면좌표) + 대략 크기
+function _h3(wx,wz,hy){ if(window.USE_3D && window.engine3d && engine3d.mode()==='hub'){ const t=engine3d.toScreen(wx,hy,wz); return {x:t.x,y:t.y,s:6}; } return null; }   // 3D 카메라 기준 머리 위치(이동 카메라 보정과 일치)
 function actorHead(who){
-  if(who==='man'){ const pr=proj(M3.px,M3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26}; }
-  if(who==='dog'){ const pr=proj(D3.px,D3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.18}; }
-  const pr=proj(P.px,P.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26};
+  if(who==='man'){ const h=_h3(M3.px,M3.pz,1.15); if(h) return h; const pr=proj(M3.px,M3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26}; }
+  if(who==='dog'){ const h=_h3(D3.px,D3.pz,0.62); if(h) return h; const pr=proj(D3.px,D3.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.18}; }
+  const h=_h3(P.px,P.pz,1.08); if(h) return h; const pr=proj(P.px,P.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.26};
 }
-function targetHead(tg){ if(tg.who) return actorHead(tg.who); const pr=proj(tg.px,tg.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.22}; }
+function targetHead(tg){ if(tg.who) return actorHead(tg.who); { const h=_h3(tg.px,tg.pz,1.2); if(h) return h; } const pr=proj(tg.px,tg.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.22}; }
 
 function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:1500}); }
 
@@ -2032,7 +2033,7 @@ function drawChip(sx,sy,text){
 }
 function drawNearestChip(ts){
   chipRect=null; if(!nearest || emoteOpen) return;
-  const hd = nearest.who ? actorHead(nearest.who) : (function(){ if(nearest.kind==='car' && window.engine3d){ const t=engine3d.toScreen(nearest.px,1.7,nearest.pz); return {x:t.x,y:t.y+6,s:0}; } const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.2}; })();
+  const hd = nearest.who ? actorHead(nearest.who) : (function(){ if(nearest.kind==='car' && window.engine3d){ const t=engine3d.toScreen(nearest.px,1.7,nearest.pz); return {x:t.x,y:t.y+6,s:0}; } { const h=_h3(nearest.px,nearest.pz,1.25); if(h) return h; } const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.2}; })();
   const bob=Math.sin(ts/300)*3;
   chipRect=drawChip(Math.max(70,Math.min(W-70,hd.x)), Math.max(96,hd.y - hd.s*2.0 - 6 + bob), nearest.kind==='car'?nearest.verb:('ⓐ '+nearest.verb));
 }
@@ -2045,7 +2046,7 @@ function drawFootParticles(dt){
   ctx.restore();
 }
 // ── 리액션(이모트) 라디얼 휠 ──
-function wheelCenter(){ const pr=proj(P.px,P.pz); return {x:pr.sx, y:pr.sy - pr.sc*0.26}; }
+function wheelCenter(){ { const h=_h3(P.px,P.pz,0.6); if(h) return {x:h.x,y:h.y}; } const pr=proj(P.px,P.pz); return {x:pr.sx, y:pr.sy - pr.sc*0.26}; }
 function emoteSliceAt(x,y){ const c=wheelCenter(), R=Math.min(W,H)*0.19, n=EMOTES.length;
   for(let i=0;i<n;i++){ const a=-Math.PI/2+i/n*6.2832; const ex=c.x+Math.cos(a)*R, ey=c.y+Math.sin(a)*R; if(Math.hypot(x-ex,y-ey)<R*0.36) return i; }
   return -1; }

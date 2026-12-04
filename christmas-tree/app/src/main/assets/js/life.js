@@ -544,7 +544,7 @@ function makeRes(o){
   var armR=limbMesh(0.24,0.042,L.top,sk); armR.position.set(0.185,0.555,0); armR.rotation.z=-0.18; rig.add(armR);
   if(o.propR){ var pm=new T.Mesh(o.propR().geo(),MV); armR.add(pm); }
   g.scale.setScalar(L.sc);
-  var e={g:g,rig:rig,armR:armR,legL:legL,legR:legR,upd:resUpd,res:true,leg:false,kind:o.kind||'npc',x:o.x,z:o.z,yaw:o.yaw,ty:o.yaw,fy:o.yaw,y0:o.y0||0,an:o.an||0,seed:rnd()*10,ph:rnd()*6,amp:0,
+  var e={g:g,rig:rig,armR:armR,legL:legL,legR:legR,upd:resUpd,res:true,leg:false,kind:o.kind||'npc',sit:!!o.sit,x:o.x,z:o.z,yaw:o.yaw,ty:o.yaw,fy:o.yaw,y0:o.y0||0,an:o.an||0,seed:rnd()*10,ph:rnd()*6,amp:0,
     faceP:o.faceP!==false,wasN:false,ecool:rr(0,3),wcool:rr(0,4),wave:0,wand:!!(o.walk||o.wander),rect:o.rect,step:o.step||3,spd:o.spd||0.5,p0:o.p0||2,p1:o.p1||6,mode:0,timer:rr(0.5,3),
     tx:o.x,tz:o.z,route:o.route||null,ri:0,noturn:!!o.noturn,sc:L.sc,eh:1.5*L.sc,swing:o.swing||null,chase:null};
   g.position.set(e.x,e.y0,e.z); g.rotation.y=e.yaw;
@@ -922,6 +922,7 @@ var _tmpA=0;
 function update(dt,Gx){
   if(!built||!life.visible) return;
   if(dt>0.1) dt=0.1; clock+=dt; frame++; var t=clock, P=Pp, px=P.px, pz=P.pz, i, night=Gx.night();
+  if(frame===40&&CL){ try{ ents.forEach(function(e){ if(!e.res||e.camp||e.sit||e.swing||e.y0>0.01||e.kind==='guest') return; var q=CL.resolve(e.x,e.z,0.22); if(Math.abs(q[0]-e.x)+Math.abs(q[1]-e.z)>0.05){ e.x=q[0]; e.z=q[1]; e.tx=q[0]; e.tz=q[1]; e.mode=0; e.g.position.x=q[0]; e.g.position.z=q[1]; } }); }catch(er){} }
   if(frame===40){ try{ scanBuildings(); ents.forEach(function(e){ if(e.upd===npcUpd||e.upd===walkUpd){ if(bad(e.x,e.z,0.3,e.leg)){ var rc=e.rect, p=spawnPt(rc,0.4,e.leg); e.x=e.tx=p[0]; e.z=e.tz=p[1]; e.moving=false; e.mode=0; } } }); }catch(er){} }
 
   if(resFallback&&clock<8&&window.BLD_REG&&window.BLD_REG.length){ clearRes(); buildResidents(); }

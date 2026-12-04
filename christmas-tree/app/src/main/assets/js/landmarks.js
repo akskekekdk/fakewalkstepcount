@@ -53,11 +53,12 @@ function cylTP(rb,rt,seg){
 }
 
 /* ───────────────────────── 병합 버킷 ───────────────────────── */
-function newBk(){ return {pos:[],nor:[],col:[],uv:[],idx:[],n:0}; }
+function newBk(k){ return {pos:[],nor:[],col:[],uv:[],idx:[],n:0,k:k||1}; }
+function setC(bk,hex){ _c.setHex(hex); if(bk.k!==1){ _c.r*=bk.k; _c.g*=bk.k; _c.b*=bk.k; } return _c; }
 var _m=new T.Matrix4(), _q=new T.Quaternion(), _e=new T.Euler(), _p=new T.Vector3(), _s=new T.Vector3(), _nm=new T.Matrix3(), _v=new T.Vector3();
 function put(bk,tp,x,y,z,sx,sy,sz,rx,ry,rz,hex){
   _e.set(rx||0,ry||0,rz||0,'YXZ'); _q.setFromEuler(_e); _p.set(x,y,z); _s.set(sx,sy,sz); _m.compose(_p,_q,_s);
-  _nm.getNormalMatrix(_m); _c.setHex(hex); var r=_c.r,g=_c.g,b=_c.b;
+  _nm.getNormalMatrix(_m); setC(bk,hex); var r=_c.r,g=_c.g,b=_c.b;
   var P=tp.p, N=tp.n, I=tp.i, cnt=P.length/3, base=bk.n;
   for(var i=0;i<cnt;i++){
     _v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(_m); bk.pos.push(_v.x,_v.y,_v.z);
@@ -68,7 +69,7 @@ function put(bk,tp,x,y,z,sx,sy,sz,rx,ry,rz,hex){
   bk.n+=cnt;
 }
 function quadV(bk,pts,nor,hex,uvs){ // 4점 사각형(CCW 앞면)
-  _c.setHex(hex); var base=bk.n;
+  setC(bk,hex); var base=bk.n;
   for(var i=0;i<4;i++){ bk.pos.push(pts[i][0],pts[i][1],pts[i][2]); bk.nor.push(nor[0],nor[1],nor[2]); bk.col.push(_c.r,_c.g,_c.b); bk.uv.push(uvs?uvs[i][0]:0,uvs?uvs[i][1]:0); }
   bk.idx.push(base,base+1,base+2,base,base+2,base+3); bk.n+=4;
 }
@@ -118,7 +119,7 @@ function drawSign(ctx,X,Y,W,H,sp){
 /* ───────────────────────── Batch(청크) ───────────────────────── */
 function Batch(name,cx,cz,rad,aw,ah){
   this.name=name; this.cx=cx; this.cz=cz; this.rad=rad; this.aw=aw||1024; this.ah=ah||1024;
-  this.k={solid:newBk(),glow:newBk(),glass:newBk(),water:newBk()}; this.atl=[];
+  this.k={solid:newBk(0.84),glow:newBk(1),glass:newBk(0.9),water:newBk(0.9)}; this.atl=[];
   this.s=api(this,'solid'); this.g=api(this,'glow'); this.w=api(this,'glass'); this.wt=api(this,'water');
   this.group=new T.Group(); this.group.name='lm_'+name; CHUNKS.push(this);
 }
@@ -169,7 +170,7 @@ function api(B,key){
       quadV(bk,[[ax,y,az],[ax,y,az+dz],[ax+dx,y,az+dz],[ax+dx,y,az]],[0,1,0],c);
     }
   };
-  a.disc=function(x,z,r,y,hex,seg,sz){ seg=seg||14; sz=sz||1; _c.setHex(hex); var base=bk.n;
+  a.disc=function(x,z,r,y,hex,seg,sz){ seg=seg||14; sz=sz||1; setC(bk,hex); var base=bk.n;
     bk.pos.push(x,y,z); bk.nor.push(0,1,0); bk.col.push(_c.r,_c.g,_c.b); bk.uv.push(0,0);
     for(var i=0;i<=seg;i++){ var an=i/seg*PI*2; bk.pos.push(x+Math.cos(an)*r,y,z+Math.sin(an)*r*sz); bk.nor.push(0,1,0); bk.col.push(_c.r,_c.g,_c.b); bk.uv.push(0,0); }
     for(i=0;i<seg;i++) bk.idx.push(base,base+2+i,base+1+i); bk.n+=seg+2; };
@@ -185,7 +186,7 @@ function api(B,key){
       var ux=p2[0]-p[0],uy=p2[1]-p[1],uz=p2[2]-p[2], vx=p3[0]-p[0],vy=p3[1]-p[1],vz=p3[2]-p[2];
       if(i===nu){ ux=-ux;uy=-uy;uz=-uz; } if(j===nv){ vx=-vx;vy=-vy;vz=-vz; }
       var nx=vy*uz-vz*uy, ny=vz*ux-vx*uz, nz=vx*uy-vy*ux, L=Math.sqrt(nx*nx+ny*ny+nz*nz)||1; if(flip){ nx=-nx;ny=-ny;nz=-nz; }
-      _c.setHex(colFn?colFn(i,j):hex);
+      setC(bk,colFn?colFn(i,j):hex);
       bk.pos.push(p[0],p[1],p[2]); bk.nor.push(nx/L,ny/L,nz/L); bk.col.push(_c.r,_c.g,_c.b); bk.uv.push(0,0);
     }
     for(i=0;i<nu;i++) for(j=0;j<nv;j++){ var a0=base+i*(nv+1)+j, a1=a0+1, a2=a0+(nv+1), a3=a2+1;

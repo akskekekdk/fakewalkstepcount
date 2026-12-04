@@ -834,7 +834,7 @@ function render(ts){
   const dt=Math.min(0.05,(ts-prevTs)/1000)||0.016; prevTs=ts;
   if(!worldInit) initWorld();
   if(MODE==='hub'){ updateHub3(dt); drawHub3(ts,dt); return; }   // 집=동물의숲식 3D 마을
-  if(MODE==='photo'||MODE==='letter'||MODE==='jai'){             // 실내 3D 디오라마
+  if(isRoom3(MODE)){             // 실내 3D 디오라마
     if(window.engine3d){ window.engine3d.setActive(true); updateRoom3(dt); window.engine3d.render(ts,dt); ctx.clearRect(0,0,W,H); }
     if(joy.active && !emoteOpen) drawJoystick();
     return;
@@ -1086,11 +1086,14 @@ function spawnActors(inRoom){
   joy.active=false; joy.dx=0; joy.dy=0;
 }
 const ROOM3_SET={photo:1, letter:1, jai:1};
-function enterRoom(id){ joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true);
-  if(ROOM3_SET[id]){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
+window.ROOM_BUILDERS=window.ROOM_BUILDERS||{};   // interiors.js 가 id→방 빌더 등록
+function isRoom3(m){ return !!(ROOM3_SET[m]||window.ROOM_BUILDERS[m]); }
+let lastDoor=null;   // 마지막으로 들어간 출입구(나올 때 그 앞에 서도록)
+function enterRoom(id,door){ lastDoor=door||null; joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true);
+  if(isRoom3(id)){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
     if(window.engine3d) window.engine3d.enterRoom(id); }
   setRoomUI(); }); }
-function exitToHub(){ emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; joy.active=false; spawnActors(false); setRoomUI(); }); }
+function exitToHub(){ emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; P.px=ex; P.pz=ez; P.vx=0; P.vz=0; D3.px=ex+0.42; D3.pz=ez-0.5; M3.px=ex-0.5; M3.pz=ez-0.12; } joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){
@@ -1150,7 +1153,7 @@ function updateHub3(dt){
   const tvz = joy.active? -joy.dy*WALK*spdK : 0;   // 위로 밀면 앞으로(+z)
   const s=Math.min(1,dt*(joy.active?20:28));       // 더 즉각적으로(놓으면 빨리 멈춤) → 원하는 곳에 정확히
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
-  P.px += P.vx*dt; P.pz += P.vz*dt;
+  { const nx=P.px+P.vx*dt, nz=P.pz+P.vz*dt; const r=COL.move(P.px,P.pz,nx,nz,0.28); P.px=r[0]; P.pz=r[1]; }
   P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));
   P.pz=Math.max(TOWN.minZ,Math.min(TOWN.maxZ,P.pz));
   P.moving = Math.hypot(P.vx,P.vz)>0.08;
@@ -1162,11 +1165,17 @@ function updateHub3(dt){
       vx:(Math.random()-0.5)*50 - P.dir*36, vy:-26-Math.random()*44, life:0, max:0.42+Math.random()*0.26, sz:1.4+Math.random()*2.2}); } }
   // 남자(두 번째 사람): 여자 왼쪽 옆을 따라 걸음
   { const tx=P.px-0.46, tz=P.pz-0.1, mdx=tx-M3.px, mdz=tz-M3.pz, mdd=Math.hypot(mdx,mdz);
-    M3.moving=mdd>0.12; if(M3.moving){ const k=Math.min(1,dt*5); M3.px+=mdx*k; M3.pz+=mdz*k; if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7; }
+    M3.moving=mdd>0.12; if(M3.moving){ const k=Math.min(1,dt*5); { const r=COL.move(M3.px,M3.pz,M3.px+mdx*k,M3.pz+mdz*k,0.22); M3.px=r[0]; M3.pz=r[1]; } if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7; }
   // 강아지: 뒤쪽 가운데로 살짝 떨어져 따라옴
   { const tgx=P.px+0.12, tgz=P.pz-0.4, dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
-    D3.moving=dd>0.2; if(D3.moving){ const k=Math.min(1,dt*4.5); D3.px+=dx*k; D3.pz+=dz*k; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; } else D3.bob*=0.7; }
-  for(const b of BUILDINGS){ if(Math.hypot(P.px-b.px,P.pz-b.pz)<0.62){ enterRoom(b.id); break; } }
+    D3.moving=dd>0.2; if(D3.moving){ const k=Math.min(1,dt*4.5); { const r=COL.move(D3.px,D3.pz,D3.px+dx*k,D3.pz+dz*k,0.16); D3.px=r[0]; D3.pz=r[1]; } if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; } else D3.bob*=0.7; }
+  // 출입구 입장(건물 앞 문). 출입구가 하나도 등록 안 됐으면 예전처럼 건물 중심 접근으로 입장.
+  { const dr=COL.doorAt(P.px,P.pz);
+    if(dr){ enterRoom(dr.room||dr.id, dr); }
+    else if(COL.doors().length===0){ for(const b of BUILDINGS){ if(Math.hypot(P.px-b.px,P.pz-b.pz)<0.62){ enterRoom(b.id); break; } } } }
+  // 동반자가 장애물에 걸려 너무 멀어지면 플레이어 곁으로
+  if(Math.hypot(M3.px-P.px,M3.pz-P.pz)>5){ M3.px=P.px-0.5; M3.pz=P.pz-0.2; }
+  if(Math.hypot(D3.px-P.px,D3.pz-P.pz)>5){ D3.px=P.px+0.4; D3.pz=P.pz-0.5; }
   updateNearest();
   // 동반 캐릭터가 가끔 자동으로 리액션(생동감)
   autoReactT-=dt; if(autoReactT<=0 && !emoteOpen){ autoReactT=7+Math.random()*9;
@@ -2305,9 +2314,12 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 </script>
 <!-- Phase ① : Three.js(WebGL) 3D 엔진 (로컬 UMD, file:// 호환) -->
 <script src="vendor/three.min.js"></script>
+<script src="js/collide.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/terrain.js"></script>
 <script src="js/characters.js"></script>
 <script src="js/buildings.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/life.js"></script>
+<script src="js/interiors_a.js"></script>
+<script src="js/interiors_b.js"></script>

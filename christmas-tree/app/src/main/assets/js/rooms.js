@@ -140,9 +140,20 @@
     roots.photo=buildPhoto(G3); roots.letter=buildLetter(G3); roots.jai=buildJai(G3);
     for(var k in roots){ roots[k].visible=false; root.add(roots[k]); }
   }
-  function show(id,G3){ for(var k in roots) roots[k].visible=(k===id); }
+  // interiors.js 등이 window.ROOM_BUILDERS[id]=function(G3,Kit){ return THREE.Group } 로 등록 → 입장 시 1회 생성
+  function show(id,G3){
+    if(!roots[id] && window.ROOM_BUILDERS && window.ROOM_BUILDERS[id]){
+      try{ var grp=window.ROOM_BUILDERS[id](G3, window.RoomKit); if(grp){ grp.visible=false; root.add(grp); roots[id]=grp; } }
+      catch(e){ console.warn('[rooms] build '+id, e); }
+    }
+    for(var k in roots) roots[k].visible=(k===id);
+  }
   function hide(G3){ for(var k in roots) roots[k].visible=false; }
-  function update(dt,G3,id){ }
+  function update(dt,G3,id){ var g=roots[id]; if(g && g.userData && g.userData.update){ try{ g.userData.update(dt,G3); }catch(e){} } }
+  // 방 제작 도구(공유)
+  window.RoomKit={ shell:shell, textTex:textTex, imgTex:imgTex, plant:plant, framed:framed, panel:panel, mat:mat, box:box, msh:msh, unmirror:unmirror,
+    // 방 규격: 바닥 x -2.8..2.8 / z -1.4..3.8(뒷벽 z=3.7), 걷는 범위 x ±2.2, z -0.35..2.9. 카메라는 -z 에서 +z 를 봄.
+    ROOM:{minX:-2.2,maxX:2.2,minZ:-0.35,maxZ:2.9,backZ:3.62} };
 
   if(typeof G3!=='undefined' && G3.registerRooms) G3.registerRooms({build:build, show:show, hide:hide, update:update});
 })();

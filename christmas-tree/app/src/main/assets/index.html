@@ -2032,7 +2032,7 @@ function drawChip(sx,sy,text){
 }
 function drawNearestChip(ts){
   chipRect=null; if(!nearest || emoteOpen) return;
-  const hd = nearest.who ? actorHead(nearest.who) : (function(){ const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*(nearest.kind==='car'?0.55:0.2)}; })();
+  const hd = nearest.who ? actorHead(nearest.who) : (function(){ if(nearest.kind==='car' && window.engine3d){ const t=engine3d.toScreen(nearest.px,1.7,nearest.pz); return {x:t.x,y:t.y+6,s:0}; } const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.2}; })();
   const bob=Math.sin(ts/300)*3;
   chipRect=drawChip(Math.max(70,Math.min(W-70,hd.x)), Math.max(96,hd.y - hd.s*2.0 - 6 + bob), nearest.kind==='car'?nearest.verb:('ⓐ '+nearest.verb));
 }

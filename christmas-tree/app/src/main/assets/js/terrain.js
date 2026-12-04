@@ -965,7 +965,8 @@
       for(i=0;i<SC.length;i++){
         var o = SC[i], bd = builders[o.t]; if(!bd) continue;
         var g = bd.f();
-        if(o.t==='tree') cCirc(o.px,o.pz,0.2); else if(o.t==='palm') cCirc(o.px,o.pz,0.16);
+        var coreSkip = o.px>-6.6 && o.px<6.6 && o.pz>3.6 && o.pz<8.6 && o.t!=='pond';
+        if(coreSkip){} else if(o.t==='tree') cCirc(o.px,o.pz,0.2); else if(o.t==='palm') cCirc(o.px,o.pz,0.16);
         else if(o.t==='bench') cBox(o.px,o.pz,0.42,0.18); else if(o.t==='table') cCirc(o.px,o.pz,0.4);
         else if(o.t==='lamp') cCirc(o.px,o.pz,0.13); else if(o.t==='snowman') cCirc(o.px,o.pz,0.26);
         else if(o.t==='rock') cCirc(o.px,o.pz,0.34);

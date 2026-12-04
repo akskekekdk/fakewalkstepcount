@@ -151,7 +151,7 @@ public class MainActivity extends Activity {
         box.addView(bar, lp);
 
         final AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle("크리스마스 트리 v" + r.version)
+                .setTitle("다윤의 숲 v" + r.version)
                 .setView(box)
                 .setCancelable(false)
                 .create();

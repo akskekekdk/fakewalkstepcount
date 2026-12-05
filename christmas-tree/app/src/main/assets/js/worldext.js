@@ -13,14 +13,24 @@
     // 서쪽 가장자리
     [-60,150,12,14,9],[-62,185,12,12,7],
     // 남쪽 낮은 언덕
-    [-50,-8,12,6,3.2],[50,-6,12,6,3]
+    [-50,-8,12,6,3.2],[50,-6,12,6,3],
+    // 다양한 지형: 사막 사구 · 붉은 메사(고원) · 화산 · 계단식 논밭   [x,z,rx,rz,h,종류]  종류 2=사구 1=메사 4=화산 3=계단밭
+    [-56,28,12,22,4.2,2],[-52,64,10,14,3.6,2],[-56,84,11,13,5.5,1],[-62,108,7,9,7.5,4],[-12,296,11,11,5.4,3],[-40,330,10,8,4.8,1]
   ];
   // 호수 [x,z,r] — 산 위 작은 연못(동탄 호수공원·여수 바다는 각 지역 모듈이 만든다)
   var LK=[[-6,236,8],[-30,168,8]];
-  var ext=MT.map(function(a){ return {x:a[0],z:a[1],rx:a[2],rz:a[3],h:a[4]}; });
+  var ext=MT.map(function(a){ return {x:a[0],z:a[1],rx:a[2],rz:a[3],h:a[4],t:a[5]||0}; });
   // 코사인 종 모양: 가장자리 경사 0 → 완만하게 걸어 올라감(최대 경사 ≈ 1.57·h/R)
   function eh(x,z){ var hh=0; for(var i=0;i<ext.length;i++){ var H=ext[i], dx=(x-H.x)/H.rx, dz=(z-H.z)/H.rz, r2=dx*dx+dz*dz;
-    if(r2<1){ var v=H.h*0.5*(1+Math.cos(PI*Math.sqrt(r2))); if(v>hh) hh=v; } } return hh; }
+    if(r2<1){ var v=prof(H,x,z,Math.sqrt(r2)); if(v>hh) hh=v; } } return hh; }
+  function sm(a,b,x){ var t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); }
+  function prof(H,x,z,t){            // 종류별 높이 곡선(t=0 중심 → 1 가장자리). 가장자리 경사 0 이라 걸어서 오를 수 있음
+    var b=0.5*(1+Math.cos(PI*t)), k=H.t;
+    if(k===1){ return H.h*(t<0.5?1:0.5*(1+Math.cos(PI*(t-0.5)/0.5))); }                                  // 메사: 평평한 꼭대기
+    if(k===2){ return H.h*b*(0.55+0.45*Math.pow(Math.sin(x*0.42+z*0.23),2)); }                             // 사구: 물결 능선
+    if(k===3){ var q=b*4, f=Math.floor(q), fr=q-f; return H.h*(f+sm(0.55,1,fr))/4*(b>0.999?1:1); }          // 계단밭: 4단
+    if(k===4){ return H.h*(b-0.42*0.5*(1+Math.cos(PI*Math.min(1,t/0.38)))); }                              // 화산: 분화구
+    return H.h*b; }
   window.GH=function(x,z){ var b=window.GH_BASE?GH_BASE(x,z):0, e=eh(x,z); return b>e?b:e; };
   window.WORLD_RESERVE=window.WORLD_RESERVE||[];   // 다른 모듈이 [x,z,반경] 을 push 하면 그 둘레엔 숲·꽃·바위를 심지 않음
   window.WORLD_EXT={mountains:ext,lakes:LK};
@@ -36,12 +46,16 @@
       ext.forEach(function(H,hi){
         var RING=26, SEG=44, pos=[], cs=[], idx=[];
         for(var ri=0;ri<=RING;ri++){ var rr=ri/RING; for(var si=0;si<=SEG;si++){ var an=si/SEG*PI*2, x=H.x+Math.cos(an)*rr*H.rx, z=H.z+Math.sin(an)*rr*H.rz;
-            var y=H.h*0.5*(1+Math.cos(PI*rr))+0.012, t=Math.max(0,Math.min(1,y/H.h)); pos.push(x,y,z);
+            var y=Math.max(0,prof(H,x,z,rr))+0.012, t=Math.max(0,Math.min(1,y/H.h)); pos.push(x,y,z);
             var band=(t*3)%1;
             if(t<0.34) col.copy(cG1).lerp(cG2,Math.sin(x*0.7+z*0.5+hi)*0.5+0.5);
             else if(t<0.7){ col.copy(cG2).lerp(cRock,Math.min(1,(t-0.34)/0.2)); if(band>0.82) col.copy(cRock2); }
             else col.copy(cRock).lerp(cSnow,Math.min(1,(t-0.7)/0.15));
             if(H.h<6 && t>0.6) col.copy(cG1);
+            if(H.t===2){ col.setHex(0xe9cf8a).lerp(new T.Color(0xd9b46a),Math.sin(x*0.42+z*0.23)*0.5+0.5); }
+            else if(H.t===1){ col.setHex(t>0.97?0xb7d46a:(((Math.floor(y*2.2))%2)?0xc9683f:0xb5532f)); }
+            else if(H.t===3){ col.setHex(((Math.floor(t*4.2))%2)?0x86c24d:0xc8b85a); }
+            else if(H.t===4){ col.setHex(rr<0.4?0xe0502a:(t>0.5?0x4a3f3a:0x6a5a50)); }
             cs.push(col.r,col.g,col.b); } }
         for(var r3=0;r3<RING;r3++) for(var s3=0;s3<SEG;s3++){ var a0=r3*(SEG+1)+s3, b0=a0+1, c0=a0+SEG+1, d0=c0+1; idx.push(a0,b0,c0, b0,d0,c0); }
         var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('color',new T.Float32BufferAttribute(cs,3)); geo.setIndex(idx); geo.computeVertexNormals();
@@ -59,6 +73,7 @@
       var trees=[], tries=0;
       function okTree(x,z){
         if(inLake(x,z,2.5)) return false;
+        for(var ei=0;ei<ext.length;ei++){ var EH=ext[ei]; if(EH.t){ var ex=(x-EH.x)/EH.rx, ez=(z-EH.z)/EH.rz; if(ex*ex+ez*ez<1.25) return false; } }
         if(Math.abs(x)<34 && z>-9 && z<172) return false;          // 기존 마을 구역은 그대로
         if(x>6 && z>176) return false;                               // 여수 구역(바다·항구·포차거리)
         if(x>32 && z>80 && z<176) return false;                     // 동탄 구역(호수공원)
@@ -93,7 +108,7 @@
         else if(ri<90){ var s2=0.6+R()*1.2; d.rotation.set(R(),R()*6,R()); d.scale.set(s2,s2*0.8,s2); d.position.set(x2,y2+0.2*s2,z2); d.updateMatrix(); rk.setMatrixAt(ri,d.matrix); COL.circle(x2,z2,0.4*s2); ri++; } }
       fl.count=fi; rk.count=ri; [fl,rk].forEach(function(m){ m.frustumCulled=false; g.add(m); });
       // ── 정상 깃발(오르는 재미) ──
-      ext.forEach(function(H){ if(H.h<12) return; var f=new T.Group(); f.position.set(H.x,H.h*1.0,H.z);
+      ext.forEach(function(H){ if(H.h<12||H.t) return; var f=new T.Group(); f.position.set(H.x,H.h*1.0,H.z);
         var pole=new T.Mesh(new T.CylinderGeometry(0.05,0.05,2.2,6),G3.mat(0xdddddd)); pole.position.y=1.1; f.add(pole);
         var flag=new T.Mesh(new T.PlaneGeometry(0.9,0.55),G3.mat(0xe85d75)); flag.material.side=T.DoubleSide; flag.position.set(0.45,1.95,0); f.add(flag); g.add(f); });
     }

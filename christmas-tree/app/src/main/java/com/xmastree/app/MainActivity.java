@@ -136,8 +136,8 @@ public class MainActivity extends Activity {
 
     private void promptUpdate(final Updater.Release r, String cur) {
         String notes = r.notes == null ? "" : r.notes.trim();
-        if (notes.length() > 240) notes = notes.substring(0, 240) + "…";
-        String msg = "현재 v" + cur + " → 새 버전 v" + r.version + "\n\n" + notes;
+        if (notes.length() > 900) notes = notes.substring(0, 900) + "…";
+        String msg = "현재 v" + cur + " → 새 버전 v" + r.version + "\n\n" + (notes.isEmpty() ? "수정 내용이 등록되지 않았어요." : notes);
         new AlertDialog.Builder(this)
                 .setTitle("🎄 새 버전이 있어요")
                 .setMessage(msg)

@@ -127,6 +127,9 @@
     background:rgba(255,255,255,0.88); color:#394760; font-size:24px; line-height:1; cursor:pointer;
     display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
   #btnEmote:active{transform:scale(.9)}
+  #bldName{position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 22px); transform:translateX(-50%); z-index:29; max-width:46vw; padding:7px 14px; border-radius:18px; background:rgba(30,40,60,.82); color:#fff; font:800 15px system-ui,sans-serif; text-align:center; pointer-events:none; opacity:0; transition:opacity .2s}
+  #bldName.on{opacity:1}
+  #btnCruise{position:fixed; left:76px; bottom:calc(env(safe-area-inset-bottom,0px) + 72px); z-index:30; height:40px; padding:0 14px; border-radius:20px; border:2px solid #fff; background:#2a8fd0; color:#fff; font:800 14px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.28)}
   #btnAct{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 72px); left:max(14px,env(safe-area-inset-left,0px)); z-index:30; height:40px; padding:0 14px; border-radius:20px; border:1px solid var(--line); background:rgba(255,255,255,0.9); color:#394760; font:800 14px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.28)}
   #btnAct:active{transform:scale(.94)}
   #actMenu{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 118px); left:max(14px,env(safe-area-inset-left,0px)); z-index:31; display:none; flex-direction:column; gap:6px; background:rgba(255,255,255,.96); border-radius:14px; padding:8px; box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -171,6 +174,8 @@
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
 <button id="btnExit" title="나가기" hidden>←</button>
 <button id="btnEmote" title="리액션">😀</button>
+<div id="bldName"></div>
+<button id="btnCruise" hidden>🌊 바다 여행</button>
 <button id="btnAct">행동</button>
 <div id="actMenu"><button id="actPiggy">🎒 엎어달라하기</button></div>
 <button id="btnTalk" hidden>💬 말 걸기</button>
@@ -1100,7 +1105,13 @@ function proj(wx,wz){
 function roomBounds(){ return {minX:28, maxX:W-28, minY:H*0.62, maxY:H-H*0.055}; }
 
 function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; man.x=W*0.38; man.y=H*0.72;
-  P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; worldInit=true; setRoomUI(); }
+  P.px=0; P.pz=0; P.vx=0; P.vz=0; D3.px=0.42; D3.pz=-0.5; M3.px=-0.5; M3.pz=-0.12; worldInit=true;
+  try{ const sv=JSON.parse(localStorage.getItem('lastPos')||'null'); if(sv && isFinite(sv.x) && isFinite(sv.z) && sv.x>TOWN.minX && sv.x<TOWN.maxX && sv.z>TOWN.minZ && sv.z<TOWN.maxZ){
+    P.px=sv.x; P.pz=sv.z; M3.px=sv.x-0.5; M3.pz=sv.z-0.12; D3.px=sv.x+0.42; D3.pz=sv.z-0.5;
+    setTimeout(()=>{ try{ if(MODE==='hub'&&window.COL){ const q=COL.resolve(P.px,P.pz,0.3); if(Math.abs(q[0]-P.px)+Math.abs(q[1]-P.pz)>0.01){ P.px=q[0]; P.pz=q[1]; } } }catch(e){} },2500); } }catch(e){}
+  setRoomUI(); }
+function savePos(){ try{ if(worldInit && MODE==='hub' && !transitioning && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding)) localStorage.setItem('lastPos',JSON.stringify({x:+P.px.toFixed(2),z:+P.pz.toFixed(2)})); }catch(e){} }
+setInterval(savePos,1500); document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePos(); }); window.addEventListener('pagehide',savePos);
 
 // 층 선택 패널: ROOM_META[방].floors={label,n,id:(층)=>방id} 가 있으면 엘리베이터 패널 표시
 let _floorKey='';
@@ -2008,8 +2019,8 @@ function drawMapInto(R,full,lv){
   band(TOWN.minZ,84,()=>[26,TOWN.maxX],'#8dbfe0');                                   // 기존 동쪽 바다
   for(const sh of (window.MAP_SHAPES||[])) band(sh.z0,sh.z1,sh.fn,sh.color);         // 여수 바다 · 동탄 호수
   const WE=window.WORLD_EXT||{};
-  for(const m of (WE.mountains||[])){ const c=mp(m.x,m.z); ctx.fillStyle='#b9a88c'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx,m.rz*scz,0,0,6.2832); ctx.fill();
-    if(m.h>=10){ ctx.fillStyle='#eef2f6'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx*0.4,m.rz*scz*0.4,0,0,6.2832); ctx.fill(); } }
+  for(const m of (WE.mountains||[])){ const c=mp(m.x,m.z); ctx.fillStyle=({1:'#c9683f',2:'#e3c880',3:'#a8c868',4:'#7a4a3a'})[m.t]||'#b9a88c'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx,m.rz*scz,0,0,6.2832); ctx.fill();
+    if(m.h>=10&&!m.t){ ctx.fillStyle='#eef2f6'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx*0.4,m.rz*scz*0.4,0,0,6.2832); ctx.fill(); } }
   for(const l of (WE.lakes||[])){ const c=mp(l[0],l[1]); ctx.fillStyle='#8dbfe0'; ctx.beginPath(); ctx.ellipse(c[0],c[1],l[2]*scx,l[2]*scz,0,0,6.2832); ctx.fill(); }
   for(const d of (window.MINI_EXTRA||[])){ const c=mp(d.px,d.pz); ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.ellipse(c[0],c[1],Math.max(1,(d.r||2)*scx),Math.max(1,(d.r||2)*scz),0,0,6.2832); ctx.fill(); }
   const TC={landmark:'#d9825b',campus:'#4f9a66',nightmarket:'#e0a030',surf:'#5ab0d0',mail:'#c06a7a',inn:'#a07858',herbs:'#6ab070',general:'#b09060',flowers:'#e08aa8',farm:'#a8b050',bread:'#d8a060'};
@@ -2066,7 +2077,16 @@ function targetHead(tg){ if(tg.who) return actorHead(tg.who); { const h=_h3(tg.p
 function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:1500}); }
 
 // 매 프레임: 가장 가까운 상호작용 대상(건물/동반자/벤치/나무) 1개
+let _bnT=0, _bnLast='';
+function updateBldName(){
+  const el=document.getElementById('bldName'); if(!el) return;
+  let name='';
+  if(MODE==='hub' && !(window.CAR&&CAR.driving) && !(window.BOAT&&BOAT.riding)){ let best=1e9;
+    for(const b of (window.BLD_REG||[])){ const dx=Math.max(0,Math.abs(P.px-b.x)-(b.hw||2)), dz=Math.max(0,Math.abs(P.pz-b.z)-(b.hd||2)), d=Math.hypot(dx,dz); if(d<7 && d<best){ best=d; name=b.name||''; } } }
+  if(name!==_bnLast){ _bnLast=name; if(name) el.textContent='📍 '+name; el.classList.toggle('on',!!name); }
+}
 function updateNearest(){
+  updateBldName();
   nearest=null; let bestD=1e9;
   if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
   if(window.BOAT){ if(BOAT.riding) return; const dk=BOAT.dock; if(dk){ const d=Math.hypot(P.px-dk.x,P.pz-dk.z); if(d<(dk.r||2.6)){ bestD=-1; nearest={px:dk.x,pz:dk.z,verb:'⛵ 배 타기',kind:'boat'}; } } }
@@ -2082,7 +2102,8 @@ function updateNearest(){
 function boardCar(){ if(!window.CAR || CAR.driving || transitioning) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
 function leaveCar(){ if(window.BOAT && BOAT.riding){ joy.active=false; joy.dx=joy.dy=0; BOAT.park(P,M3,D3); setCarUI(); return; }
   if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
-function setCarUI(){ const b=document.getElementById('btnCarExit'); const rb=!!(window.BOAT&&BOAT.riding); if(b){ b.hidden=!(((window.CAR && CAR.driving)||rb) && MODE==='hub'); b.textContent=rb?'⛵ 내리기':'🚗 내리기'; }
+function setCarUI(){ const cb=document.getElementById('btnCruise'); if(cb){ cb.hidden=!(window.BOAT&&BOAT.riding&&MODE==='hub'); cb.textContent=(window.BOAT&&BOAT.tour)?'■ 여행 멈춤':'🌊 바다 여행'; }
+  const b=document.getElementById('btnCarExit'); const rb=!!(window.BOAT&&BOAT.riding); if(b){ b.hidden=!(((window.CAR && CAR.driving)||rb) && MODE==='hub'); b.textContent=rb?'⛵ 내리기':'🚗 내리기'; }
   const gb=document.getElementById('gearBox'); if(gb){ gb.hidden=!(window.CAR && CAR.driving && !rb && MODE==='hub'); refreshGear(); } }
 function refreshGear(){ const gb=document.getElementById('gearBox'); if(!gb||!window.CAR) return; gb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.g===CAR.gear)); const l=document.getElementById('gearLbl'); if(l) l.textContent=CAR.gear+'단'; }
 (function(){ const gb=document.getElementById('gearBox'); if(!gb) return; gb.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -2095,6 +2116,7 @@ function updateTalkBtn(){ const b=document.getElementById('btnTalk'); if(!b) ret
   if(show){ const t=(nearest.kind==='building'?'🚪 ':(nearest.kind==='car'||nearest.kind==='boat')?'':'💬 ')+nearest.verb; if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
 (function(){ const b=document.getElementById('btnTalk'); if(b){ b.addEventListener('click',e=>{ e.stopPropagation(); triggerNearest(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 const NPC_REPLY=['안녕하세요! 오늘 날씨 좋네요~','어서 와요! 구경 잘 하세요.','요즘 마을이 점점 커져서 길을 자꾸 잃어버려요.','저기 산에 올라가 보셨어요? 경치가 끝내줘요!','차 조심하세요! 얼마 전에도 사고가 났어요.','스린야시장 가보셨어요? 닭튀김이 최고예요.','성균관대 근처에 이상한 연구실이 생겼대요.','오늘도 좋은 하루 보내세요 ☺️','여긴 평화로운 마을이에요.','같이 사진 찍을래요? 📷'];
+(function(){ const cb=document.getElementById('btnCruise'); if(cb){ cb.addEventListener('click',e=>{ e.stopPropagation(); if(!window.BOAT||!BOAT.riding) return; if(BOAT.tour) BOAT.stopTour(); else BOAT.startTour(); setCarUI(); }); cb.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 function triggerNearest(){
   if(!nearest) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }

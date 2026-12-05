@@ -284,8 +284,24 @@ BOAT.board=function(P,M3,D3){ if(BOAT.riding) return; BOAT.riding=true; BOAT.spe
 BOAT.park=function(P,M3,D3){ if(!BOAT.riding) return; BOAT.riding=false; BOAT.speed=0; BOAT.vx=BOAT.vz=0; P.seat=M3.seat=D3.seat=null;
   if(Math.hypot(BOAT.x-DOCK.x,BOAT.z-DOCK.z)>7){ BOAT.x=DOCK.x+3.4; BOAT.z=DOCK.z-.4; BOAT.h=0; if(window.showToast) try{ showToast('⚓ 배가 항구로 돌아왔어요'); }catch(e){} }
   P.px=DOCK.x; P.pz=DOCK.z-.6; M3.px=DOCK.x-.8; M3.pz=DOCK.z-1.4; D3.px=DOCK.x+.7; D3.pz=DOCK.z-1.5; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; };
+/* ── 🌊 바다 여행(자동 유람): 격자 길찾기로 바다 위 명소를 차례로 돈다 ── */
+var TOUR=[[44,326,'🌺 오동도 · 동백섬이 보여요. 등대 불빛이 반짝여요!'],[60,300,'🐬 돌고래 떼가 배를 따라와요!'],[61,262,'🌉 돌산대교 아래를 지나가요. 밤엔 조명이 예뻐요.'],[62,222,'🐋 저 멀리 고래가 물을 뿜어요!'],[60,198,'🦑 수평선 끝, 남해 바다 한가운데예요.'],[48,300,'🦀 항구로 돌아가요. 이순신포차거리에서 해물삼합 어때요?'],[DOCK.x+3.4,DOCK.z-.4,'⚓ 여행 끝! 즐거우셨나요?']];
+function nearestOK(x,z){ if(boatOK(x,z)) return [x,z]; for(var r=1;r<14;r++) for(var a=0;a<16;a++){ var xx=x+Math.cos(a*PI/8)*r, zz=z+Math.sin(a*PI/8)*r; if(boatOK(xx,zz)) return [xx,zz]; } return [x,z]; }
+function bfs(sx,sz,gx,gz){ var X0=Math.floor(XMIN), W=Math.ceil(XMAX)-X0+1, Z0=190, Hh=Math.ceil(ZMAX)-Z0+1, key=function(i,j){ return j*W+i; }, st=[Math.round(sx)-X0,Math.round(sz)-Z0], go=[Math.round(gx)-X0,Math.round(gz)-Z0], prev={}, q=[st], seen={}; seen[key(st[0],st[1])]=1;
+  while(q.length){ var c=q.shift(); if(c[0]===go[0]&&c[1]===go[1]) break; for(var d=0;d<8;d++){ var di=[1,-1,0,0,1,1,-1,-1][d], dj=[0,0,1,-1,1,-1,1,-1][d], ni=c[0]+di, nj=c[1]+dj; if(ni<0||nj<0||ni>=W||nj>=Hh) continue; var k=key(ni,nj); if(seen[k]) continue; if(!boatOK(ni+X0,nj+Z0)) continue; seen[k]=1; prev[k]=c; q.push([ni,nj]); } }
+  var out=[], cur=go; if(!seen[key(go[0],go[1])]) return null; while(cur&&!(cur[0]===st[0]&&cur[1]===st[1])){ out.push([cur[0]+X0,cur[1]+Z0]); cur=prev[key(cur[0],cur[1])]; } return out.reverse(); }
+BOAT.tour=null;
+BOAT.startTour=function(){ if(!BOAT.riding) return; BOAT.tour={i:0,path:null,pi:0}; if(window.showToast) try{ showToast('🌊 바다 여행 출발! 조이스틱을 움직이면 직접 운전해요'); }catch(e){} };
+BOAT.stopTour=function(){ BOAT.tour=null; };
+function tourSteer(dt,joy){ var T0=BOAT.tour; if(!T0) return false;
+  if(joy.active&&Math.hypot(joy.dx,joy.dy)>.5){ BOAT.tour=null; if(window.showToast) try{ showToast('🛟 직접 운전 모드'); }catch(e){} return false; }
+  if(!T0.path){ var tg=TOUR[T0.i]; if(!tg){ BOAT.tour=null; return false; } var g=nearestOK(tg[0],tg[1]); T0.path=bfs(BOAT.x,BOAT.z,g[0],g[1]); T0.pi=0; if(!T0.path){ T0.i++; return true; } }
+  var wp=T0.path[T0.pi]; if(!wp){ var cap=TOUR[T0.i][2]; if(window.showToast) try{ showToast(cap); }catch(e){} T0.i++; T0.path=null; T0.wait=2.2; return true; }
+  if(T0.wait>0){ T0.wait-=dt; joy.dx=joy.dy=0; joy.active=false; return true; }
+  var dx=wp[0]-BOAT.x, dz=wp[1]-BOAT.z, d=Math.hypot(dx,dz); if(d<1.4){ T0.pi++; return true; }
+  joy.active=true; joy.dx=-dx/d*.75; joy.dy=-dz/d*.75; return true; }
 BOAT.drive=function(dt,joy,P,M3,D3){
-  if(dt>.1) dt=.1; var mag=joy.active?Math.hypot(joy.dx,joy.dy):0, tvx=-joy.dx, tvz=-joy.dy, thr=mag>.1, dh=0;
+  if(dt>.1) dt=.1; if(BOAT.tour){ var tj={active:joy.active,dx:joy.dx,dy:joy.dy}; if(tourSteer(dt,tj)||BOAT.tour){ joy=tj; } } var mag=joy.active?Math.hypot(joy.dx,joy.dy):0, tvx=-joy.dx, tvz=-joy.dy, thr=mag>.1, dh=0;
   if(thr){ var hd=Math.atan2(tvx,tvz); dh=wrap(hd-BOAT.h); BOAT.h=wrap(BOAT.h+clamp(dh,-1.5*dt,1.5*dt)); }
   var target=thr?GV*Math.min(1,mag*1.15)*Math.max(.25,Math.cos(dh)):0, prev=BOAT.speed;
   if(target>BOAT.speed) BOAT.speed+=Math.min(target-BOAT.speed,2.2*dt); else BOAT.speed-=Math.min(BOAT.speed-target,(thr?3:1.2)*dt);

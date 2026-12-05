@@ -156,7 +156,9 @@ XK.crowd=function(parent,actors,B){
   });
   function pick(a){for(var k=0;k<8;k++){var x=B.x0+rn()*(B.x1-B.x0),z=B.z0+rn()*(B.z1-B.z0),ok=true;
       for(var j=0;j<actors.length;j++){var b=actors[j];if(b===a)continue;if(Math.hypot(x-b.tx,z-b.tz)<.8){ok=false;break;}}
-      if(ok&&B.obs){for(j=0;j<B.obs.length;j++){var o=B.obs[j];if(Math.hypot(x-o[0],z-o[1])<o[2]+.2){ok=false;break;}}}
+      if(ok&&B.obs){for(j=0;j<B.obs.length;j++){var o=B.obs[j];if(Math.hypot(x-o[0],z-o[1])<o[2]+.2){ok=false;break;}
+        var sx=x-a.x,sz=z-a.z,sl=sx*sx+sz*sz||1e-6,u=Math.max(0,Math.min(1,((o[0]-a.x)*sx+(o[1]-a.z)*sz)/sl));
+        if(Math.hypot(a.x+sx*u-o[0],a.z+sz*u-o[1])<o[2]+.45&&k<7){ok=false;break;}}}
       if(ok){a.tx=x;a.tz=z;return;}}}
   return function(dt){
     dt=Math.min(dt||.016,.05);t+=dt;
@@ -165,11 +167,12 @@ XK.crowd=function(parent,actors,B){
         if(a.wait>0){a.wait-=dt;}
         else{var dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);
           if(d<.07){a.wait=.8+rn()*2.2;pick(a);}
-          else{var st=Math.min(d,a.sp*dt);a.x+=dx/d*st;a.z+=dz/d*st;moving=true;hx=dx;hz=dz;}}
+          else{var st=Math.min(d,a.sp*dt),ox0=a.x,oz0=a.z;a.x+=dx/d*st;a.z+=dz/d*st;moving=true;hx=dx;hz=dz;a._o0=ox0;a._z0=oz0;a._st=st;}}
         for(var j=0;j<actors.length;j++){if(j===i)continue;var b=actors[j],ex=a.x-b.x,ez=a.z-b.z,dd=Math.hypot(ex,ez);
           if(dd<.62&&dd>1e-4){var k=(.62-dd)*.5/dd;a.x+=ex*k;a.z+=ez*k;}}
         if(B.obs)for(j=0;j<B.obs.length;j++){var o=B.obs[j],ox=a.x-o[0],oz=a.z-o[1],od=Math.hypot(ox,oz),m=o[2]+.25;if(od<m&&od>1e-4){a.x=o[0]+ox/od*m;a.z=o[1]+oz/od*m;}}
         a.x=Math.max(B.x0,Math.min(B.x1,a.x));a.z=Math.max(B.z0,Math.min(B.z1,a.z));
+        if(moving&&a._st>0){if(Math.hypot(a.x-a._o0,a.z-a._z0)<a._st*.4){a.sk=(a.sk||0)+dt;if(a.sk>.5){a.sk=0;a.wait=.3;pick(a);moving=false;}}else a.sk=0;}
       }
       a.root.position.set(a.x,a.y||0,a.z);
       var want=moving?Math.atan2(hx,hz):(a.face==null?PI:a.face);a.ry=turn(a.ry,want,dt*7);a.g.rotation.y=a.ry;

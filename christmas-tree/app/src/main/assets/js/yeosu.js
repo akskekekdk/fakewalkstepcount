@@ -394,7 +394,7 @@ for(var q=0;q<10;q++) (function(i){
   link(id,tid,'stairs','▲ 야경 테라스'); link(id,kid,'door','◀ 주방·수족관');
   R[tid]=finish(function(G3b,Kit){
     var X=K(); X.init(G3b); var g=shellOf(Kit,0x6a5a48,0x1a2a4a,0x3a2a1a,0x3a4a8a,0xa8c0ff);
-    nightSea(X,5.2,2.4,0,1.5,3.6,true,'여수 밤바다'); titleBoard(g,X,nm[0]+' 테라스','2F · 돌산대교 야경','#10204a','#9ae8ff');
+    nightSea(X,g,5.2,2.4,0,1.5,3.6,true,'여수 밤바다'); titleBoard(g,X,nm[0]+' 테라스','2F · 돌산대교 야경','#10204a','#9ae8ff');
     [-1.4,1.4].forEach(function(x){ X.PR.table(g,x,2.6,0,0x8a6a48); bottles(X,g,x+.2,2.55); X.es(g,.1,0xffd080,x,1.05,2.6,1); });
     for(var b=0;b<10;b++) X.es(g,.06,[0xffe08a,0xff9a6a,0xc0e8ff][b%3],-2.4+b*.53,2.45,3.3,.9);
     exitMark(g,X,'▼ 아래층으로');
@@ -444,7 +444,7 @@ mainRoom('yeosu_turtle',{t:'이순신 거북선 전시관',sub:'忠武公 · 龜
     X.PR.fossil&&0; X.PR.bookshelf(g,-1.8,3.3,0); X.board(g,1.2,.9,[['忠武公',.3,'#ffe9a8'],['李舜臣',.3,'#fff'],['1545-1598',.14,'#cfc','700']],{bg:'#2a3a2a',bd:'#ffe9a8'},2.69,1.6,1.4,-PI/2); X.PR.lanterns(g,0,0,0,0xffc060); },
   n:[['이순신 장군','전시 해설','#ffd890','scholar',['필사즉생 필생즉사!','거북선은 세계 최초 철갑선이라 하오','명량에서 열세 척으로 맞섰소'],{hat:'gat',top:0x2a4a8a}],['해설사 한나','안내 도우미','#9ae8de','clerk',['거북선 모형을 만져 보세요','수군 복식도 입어 보실래요?','2층에서 갑판을 볼 수 있어요']],['꼬마 시우','초등학생','#ffb0c8','kid',['거북이 머리에서 연기 나와요!','장군님 멋있다!','나도 수군 될래요']]],
   up:{l:'거북선 갑판',sub:'2F · 갑판 체험',f:0x7a5a3a,w:0x2a3a4a,b:0x3a2a1a,r:0x8a3a2a,L:0xffd890,story:'판옥선보다 높은 갑판 위. 노 젓는 소리와 북소리가 울려요.',n:[['수군 병사 만복','노꾼','#ffd890','sailor',['영차! 영차!','적선이 보인다!','화포 준비!']],['포수 돌이','화포수','#ffb0b0','worker',['쾅! 거북선 화포다!','명량의 바다를 지켜라','불 조심!']]],
-    build:function(g,X){ nightSea(X,5.2,2.2,0,1.5,3.6,false,'南海'); X.PR.barrels(g,-2,2.6,0); X.PR.crates(g,2,2.6,0); for(var i=0;i<5;i++) X.cy(g,.18,.18,.5,0x2a2a2a,-1.6+i*.8,.4,3.3,0,10).rotation.x=PI/2; X.bx(g,.05,1.8,.05,0x8a6a44,-2.4,1.0,3.3); X.bx(g,.5,.35,.02,0xc83a2a,-2.15,1.7,3.3); }}});
+    build:function(g,X){ nightSea(X,g,5.2,2.2,0,1.5,3.6,false,'南海'); X.PR.barrels(g,-2,2.6,0); X.PR.crates(g,2,2.6,0); for(var i=0;i<5;i++) X.cy(g,.18,.18,.5,0x2a2a2a,-1.6+i*.8,.4,3.3,0,10).rotation.x=PI/2; X.bx(g,.05,1.8,.05,0x8a6a44,-2.4,1.0,3.3); X.bx(g,.5,.35,.02,0xc83a2a,-2.15,1.7,3.3); }}});
 
 mainRoom('yeosu_aqua',{t:'아쿠아플라넷 여수',sub:'AQUAPLANET · 수조 터널',f:0x1a3a5a,w:0x0e3a6a,b:0x0a2a4a,r:0x1a6a9a,L:0x7ad8ff,
   build:function(g,X){ var fl=[]; fl=fl.concat(fishTank(X,g,-1.4,.6,3.3,2,1.4,0x3ab0e0),fishTank(X,g,1.4,.6,3.3,2,1.4,0x2a90d0)); var s=X.grp(g,0,0,3.35); X.sp(s,.5,0x8a9aa8,0,1.3,0,1.8,.7,.8); g.userData._fl=fl;
@@ -457,43 +457,43 @@ mainRoom('yeosu_cafe',{t:'낭만포차 카페',sub:'여수 밤바다 · 루프�
   build:function(g,X){ X.PR.counter(g,0,3.3,0); X.PR.table(g,-1.7,2.5,0,0xe8c8c0); X.PR.table(g,1.7,2.5,0,0xe8c8c0); X.PR.plant(g,-2.3,3.1,0,0x5aa070); X.PR.piano(g,2.0,3.3,0); X.board(g,1.8,.9,[['오늘의 메뉴',.2,'#ffe9a8'],['여수 밤바다 라떼',.14,'#fff'],['돌산갓 케이크',.14,'#fff'],['삼합 쿠키',.14,'#fff']],{bg:'#3a2a2a',bd:'#ffe9a8'},-1,1.6,3.57,PI); for(var b=0;b<8;b++) X.es(g,.06,[0xffe08a,0xffb0c0][b%2],-2.2+b*.62,2.55,3.4,.9); },
   n:[['바리스타 하린','사장님','#ffd890','clerk',['여수 밤바다 라떼 한 잔!','밤에는 루프탑이 예뻐요','낭만 가득 담았어요']],['작가 지우','노트북','#9ae8de','student',['여기 와이파이 잘 터져요','소설이 안 써져...','바다 보면서 쓰면 잘 돼요']]],
   up:{l:'루프탑',sub:'3F · 밤바다 전망',f:0x6a5a48,w:0x1a2a4a,b:0x2a1a2a,r:0x8a3a5a,L:0xffc8e0,story:'바다 건너 돌산대교 불빛. 버스킹 소리가 바람에 실려 와요.',n:[['버스커 도훈','가수','#ffd890','artist',['♪ 여수 밤바다~','신청곡 받아요!','바람이 시원하다']],['연인 소이','손님','#ffb0c8','clerk',['노래 너무 좋다','야경 최고야','한 곡 더!']]],
-    build:function(g,X){ nightSea(X,5.2,2.4,0,1.5,3.6,true,'낭만 루프탑'); X.PR.table(g,-1.6,2.6,0,0xc89a8a); X.PR.table(g,1.6,2.6,0,0xc89a8a); for(var b=0;b<11;b++) X.es(g,.06,[0xffe08a,0xff9ac0][b%2],-2.5+b*.5,2.5,3.3,.9); }}});
+    build:function(g,X){ nightSea(X,g,5.2,2.4,0,1.5,3.6,true,'낭만 루프탑'); X.PR.table(g,-1.6,2.6,0,0xc89a8a); X.PR.table(g,1.6,2.6,0,0xc89a8a); for(var b=0;b<11;b++) X.es(g,.06,[0xffe08a,0xff9ac0][b%2],-2.5+b*.5,2.5,3.3,.9); }}});
 
 mainRoom('yeosu_market',{t:'여수 수산시장',sub:'회 · 갓김치 · 삼치',f:0x7a8a9a,w:0xdce8f0,b:0x2a5a7a,r:0x4a8ab0,L:0xffffff,
   build:function(g,X){ [-1.5,0,1.5].forEach(function(x,k){ X.bx(g,1.2,.7,.6,0xe8f0f4,x,.35,3.3); X.bx(g,1.25,.06,.65,0x5a6a7a,x,.72,3.3); for(var i=0;i<5;i++) X.sp(g,.09,[0xc8d8e0,0xf0a070,0xe85a5a,0xf0e0c0][(i+k)%4],x-.4+i*.2,.8,3.3,1.8,.6,.8); X.sp(g,.3,0x3a9ac0,x,1.2,3.5,1,.5,.5); }); X.PR.jars(g,-2.2,2.8,PI/2,0x4a8a3a); X.PR.crates(g,2.3,2.2,PI/2); X.PR.barrels(g,-2.3,1.4,-PI/2); },
   n:[['횟집 사장 철수','상인','#ffd890','worker',['싱싱한 회 있어요!','돌산갓 한 포기 사가세요','오늘 삼치 대박!']],['갓김치 할머니','돌산갓','#9ae8de','old',['갓김치 맛보고 가요','우리 갓은 돌산 거여','손맛이 달라요']],['관광객 민지','관광객','#ffb0c8','student',['회 포장 돼요?','갓김치 사야지','시장 구경 재밌다']]],
   up:{l:'2층 횟집',sub:'2F · 즉석 회 센터',f:0x8a6a48,w:0xf4e4c4,b:0x5a3a28,r:0xc0502a,L:0xffe8c0,story:'아래층에서 산 회를 바로 먹을 수 있어요. 쌈장과 갓김치는 무한 리필!',n:[['직원 영희','종업원','#ffd890','clerk',['회 상차림 나갑니다~','매운탕 끓이는 중','쌈채소 더 드릴까요?']],['가족 손님','식사 중','#9ae8de','worker',['회가 쫄깃쫄깃!','갓김치랑 먹으니 최고','한 접시 더!']]],
-    build:function(g,X){ X.PR.table(g,-1.6,2.7,0,0xc8a070); X.PR.table(g,1.6,2.7,0,0xc8a070); X.PR.table(g,0,2.1,0,0xc8a070); bottles(X,g,-1.4,2.6); nightSea(X,5.2,2.2,0,1.6,3.6,false,'여수 항'); }}});
+    build:function(g,X){ X.PR.table(g,-1.6,2.7,0,0xc8a070); X.PR.table(g,1.6,2.7,0,0xc8a070); X.PR.table(g,0,2.1,0,0xc8a070); bottles(X,g,-1.4,2.6); nightSea(X,g,5.2,2.2,0,1.6,3.6,false,'여수 항'); }}});
 
 mainRoom('yeosu_temple',{t:'향일암 풍 사찰',sub:'向日庵 · 해돋이 사찰',f:0x8a6a48,w:0xd8c8a0,b:0x6a2a1a,r:0xa83a2a,L:0xffd890,
   build:function(g,X){ var b=X.grp(g,0,0,3.2); X.bx(b,1.6,.3,.9,0xc8a050,0,.15,0); X.sp(b,.4,0xe8c040,0,.8,0,1,1.3,.8); X.sp(b,.2,0xe8c040,0,1.4,0); X.cy(b,.04,.04,.5,0x6a4a30,-.9,.3,.3,0,6); X.PR.lanterns(g,0,0,0,0xff6a4a); X.PR.plant(g,-2.2,3,0,0x3a8a5a); X.PR.plant(g,2.2,3,0,0x3a8a5a); for(var i=0;i<3;i++) X.cy(g,.18,.18,.04,0xff6a4a,-.6+i*.6,.04,2.2,0,12); },
   n:[['주지 스님','스님','#ffd890','old',['바다 위로 떠오르는 해를 보시게','마음을 비우면 편안하오','나무아미타불']],['불자 보살','보살','#9ae8de','old',['오늘도 기도하러 왔어요','동백꽃 참 곱죠?','108배 중이에요']],['여행자 해인','관광객','#ffb0c8','student',['해돋이 보려고 새벽에 왔어요','계단이 정말 많아요','경치가 숨 막히게 예뻐']]],
   up:{l:'해돋이 마당',sub:'2F · 금오산 일출 전망',f:0x8a7a6a,w:0xf8d8a0,b:0x6a3a1a,r:0xe8803a,L:0xffc060,story:'바다 위로 붉은 해가 떠올라요. 바위 틈 사이로 길이 이어진 향일암의 전망대.',n:[['사진가 도현','일출 사진','#ffd890','artist',['오늘 일출 대박이다','삼각대 세워야지','빛이 환상적이야']],['스님 법인','수행','#9ae8de','old',['고요히 바라보시오','마음이 맑아지오','파도 소리가 염불이오']]],
-    build:function(g,X){ X.board(g,5,2.4,[['',.1,'#fff']],{bg:'#e8803a'},0,1.5,3.6,PI); nightSea(X,5.2,2.4,0,1.5,3.6,false,'日出'); X.sp(g,.7,0xffd060,0,1.6,3.5,1,1,.1); X.PR.plant(g,-2.3,2.8,0,0x3a8a5a); }}});
+    build:function(g,X){ X.board(g,5,2.4,[['',.1,'#fff']],{bg:'#e8803a'},0,1.5,3.6,PI); nightSea(X,g,5.2,2.4,0,1.5,3.6,false,'日出'); X.sp(g,.7,0xffd060,0,1.6,3.5,1,1,.1); X.PR.plant(g,-2.3,2.8,0,0x3a8a5a); }}});
 
 mainRoom('yeosu_bigo',{t:'빅오 엑스포 전시관',sub:'BIG-O · 여수세계박람회',f:0x2a3a5a,w:0x1a2a5a,b:0x0a1a4a,r:0x3a6ae0,L:0x7ad8ff,
   build:function(g,X){ X.M(new T.TorusGeometry(.9,.08,8,28),X.EMI(0x7ae8ff,0x40c0ff,1),g,0,1.5,3.0); X.M(new T.TorusGeometry(.7,.06,8,24),X.EMI(0xffffff,0xaaddff,1),g,0,1.5,3.0).rotation.y=PI/2; X.PR.tv(g,-2,3.2,0,0x6ac0ff); X.PR.tv(g,2,3.2,0,0xff9ad8); X.board(g,1.7,.8,[['EXPO 2012',.28,'#7ae8ff'],['살아있는 바다, 숨쉬는 연안',.12,'#fff','700']],{bg:'#0a1a4a',bd:'#7ae8ff',glow:.7},0,2.0,3.57,PI); },
   n:[['안내원 서아','도슨트','#9ae8de','clerk',['빅오 쇼는 밤 8시예요','물과 불과 빛의 쇼!','2012 엑스포를 기억하세요']],['관람객 준','관광객','#ffd890','student',['쇼 시작 전에 앉아야 해요','레이저 대박','다시 보고 싶다']]],
   up:{l:'미디어 홀',sub:'B1 · 해양 미디어 아트',f:0x10204a,w:0x0a1a40,b:0x050a2a,r:0x6a3ae0,L:0xc8a0ff,story:'벽 전체가 파도치는 바다. 빛의 물고기가 관람객 사이를 헤엄쳐요.',n:[['미디어 작가 율','작가','#ffd890','artist',['빛으로 바다를 그렸어요','저 파도는 실시간이에요','같이 춤춰 볼래요?']],['아이 하람','어린이','#ffb0c8','kid',['물고기가 내 옆에!','손으로 만져도 돼요?','우와 반짝반짝!']]],
-    build:function(g,X){ nightSea(X,5.2,2.4,0,1.5,3.6,false,'MEDIA ART'); X.M(new T.TorusGeometry(.5,.05,6,20),X.EMI(0xc8a0ff,0xa070ff,1),g,0,1.2,2.8); }}});
+    build:function(g,X){ nightSea(X,g,5.2,2.4,0,1.5,3.6,false,'MEDIA ART'); X.M(new T.TorusGeometry(.5,.05,6,20),X.EMI(0xc8a0ff,0xa070ff,1),g,0,1.2,2.8); }}});
 
 mainRoom('yeosu_cable',{t:'해상케이블카 승강장',sub:'돌산 ↔ 자산 · SEA CABLE CAR',f:0xb8bcc4,w:0xf4f4f8,b:0x8a2a2a,r:0xd03a3a,L:0xffffff,
   build:function(g,X){ var c=X.grp(g,0,0,3.1); X.bx(c,1.4,1.0,1.1,0xd03a3a,0,.75,0); X.bx(c,1.2,.55,1.12,0x9adcff,0,.9,0); X.bx(c,.1,.8,.1,0x333,0,1.5,0); X.bx(c,2.6,.06,.06,0x555560,0,1.95,0); X.PR.window(g,-2.2,3.45,0,0x9ad8ff); X.PR.window(g,2.2,3.45,0,0x9ad8ff); X.board(g,1.4,.7,[['탑승 대기 5분',.2,'#fff'],['투명 크리스탈 캐빈',.13,'#ffd0d0','700']],{bg:'#2a2a3a',bd:'#ff8a8a'},0,2.0,3.57,PI); X.bx(g,2.2,.5,.1,0xaaaaaa,0,.25,1.2); },
   n:[['승강장 직원 보라','안내','#ffd890','clerk',['안전바 잡으세요!','투명 캐빈은 바닥이 유리예요','다음 케이블카 오십니다']],['신혼 커플 로이','손님','#ffb0c8','artist',['발밑이 바다야!','무섭지만 예쁘다','사진 찍어줘요']]],
   up:{l:'공중 캐빈',sub:'2F · 케이블카 안',f:0x9ab0c0,w:0xaad8f0,b:0x4a6a8a,r:0xd03a3a,L:0xe0f4ff,story:'발밑으로 오동도와 돌산대교가 지나가요. 유리 바닥 아래로 바다가 반짝여요.',n:[['캐빈 안내원','가이드','#ffd890','clerk',['저기가 오동도예요','돌산대교 보이시죠?','바다 위를 걷는 기분!']],['어린이 하늘','관람객','#ffb0c8','kid',['으아 높아요!','물고기 보여요!','아빠 손 잡아줘']]],
-    build:function(g,X){ nightSea(X,5.2,2.6,0,1.5,3.6,true,'SEA VIEW'); X.bx(g,3,.05,2.2,0x9ad8f0,0,.04,1.6); }}});
+    build:function(g,X){ nightSea(X,g,5.2,2.6,0,1.5,3.6,true,'SEA VIEW'); X.bx(g,3,.05,2.2,0x9ad8f0,0,.04,1.6); }}});
 
 mainRoom('yeosu_view',{t:'돌산대교 전망대',sub:'DOLSAN BRIDGE VIEW',f:0x8a8a92,w:0xe8e0d8,b:0x7a1a2a,r:0xc83a3a,L:0xfff0e8,
-  build:function(g,X){ X.PR.telescope(g,-1.6,3.0,0); X.PR.telescope(g,1.6,3.0,0); nightSea(X,5.2,2.2,0,1.5,3.6,true,'DOLSAN BRIDGE'); X.PR.bench&&0; X.bx(g,2,.4,.5,0x8a5a38,0,.2,2.4); },
+  build:function(g,X){ X.PR.telescope(g,-1.6,3.0,0); X.PR.telescope(g,1.6,3.0,0); nightSea(X,g,5.2,2.2,0,1.5,3.6,true,'DOLSAN BRIDGE'); X.PR.bench&&0; X.bx(g,2,.4,.5,0x8a5a38,0,.2,2.4); },
   n:[['전망대 가이드 나래','가이드','#ffd890','clerk',['저게 돌산대교예요','1984년에 개통했죠','밤엔 조명이 정말 예뻐요']],['사진가 태호','사진가','#9ae8de','artist',['야경 찍으러 왔어요','삼각대 조심!','노을이 대박이에요']]],
   up:{l:'꼭대기 전망',sub:'2F · 360° 파노라마',f:0x6a6a72,w:0xaad0e8,b:0x4a2a3a,r:0xe8706a,L:0xffe0d0,story:'여수 항과 오동도, 남해 바다가 한눈에 보이는 꼭대기 층.',n:[['망원경 아저씨','관람객','#ffd890','old',['저기 배 보인다!','오동도가 코앞이네','고래도 보일까?']],['연인 서하','손님','#ffb0c8','clerk',['저 불빛들 좀 봐','소원 빌자','밤바다가 반짝여']]],
-    build:function(g,X){ nightSea(X,5.2,2.6,0,1.5,3.6,true,'PANORAMA'); X.PR.telescope(g,-1.8,2.9,0); X.PR.telescope(g,1.8,2.9,0); }}});
+    build:function(g,X){ nightSea(X,g,5.2,2.6,0,1.5,3.6,true,'PANORAMA'); X.PR.telescope(g,-1.8,2.9,0); X.PR.telescope(g,1.8,2.9,0); }}});
 
 mainRoom('yeosu_light',{t:'오동도 등대',sub:'동백섬 · 방파제 길',f:0xb8a888,w:0xf4f4f0,b:0xb82a3a,r:0xd03a3a,L:0xfff0c0,
   build:function(g,X){ X.PR.wheel(g,0,3.45,0); X.PR.crates(g,-2.1,2.8,0); X.PR.barrels(g,2.1,2.8,0); for(var i=0;i<5;i++){ var s=X.sp(g,.2,0xe8203a,-1.2+i*.6,.3,3.1,1,.6,1); } X.board(g,1.5,.8,[['동백꽃 필 무렵',.18,'#ffb0c8'],['오동도 · 1952',.13,'#fff','700']],{bg:'#4a1a2a',bd:'#ffb0c8'},0,1.9,3.57,PI); X.PR.window(g,-1.4,3.45,0,0xaadcff); X.PR.window(g,1.4,3.45,0,0xaadcff); },
   n:[['등대지기 영감','등대지기','#ffd890','sailor',['불빛이 꺼지면 안 되지','밤마다 이 계단을 올라','동백꽃이 피면 섬이 붉어져']],['관광객 지아','관광객','#ffb0c8','student',['동백꽃 너무 예뻐요','방파제 길 걸어왔어요','등대 올라가도 돼요?']]],
   up:{l:'등대 꼭대기',sub:'2F · 등명실',f:0xc8b8a0,w:0xf8f8f0,b:0x9a2a3a,r:0xf0c040,L:0xfff0a0,story:'커다란 렌즈가 천천히 돌며 바다를 비춰요. 빛줄기가 수평선까지 닿아요.',n:[['등대지기 영감','근무 중','#ffd890','sailor',['렌즈를 닦아야 해','저 멀리 배 불빛 보이지?','폭풍이 올 것 같구먼']]],
-    build:function(g,X){ nightSea(X,5.2,2.6,0,1.5,3.6,false,'LIGHTHOUSE'); X.M(new T.CylinderGeometry(.4,.4,.8,14),X.EMI(0xfff0a0,0xffe060,1.2),g,0,1.2,2.8); X.cy(g,.5,.5,.1,0x2a2a30,0,.8,2.8,0,14); }}});
+    build:function(g,X){ nightSea(X,g,5.2,2.6,0,1.5,3.6,false,'LIGHTHOUSE'); X.M(new T.CylinderGeometry(.4,.4,.8,14),X.EMI(0xfff0a0,0xffe060,1.2),g,0,1.2,2.8); X.cy(g,.5,.5,.1,0x2a2a30,0,.8,2.8,0,14); }}});
 
 /* aqua 물고기 헤엄 애니메이션 — 방 빌더 래핑 */
 (function(){ var ob=R.yeosu_aqua; R.yeosu_aqua=finish(function(G3b,Kit){ var g=ob(G3b,Kit), X=K(), fl=g.userData._fl||[], old=g.userData.update, t=0; g.userData.update=function(dt){ old&&old(dt); t+=dt||.016; animFish(fl,t); }; return g; }); })();

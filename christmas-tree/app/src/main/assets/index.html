@@ -1117,7 +1117,7 @@ function enterRoom(id,door){ lastDoor=door||null; joy.active=false; emoteOpen=fa
   if(isRoom3(id)){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
     if(window.engine3d) window.engine3d.enterRoom(id); showStory(id); }
   setRoomUI(); }); }
-function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; P.px=ex; P.pz=ez; P.vx=0; P.vz=0; D3.px=ex+0.42; D3.pz=ez-0.5; M3.px=ex-0.5; M3.pz=ez-0.12; } joy.active=false; spawnActors(false); setRoomUI(); }); }
+function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; { const q=COL.resolve(ex,ez,0.3), q2=COL.resolve(q[0]+0.42,q[1]-0.5,0.2), q3=COL.resolve(q[0]-0.5,q[1]-0.12,0.24); P.px=q[0]; P.pz=q[1]; P.vx=0; P.vz=0; D3.px=q2[0]; D3.pz=q2[1]; M3.px=q3[0]; M3.pz=q3[1]; } } joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){

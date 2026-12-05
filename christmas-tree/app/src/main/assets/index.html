@@ -1239,7 +1239,7 @@ function updateRoomActors(dt){
 var PIGGY={on:false};
 function setPiggy(v){ PIGGY.on=!!v; const b=document.getElementById('actPiggy'); if(b) b.textContent=PIGGY.on?'⬇ 내려달라하기':'🎒 엎어달라하기';
   const m=document.getElementById('actMenu'); if(m) m.classList.remove('on');
-  if(PIGGY.on){ M3.px=P.px; M3.pz=P.pz; P.yoff=0.5; P.zoff=0.2; P.carried=true; D3.yoff=1.02; D3.zoff=0.42; D3.xoff=0; D3.carried=true; M3.run=true; }
+  if(PIGGY.on){ M3.px=P.px; M3.pz=P.pz; P.yoff=0.5; P.zoff=0.2; P.carried=true; D3.yoff=1.0; D3.zoff=0.4; D3.xoff=0; D3.carried=true; M3.run=true; }
   else { P.yoff=P.zoff=0; P.carried=false; D3.yoff=D3.zoff=D3.xoff=0; D3.carried=false; M3.run=false; M3.px=P.px-0.5; M3.pz=P.pz-0.1; D3.px=P.px+0.3; D3.pz=P.pz-0.5; } }
 (function(){ const ba=document.getElementById('btnAct'), m=document.getElementById('actMenu'), pg=document.getElementById('actPiggy');
   if(ba){ ba.addEventListener('click',e=>{ e.stopPropagation(); if(MODE!=='hub') return; m.classList.toggle('on'); emoteOpen=false; }); ba.addEventListener('pointerdown',e=>e.stopPropagation()); }

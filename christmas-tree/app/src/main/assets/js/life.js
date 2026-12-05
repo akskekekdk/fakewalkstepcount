@@ -88,7 +88,7 @@ var MV, MVD;       // 정점색 재질(단면/양면)
 function mesh(b,dbl){ var m=new T.Mesh(b.geo(), dbl?MVD:MV); return m; }
 
 /* ───────── 엔티티 공통 ───────── */
-function addEnt(e,R){ if(e.leg===undefined) e.leg=true; e.R2=(R||45)*(R||45); life.add(e.g); ents.push(e); return e; }
+function addEnt(e,R){ if(e.leg===undefined) e.leg=true; var RR=Math.min(120,(R||45)*2.2); e.R2=RR*RR; life.add(e.g); ents.push(e); return e; }
 function randIn(rc){ return [rr(rc[0],rc[1]), rr(rc[2],rc[3])]; }
 function spawnPt(rc,r,leg){ for(var i=0;i<40;i++){ var p=randIn(rc); if(!bad(p[0],p[1],r,leg)) return p; } return randIn(rc); }
 

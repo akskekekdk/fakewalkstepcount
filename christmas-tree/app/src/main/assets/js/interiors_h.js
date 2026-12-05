@@ -497,4 +497,211 @@ function NM_MENU(D,side){return CV(200,220,function(x,W,H){x.fillStyle='#1c1612'
   var items=D.menu.slice(side*2,side*2+2);x.textAlign='center';x.fillStyle='#ffe27a';x.font='900 24px '+FONT;x.fillText(side?'人氣推薦':'菜單 MENU',W/2,24);
   items.forEach(function(it,i){var y=70+i*70;x.fillStyle='#ffffff';x.font='700 28px '+FONT;x.textAlign='center';x.fillText(it[0],W/2,y,W-20);x.fillStyle=D.neon;x.font='700 22px '+FONT;x.fillText(it[1]?'NT$ '+it[1]:'免費',W/2,y+28);});});}
 NM.forEach(function(D,i){var id='nmstall'+(i+1);story(id,D.t,D.s);R[id]=function(G3,Kit){return buildStall(G3,Kit,D,i);};});
+
+/* ───────── 탈것 공통 ───────── */
+var ZT=null;
+function zzz(p,A,x,y,z,ph){var t0=tcache('zz',function(){return CV(64,64,function(c,W,H){c.clearRect(0,0,W,H);c.fillStyle='#ffffff';c.font='900 44px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('Z',W/2,H/2);});});
+  var ms=[];for(var i=0;i<2;i++){ms.push(PL(p,t0.t,.14,.14,x,y,z,PI,.9,1));}
+  A(function(t){for(var i=0;i<2;i++){var k=(t*.35+i*.5+ph)%1;ms[i].position.set(x+k*.15,y+k*.35,z);ms[i].scale.setScalar(.6+k*.8);ms[i].material.opacity=1-k;}});}
+function pax(g,A,o,x,z,ry,mode,ph,sy){var pr=person(o);pr.position.set(x,0,z);pr.rotation.y=ry;g.add(pr);sitP(pr,sy||.3);ph=ph||0;
+  A(function(t){var P=pr.userData.P;idleP(P,t,ph,true);
+    if(mode==='sleep'){P.head.rotation.z=(o.lean||.55);P.head.rotation.x=.25;P.head.rotation.y=0;P.arms[0].rotation.x=P.arms[1].rotation.x=-.5;P.up.position.y=Math.sin(t*1.4+ph)*.012;}
+    else if(mode==='phone'){P.arms[0].rotation.x=-1.25;P.arms[1].rotation.x=-1.15+Math.sin(t*2.3+ph)*.05;P.head.rotation.x=.35;P.head.rotation.y=0;}
+    else if(mode==='read'){P.arms[0].rotation.x=-1.3;P.arms[1].rotation.x=-1.3;P.head.rotation.x=.3+Math.max(0,Math.sin(t*.4+ph))*.1;P.head.rotation.y=0;}
+    else if(mode==='window'){P.head.rotation.y=(o.look||.9)+Math.sin(t*.7+ph)*.15;P.up.position.y=Math.abs(Math.sin(t*3+ph))*.025;P.arms[0].rotation.x=-.5+Math.sin(t*3)*.3;P.arms[1].rotation.x=-.3;}
+    else if(mode==='camera'){var c=Math.max(0,Math.sin(t*.9+ph));P.arms[0].rotation.x=-1.4*c-.2;P.arms[1].rotation.x=-1.4*c-.2;P.head.rotation.y=Math.sin(t*.5+ph)*.6;}
+    else if(mode==='talk'){P.head.rotation.y=(o.look||0)+Math.sin(t*2.3+ph)*.12;P.arms[1].rotation.x=-.4+Math.sin(t*4+ph)*.3;P.head.rotation.x=.05+Math.sin(t*6)*.04;}
+    else if(mode==='wave'){P.arms[1].rotation.x=-2.4+Math.sin(t*5+ph)*.3;P.arms[1].rotation.z=-.4;P.head.rotation.y=Math.sin(t*.8)*.4;}
+    else if(mode==='sip'){var e=Math.max(0,Math.sin(t*1.2+ph));P.arms[1].rotation.x=-.3-e*1.2;P.arms[0].rotation.x=-.3;P.head.rotation.x=e*.12;P.head.rotation.y=Math.sin(t*.4+ph)*.3;}
+    else {P.head.rotation.y=Math.sin(t*.6+ph)*.5;}
+  });return pr;}
+function carrier(p,x,y,z,col,catCol){var c=grp(p,x,y,z);bx(c,.34,.22,.24,col||0xd85a6a,0,.11,0);bx(c,.34,.02,.26,0x3a3a40,0,.23,0);bx(c,.01,.16,.2,0x222,.17,.12,0);
+  for(var i=0;i<4;i++)bx(c,.01,.17,.012,0xdddddd,.172,.12,-.08+i*.053);bx(c,.34,.02,.02,0x3a3a40,0,.2,-.13);
+  var k=cat({c:catCol||0xe9a45d,c2:0xfbeed9,dk:0xa86a38,s:.7});k.position.set(-.02,.0,0);k.rotation.y=PI/2;c.add(k);loafCat(k);k.userData.A.rig.position.y=.02;return k;}
+function noteSign(p,id,x,y,z,ry,w,h){var s=ST[id];return sgn(p,w||.95,h||.6,[['오늘의 사연',.17,'#f4dc8a','700'],[s.t,.24,'#ffffff','900']],{bg:'#2a1c14',bd:'#d8b060',bw:5},x,y,z,ry,.35);}
+
+/* ═════════ BUS ═════════ */
+story('bus','창가 꼬마와 졸린 보리','동탄역에서 성균관대로 가는 오후 광역버스. 기사님은 졸린 승객들을 위해 라디오 볼륨을 살짝 낮춰 줘요.<br>창가의 꼬마는 처음 보는 캠퍼스가 궁금해 눈을 못 떼고, 이동장 속 고양이 "보리"는 어느새 코를 골아요.');
+R.bus=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x3a3c46,0xc9d4e0,{side:0xd8d4c6,base:0x44464e}));
+  light(g,0xfff4e0,.8,0,2.4,1.6,10);
+  // 통로 러그
+  var rg=CV(64,256,function(x,W,H){x.fillStyle='#7a2a38';x.fillRect(0,0,W,H);x.fillStyle='#caa24a';x.fillRect(4,0,4,H);x.fillRect(W-8,0,4,H);x.fillStyle='rgba(255,255,255,.12)';for(var i=0;i<12;i++)x.fillRect(W/2-2,i*22,4,12);});
+  var r=M(new T.PlaneGeometry(1.0,5.0),TM(rg.t),g,0,.014,1.2);r.rotation.x=-PI/2;
+  // 창문(양쪽) + 짐칸
+  [-1,1].forEach(function(s){[.3,1.45,2.6].forEach(function(z){swin(g,A,'day',.04,.95,.8,s*2.69,1.55,z,s*PI/2,0xf0ece0);});
+    bx(g,.34,.05,5.0,0xd8dce4,s*2.55,2.25,1.2);bx(g,.03,.14,5.0,0xb8bcc4,s*2.4,2.3,1.2);bx(g,.5,.5,5.1,0xc0b8a8,s*2.54,.28,1.2);});
+  // 좌석 (양쪽 3열 x 2석)
+  var seatC=[0x2f4f8a,0x3a5a9a];
+  var rows=[.5,1.4,2.3];
+  [-1,1].forEach(function(s){rows.forEach(function(z){[1.55,2.25].forEach(function(ax){vseat(g,s*ax,z,.66,seatC[(z>1?1:0)],0xeeeeee,0,.5);});});});
+  // 승객
+  var kid=pax(g,A,{top:0xf0c030,bot:0x3a4a78,hs:'short',hair:0x2a1c14,s:.72,look:-.9},-2.25,2.3,0,'window',1);kid.rotation.y=PI/2;kid.position.x=-2.25;  // 창쪽을 봄
+  pax(g,A,{top:0xe85a6a,bot:0x3a3a48,hs:'long',hair:0x2a1c14,s:.95},-1.55,2.3,0,'talk',2);
+  pax(g,A,{top:0x8a8a98,bot:0x2a2d3a,hs:'short',hair:0x2a2018,s:.95,lean:-.6},-2.25,1.4,0,'sleep',3);zzz(g,A,-2.15,1.35,1.4,0);
+  pax(g,A,{top:0x6aa0c8,bot:0x3a3a48,hs:'bun',hair:0x3a2418,s:.95,glasses:1},-1.55,.5,0,'phone',4);
+  var cr=carrier(g,-2.25,.34,.55,0xd85a6a,0xc8a050);A(function(t){cr.userData.A.body.scale.y=.9*(1+Math.sin(t*1.8)*.03);});
+  pax(g,A,{top:0xa8c8a0,bot:0x7a6a5a,hs:'gray',hair:0xd8d8d8,s:.95,hs2:1},2.25,.5,0,'look',5);
+  pax(g,A,{top:0x2a2a2a,bot:0x4a4a58,hs:'short',hair:0x1a1410,s:.95,pack:0x3a7a5a},1.55,1.4,0,'read',6);
+  pax(g,A,{top:0xf0a050,bot:0x3a3a48,hs:'twin',hair:0x2a1c14,s:.95,pack:0xe86a8a},2.25,2.3,0,'sip',7);
+  bag(g,1.55,.55,0x5a7ab0,.2);
+  // 뒷벽(앞유리 = 기사석)
+  var ws=sceneTex('day');var wt=ws.t.clone();wt.needsUpdate=true;wt.wrapS=T.RepeatWrapping;wt.repeat.x=1.2;PL(g,wt,4.8,1.45,0,1.55,3.58,PI,.4);A(function(t){wt.offset.x=(t*.03)%1;});
+  bx(g,5.0,.1,.1,0x2a2a30,0,.95+.58+.08,3.58);bx(g,.1,1.5,.1,0x2a2a30,-1.2,1.55,3.58);bx(g,.1,1.5,.1,0x2a2a30,1.2,1.55,3.58);
+  bx(g,5.4,.5,.55,0x2a2a32,0,.25,3.4);bx(g,5.4,.04,.58,0x555966,0,.52,3.4);
+  for(var i=0;i<6;i++)eb(g,.1,.04,.02,[0x66e8ff,0xffb030,0x66ff88][i%3],[0x66e8ff,0xffb030,0x66ff88][i%3],.8,-1.7+i*.2,.53,3.15);
+  // 운전석 + 기사
+  vseat(g,1.0,2.82,.7,0x33363e,0x33363e,0,.62);
+  var dr=person({top:0x2a3a5a,bot:0x2a2a30,hs:'short',hair:0x2a2018,hat:'cap',hatc:0x2a3a5a,glasses:1,s:1.0});dr.position.set(1.0,0,3.0);dr.rotation.y=0;g.add(dr);sitP(dr,.3);
+  var wh=grp(g,1.0,.75,3.32);wh.rotation.x=-1.0;M(TOR(.2,.025,PI*2),MAT(0x222226),wh,0,0,0);bx(wh,.4,.025,.025,0x222226,0,0,0);bx(wh,.025,.2,.025,0x222226,0,-.1,0);cy(wh,.025,.025,.12,0x555,0,0,.06,0,6);
+  A(function(t){var P=dr.userData.P;idleP(P,t,9,true);P.arms[0].rotation.x=-1.3;P.arms[1].rotation.x=-1.3;P.arms[0].rotation.z=Math.sin(t*.8)*.1;P.head.rotation.y=Math.sin(t*.5)*.3;wh.rotation.z=Math.sin(t*.8)*.12;});
+  // 룸미러 + 방향제
+  bx(g,.5,.12,.03,0x1a1a1e,0,2.1,3.5);var hh=grp(g,.0,2.04,3.46);cy(hh,.004,.004,.2,0x666,0,-.1,0,0,3);var tr=M(CONE(.05,.14),MAT(0x4aa86a),hh,0,-.28,0);A(function(t){hh.rotation.z=Math.sin(t*1.7)*.12;});
+  // 행선지 표시 + 다음 정류장
+  led(g,'동탄역 → 성균관대',2.6,.42,0,2.55,3.55,PI,'#ff9a30','TO SKKU · 성균관대 방면');
+  led(g,'다음 정류장 곧 도착',1.5,.3,-1.9,2.1,3.55,PI,'#7aff9a');
+  noteSign(g,'bus',1.9,2.15,3.55,PI);
+  // 손잡이 + 하차벨 봉
+  [-.75,.75].forEach(function(x,i){bx(g,.05,.05,4.6,0xc8ccd4,x,2.6,1.2);for(var k=0;k<5;k++)strap(g,A,x,-.7+k*.82,k%2?0xffcf40:0xe8e8e8,k+i);});
+  [[-1.2,1.0],[1.2,2.0],[-1.2,2.8]].forEach(function(q){cy(g,.02,.02,2.6,0xd8dce4,q[0],1.3,q[1],0,8);es(g,.05,0xe83a3a,0xff2a2a,.9,q[0],1.2,q[1]);});
+  // 앞문 쪽 요금함·안내문
+  sgn(g,.8,.3,[['교통카드를 찍어 주세요',.4,'#ffffff','700']],{bg:'#2a6a9a'},-2.69,2.0,3.2,PI/2,.2);
+  return g;
+};
+
+/* ═════════ TAXI 1 / 2 ═════════ */
+story('taxi1','삼십 년 모범기사의 방향제','첫 손님을 태우던 날부터 박 기사님은 같은 자리에 방향제를 걸어 두었어요.<br>손님이 내릴 때마다 "조심히 들어가세요"는 빠뜨리지 않는 인사.<br>뒷좌석의 강아지 "콩이"는 단골 손님들의 인기 스타랍니다.');
+story('taxi2','새벽 별을 태우는 택시','야간 근무를 마치고 첫차 시간 손님들을 태우는 김 기사님.<br>계기판 옆에는 딸이 그려 준 그림이 붙어 있어요.<br>"엄마, 오늘도 안전운전!" 한 줄이 가장 든든한 내비게이션이에요.');
+function buildTaxi(G3,Kit,o){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(o.floor,o.wall,{side:o.side,base:o.base}));
+  light(g,o.lamp||0xfff0d0,.7,0,2.3,1.6,9);
+  // 바닥 매트
+  var mt=M(new T.PlaneGeometry(3.0,3.6),MAT(o.mat,{roughness:1}),g,0,.012,1.2);mt.rotation.x=-PI/2;
+  // 도어 패널 + 창
+  [-1,1].forEach(function(s){bx(g,.1,1.0,3.6,o.door,s*2.7,.5,1.2);bx(g,.06,.12,3.6,o.trim,s*2.65,1.02,1.2);swin(g,A,o.scene,.07,2.2,.9,s*2.69,1.55,1.2,s*PI/2,o.trim);
+    bx(g,.1,.06,.4,0xc8ccd4,s*2.62,.9,.3);bx(g,.1,.4,.5,0x2a2a2e,s*2.65,.45,2.2);cy(g,.1,.1,.03,0x333,s*2.6,.35,2.5,0,12);});
+  // 앞좌석 등받이(운전석 +x 쪽 / 조수석 -x 쪽)
+  var sc=o.seat;
+  [1,-1].forEach(function(s){var u=grp(g,s*1.05,0,2.55);bx(u,.8,.78,.22,sc,0,.5,0);bx(u,.34,.2,.14,sc,0,1.0,0);bx(u,.8,.14,.46,sc,0,.1,.12);bx(u,.04,.2,.04,0x555,-.12,.9,0);bx(u,.04,.2,.04,0x555,.12,.9,0);bx(u,.7,.04,.04,o.trim,0,.8,-.1);});
+  // 운전자
+  var dp=person(o.driver);dp.position.set(1.05,0,2.9);dp.rotation.y=0;g.add(dp);sitP(dp,.34);
+  var wh=grp(g,1.05,.78,3.22);wh.rotation.x=-.95;M(TOR(.2,.024,PI*2),MAT(0x1c1c20),wh,0,0,0);bx(wh,.4,.022,.022,0x1c1c20,0,0,0);bx(wh,.022,.2,.022,0x1c1c20,0,-.1,0);
+  A(function(t){var P=dp.userData.P;idleP(P,t,3,true);P.arms[0].rotation.x=-1.25;P.arms[1].rotation.x=-1.25;P.head.rotation.y=Math.sin(t*.45)*.4;wh.rotation.z=Math.sin(t*.7)*.15;});
+  // 조수석 플러시
+  var pl=grp(g,-1.05,.93,2.55);sp(pl,.17,o.plush,0,.2,0,1,1,.8);sp(pl,.13,o.plush,0,.44,0);[-1,1].forEach(function(s){sp(pl,.05,o.plush,s*.1,.56,0);sp(pl,.018,0x222,s*.045,.46,-.12);});sp(pl,.05,0xf6e6d0,0,.42,-.12,1.2,.8,.5);sp(pl,.02,0x222,0,.43,-.16);
+  [-1,1].forEach(function(s){sp(pl,.05,o.plush,s*.14,.2,-.06,.6,1.3,.6);});A(function(t){pl.rotation.z=Math.sin(t*1.2)*.05;});
+  // 앞유리 + 대시보드
+  var ws=sceneTex(o.scene).t.clone();ws.needsUpdate=true;ws.wrapS=T.RepeatWrapping;ws.repeat.x=1.3;PL(g,ws,4.9,1.4,0,1.7,3.58,PI,.4);A(function(t){ws.offset.x=(t*.05)%1;});
+  bx(g,5.2,.1,.1,o.trim,0,2.43,3.55);bx(g,.1,1.4,.1,o.trim,-2.4,1.7,3.55);bx(g,.1,1.4,.1,o.trim,2.4,1.7,3.55);
+  bx(g,5.4,.55,.5,o.dash,0,.28,3.4);bx(g,5.4,.05,.54,o.dash2,0,.57,3.4);
+  // 미터기
+  bx(g,.8,.24,.2,0x1a1a1e,0,.72,3.3);
+  sgn(g,.7,.16,[['4,800원',.7,'#ff5a3a','900']],{bg:'#150808',neon:1},0,.73,3.19,PI,1.0);
+  sgn(g,.34,.07,[[o.meter,.8,'#6aff8a','700']],{bg:'#081408',neon:1},.0,.83,3.19,PI,.9);
+  // 방향제 / 룸미러 / 대시 소품
+  bx(g,.55,.13,.03,0x1c1c20,0,2.25,3.5);var hh=grp(g,.12,2.2,3.45);cy(hh,.004,.004,.2,0x666,0,-.1,0,0,3);M(CONE(.05,.14),MAT(o.fresh),hh,0,-.28,0);
+  A(function(t){hh.rotation.z=Math.sin(t*1.9)*.14;});var h2=grp(g,-.12,2.2,3.45);cy(h2,.004,.004,.16,0xd8a830,0,-.08,0,0,3);sp(h2,.045,0xc8302a,0,-.19,0);bx(h2,.02,.12,.02,0xc8302a,0,-.3,0);A(function(t){h2.rotation.z=Math.sin(t*1.5+1)*.16;});
+  var hu=grp(g,-1.6,.6,3.3);sp(hu,.08,0xe85a8a,0,.1,0,1,1.2,1);sp(hu,.05,0xf4d3b5,0,.24,0);bx(hu,.14,.02,.14,0x3a8a4a,0,.0,0);A(function(t){hu.rotation.z=Math.sin(t*4)*.12;});
+  if(o.extra)o.extra(g,A);
+  sgn(g,.8,.34,[[o.sign[0],.42,'#ffd24a','900'],[o.sign[1],.3,'#ffffff','700']],{bg:'#14141a',bd:'#ffd24a',bw:4,neon:1},2.0,1.35,3.55,PI,.5);
+  noteSign(g,o.id,-1.95,1.05,3.55,PI);
+  // 천장 등 + 빈차 표시
+  es(g,.16,0xfff4d0,0xffe8a0,.9,0,2.62,1.8,1.4,.5,1);
+  // 뒷좌석 개
+  var dg=dog(o.dog);dg.position.set(-1.8,0,.9);dg.rotation.y=-.25;g.add(dg);sitDog(dg);
+  bx(g,.7,.04,.6,o.blanket,-1.8,.025,.85);cy(g,.17,.17,.02,0xd8302a,-1.55,.03,.55,0,12);
+  A(function(t){var D=dg.userData.A;D.tail.rotation.y=Math.sin(t*8)*.6;D.head.rotation.x=-.1+Math.sin(t*1.2)*.1;D.head.rotation.y=Math.sin(t*.7)*.5;});
+  return g;
+}
+R.taxi1=function(G3,Kit){return buildTaxi(G3,Kit,{id:'taxi1',floor:0x2a2a30,wall:0x34343c,side:0x3a3a42,base:0x1c1c20,mat:0x4a4a54,door:0x2e2e36,trim:0x8a8a94,seat:0x6a5a4a,dash:0x1e1e24,dash2:0x3a3a42,scene:'night',meter:'모범',plush:0xc89a6a,fresh:0x4aa86a,lamp:0xffe8b8,
+  driver:{top:0xf4f4f4,bot:0x1e1e28,hs:'short',hair:0xd0d0d0,hat:'cap',hatc:0x1e1e28,glasses:1,s:1.0},blanket:0xc8a860,dog:{c:0xdca565,c2:0xf6e6c8},sign:['모범택시','MODEL TAXI'],
+  extra:function(g,A){bx(g,.14,.2,.14,0xe8e8e8,1.9,.65,3.25);cy(g,.06,.06,.2,0x888,1.9,.8,3.25,0,10);}});};
+R.taxi2=function(G3,Kit){return buildTaxi(G3,Kit,{id:'taxi2',floor:0x3a2e2a,wall:0x5a4a40,side:0x66544a,base:0x2a1c18,mat:0x8a4a3a,door:0x6a5448,trim:0xe8d0a0,seat:0xc86a4a,dash:0x4a3430,dash2:0x6a4a3e,scene:'dusk',meter:'일반',plush:0xf0a0b0,fresh:0xf08ab0,lamp:0xffd8a0,
+  driver:{top:0xf0a050,bot:0x2a2a38,hs:'bun',hair:0x2a1c14,s:1.0,bow:1},blanket:0x7ab0d8,dog:{c:0xf0e6d0,c2:0xffffff,ear:0xc8a070},sign:['일반택시','TAXI 24'],
+  extra:function(g,A){var dw=CV(120,90,function(x,W,H){x.fillStyle='#fffbe8';x.fillRect(0,0,W,H);x.fillStyle='#ffcf40';x.beginPath();x.arc(30,28,14,0,7);x.fill();x.fillStyle='#e85a4a';x.fillRect(60,40,40,26);x.fillStyle='#4a9a5a';x.fillRect(0,70,W,20);x.fillStyle='#e8402a';x.font='700 12px '+FONT;x.fillText('엄마 최고!',34,16);x.strokeStyle='#8a6a3a';x.lineWidth=4;x.strokeRect(0,0,W,H);});
+    PL(g,dw,.4,.3,-.85,.72,3.17,PI,.3);cy(g,.03,.03,.1,0xdddddd,.9,.64,3.25,0,8);es(g,.04,0xff4040,0xff2020,1,.9,.7,3.25);}});};
+
+/* ═════════ SKKU TRAIN (1호선) ═════════ */
+story('skkutrain','통학열차의 졸린 아침','1호선 첫차에 오르면 같은 얼굴들이 매일 같은 자리에 앉아요.<br>졸린 직장인 아저씨는 늘 성균관대 한 정거장 전에 스스로 눈을 떠요.<br>가방에서 얼굴을 내민 고양이 "라떼"는 승무원 할아버지의 비밀 단골이에요.');
+R.skkutrain=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x5a5e68,0xe6e2d6,{side:0xe0dccf,base:0x3a3e48}));
+  light(g,0xf4f8ff,.85,0,2.4,1.5,10);
+  // 노란 안전선 + 바닥 줄무늬
+  var yl=M(new T.PlaneGeometry(.08,5.0),MAT(0xe8c030),g,-.85,.013,1.2);yl.rotation.x=-PI/2;var y2=M(new T.PlaneGeometry(.08,5.0),MAT(0xe8c030),g,.85,.013,1.2);y2.rotation.x=-PI/2;
+  // 벤치 (양쪽, 벽 따라)
+  [-1,1].forEach(function(s){
+    for(var k=0;k<4;k++){var z=-.15+k*.95;var col=(k===3)?0xe89a3a:0x2f6aa8;bx(g,.62,.12,.84,col,s*2.35,.32,z);bx(g,.1,.62,.84,col,s*2.65,.65,z);bx(g,.5,.2,.8,0x3a3e48,s*2.35,.1,z);}
+    swin(g,A,'rail',.22,.9,.75,s*2.69,1.6,.3,s*PI/2,0xc8ccd4);swin(g,A,'rail',.22,.9,.75,s*2.69,1.6,1.5,s*PI/2,0xc8ccd4);swin(g,A,'rail',.22,.9,.75,s*2.69,1.6,2.7,s*PI/2,0xc8ccd4);
+    bx(g,.1,.06,5.0,0xc8ccd4,s*2.6,2.3,1.2);cy(g,.025,.025,2.6,0xd8dce4,s*1.35,1.3,1.0,0,8);cy(g,.025,.025,2.6,0xd8dce4,s*1.35,1.3,2.4,0,8);});
+  // 손잡이 (천장 레일)
+  [-.9,.9].forEach(function(x,i){bx(g,.04,.04,4.6,0xd8dce4,x,2.6,1.2);for(var k=0;k<5;k++)strap(g,A,x,-.7+k*.85,0xffcf40,k+i*2);});
+  // 승객
+  pax(g,A,{top:0x3a3a4a,bot:0x2a2a30,hs:'short',hair:0x1a1410,s:.95,lean:.5},-2.3,1.75,PI/2,'sleep',1);zzz(g,A,-2.2,1.75,1.7,0.2);
+  pax(g,A,{top:0xe86a6a,bot:0x3a4a78,hs:'long',hair:0x2a1c14,s:.95,pack:0x5a7ab0},-2.3,.8,PI/2,'phone',2);
+  var tote=pax(g,A,{top:0x8aba8a,bot:0x3a3a48,hs:'twin',hair:0x3a2a1a,s:.95},-2.3,-.15,PI/2,'read',3);
+  var ct=cat({c:0xf4efe4,c2:0xffffff,dk:0xc8b8a0,s:.7});ct.position.set(-2.3,.43,.4);ct.rotation.y=PI/2+.3;g.add(ct);loafCat(ct);ct.userData.A.rig.position.y=.04;A(function(t){catIdle(ct.userData.A,t,1);});
+  bx(g,.26,.2,.2,0xc87a4a,-2.28,.42,.3);
+  pax(g,A,{top:0xf0c030,bot:0x3a3a48,hs:'short',hair:0x3a2418,s:.95,pack:0x2a2a30,glasses:1},2.3,-.15,-PI/2,'talk',4);
+  pax(g,A,{top:0x6aa0e8,bot:0x4a4a58,hs:'bun',hair:0x2a1c14,s:.95,pack:0xe8a0a0},2.3,.8,-PI/2,'talk',5);
+  pax(g,A,{top:0xd8d8d8,bot:0x5a5a68,hs:'gray',hair:0xe8e8e8,s:.95},2.3,2.7,-PI/2,'sip',6);
+  var st1=person({top:0x2a3a5a,bot:0x2a2a38,hs:'short',hair:0x1a1410,hat:'cap',hatc:0x2a3a5a,s:.95});st1.position.set(2.0,0,1.9);st1.rotation.y=-PI/2+.5;g.add(st1);
+  A(function(t){var P=st1.userData.P;idleP(P,t,8);P.arms[0].rotation.x=-.7;P.arms[1].rotation.z=-.1+Math.sin(t*.5)*.05;P.head.rotation.y=Math.sin(t*.4)*.5;});
+  // 뒷벽: 연결문 + 노선도 + 전광판
+  bx(g,1.6,2.0,.08,0x8a909c,0,1.05,3.58);bx(g,.04,1.9,.1,0x555a66,0,1.05,3.55);swin(g,A,'rail',.1,.5,.7,-.38,1.6,3.5,PI,0xc8ccd4);swin(g,A,'rail',.1,.5,.7,.38,1.6,3.5,PI,0xc8ccd4);
+  var mp=CV(900,110,function(x,W,H){x.fillStyle='#f8f8f8';x.fillRect(0,0,W,H);x.fillStyle='#0052a4';x.fillRect(0,H*.36,W,16);var n=['수원','화서','성균관대','의왕','당정'];
+    x.textAlign='center';x.textBaseline='middle';n.forEach(function(s,i){var cx=90+i*180,hot=i===2;x.fillStyle=hot?'#e83a3a':'#ffffff';x.strokeStyle=hot?'#e83a3a':'#0052a4';x.lineWidth=6;x.beginPath();x.arc(cx,H*.36+8,hot?18:12,0,7);x.fill();x.stroke();x.fillStyle=hot?'#e83a3a':'#222';x.font=(hot?'900 ':'700 ')+(hot?30:24)+'px '+FONT;x.fillText(s,cx,H*.82);});
+    x.fillStyle='#0052a4';x.font='900 24px '+FONT;x.textAlign='left';x.fillText('1',14,H*.18);});
+  PL(g,mp,3.4,.42,0,2.55,3.55,PI,.3);
+  led(g,'이번 역은 성균관대',2.2,.34,0,2.15,3.55,PI,'#7aff9a','Sungkyunkwan Univ.');
+  noteSign(g,'skkutrain',-2.0,1.5,3.55,PI);
+  // 광고 포스터
+  PL(g,POST('#f0c850','#1d3a2a','동아리 모집','CLUB 2026','#ff7a5a',200,280),.5,.7,1.85,1.5,3.55,PI);
+  sgn(g,.9,.3,[['우선좌석',.4,'#ffffff','900']],{bg:'#e89a3a'},-2.69,1.0,2.9,PI/2,.2);
+  return g;
+};
+
+/* ═════════ SRT ═════════ */
+story('srt','300km/h 속의 간식 카트','수서에서 부산까지, 승무원 은지 씨는 오늘도 간식 카트를 밀며 두 시간을 걸어요.<br>창밖 풍경이 흐릿하게 지나가도 승객의 "수고하세요" 한마디면 힘이 나요.<br>처음 한국에 온 관광객 자매는 삶은 계란에 환호했답니다.');
+R.srt=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x4a3048,0xe8e0e8,{side:0xe0d8e0,base:0x3a2a3a}));
+  light(g,0xfff0f4,.85,0,2.4,1.5,10);
+  var cp=M(new T.PlaneGeometry(1.3,5.0),MAT(0x6a2a5a,{roughness:1}),g,0,.014,1.2);cp.rotation.x=-PI/2;
+  var cs=M(new T.PlaneGeometry(.08,5.0),MAT(0xd8b0d0),g,0,.016,1.2);cs.rotation.x=-PI/2;
+  [-1,1].forEach(function(s){
+    [.2,1.45,2.7].forEach(function(z){swin(g,A,'rail',.32,.95,.7,s*2.69,1.4,z,s*PI/2,0xd8c8d8);});
+    // 짐칸(유리 선반) + 짐
+    bx(g,.42,.04,5.0,0xd8d0dc,s*2.5,2.15,1.2);bx(g,.03,.3,5.0,0xb8a8c0,s*2.3,2.3,1.2);
+    var bg=[0x5a3a7a,0x2a6a8a,0xc84a3a,0x3a3a3a,0x8a6a3a];for(var i=0;i<5;i++)bx(g,.34,.2+(i%2)*.06,.5,bg[(i+(s>0?2:0))%5],s*2.5,2.3+(i%2)*.03,-.5+i*.95);
+    bx(g,.4,.7,5.0,0x4a3a5a,s*2.55,.35,1.2);
+    [.5,1.45,2.4].forEach(function(z,ri){[1.35,2.1].forEach(function(ax){var q=vseat(g,s*ax,z,.7,0x7a3a6a,0xffffff,0,.6);q.children[1].rotation.x=-.18;q.children[2].rotation.x=-.18;q.children[2].position.z=-.27;});});
+  });
+  // 승객
+  pax(g,A,{top:0xf0e0a0,bot:0x3a4a78,hs:'long',hair:0xc8902a,s:.95,hat:'cap',hatc:0xe85a5a},-2.1,.5,0,'camera',1);
+  pax(g,A,{top:0x6ab0e8,bot:0x4a4a58,hs:'short',hair:0x5a3a1a,s:.95},-1.35,.5,0,'camera',2);
+  pax(g,A,{top:0xd8d8e0,bot:0x2a2a38,hs:'short',hair:0x2a2018,s:.95,glasses:1,lean:-.5},-2.1,1.45,0,'sleep',3);zzz(g,A,-2.0,1.4,1.45,0);
+  pax(g,A,{top:0xe85a8a,bot:0x3a3a48,hs:'bun',hair:0x2a1c14,s:.95},-1.35,2.4,0,'phone',4);
+  pax(g,A,{top:0x4a9a6a,bot:0x3a3a48,hs:'twin',hair:0x2a1c14,s:.7},2.1,1.45,0,'window',5);
+  pax(g,A,{top:0x2a3a5a,bot:0x3a3a48,hs:'short',hair:0x1a1410,s:.95,glasses:1},1.35,2.4,0,'read',6);
+  pax(g,A,{top:0xf0a050,bot:0x4a4a58,hs:'gray',hair:0xe0e0e0,s:.95},2.1,2.4,0,'sip',7);
+  // 스낵 카트 + 승무원 (뒤쪽 통로)
+  var ct=grp(g,0,0,2.95);bx(ct,.8,.7,.4,0xd8d8e0,0,.45,0);bx(ct,.84,.04,.44,0x8a8a98,0,.82,0);for(var i=0;i<3;i++){bx(ct,.78,.02,.38,0xb8b8c4,0,.2+i*.2,0);}
+  [-1,1].forEach(function(s){cy(ct,.06,.06,.04,0x222,s*.34,.06,-.15,0,10).rotation.z=PI/2;});
+  var cn=[0xe8402a,0x2a8ae8,0xf0c030,0x4aa86a];for(i=0;i<4;i++)cy(ct,.04,.035,.14,cn[i],-.28+i*.1,.9,-.08,0,10);
+  for(i=0;i<4;i++)sp(ct,.045,0xfff4e0,.12+i*.08,.86,.0,1,1.25,1);bx(ct,.22,.06,.16,0xf0d8a0,.2,.86,.12);
+  bx(ct,.74,.14,.02,0x7a2a6a,0,.62,-.21);
+  var at=person({top:0x6a2a6a,bot:0x2a2a38,hs:'bun',hair:0x2a1c14,hat:'cap',hatc:0x6a2a6a,apron:0xd8b0d0,s:1.0,bow:1});at.position.set(.75,0,3.3);at.rotation.y=PI+.5;g.add(at);
+  A(function(t){var P=at.userData.P;idleP(P,t,5);P.arms[0].rotation.x=-1.0+Math.sin(t*1.5)*.3;P.arms[1].rotation.x=-.4;P.head.rotation.y=Math.sin(t*.7)*.5;ct.rotation.z=Math.sin(t*2)*.01;});
+  // 뒷벽: 문 + 속도 전광판 + 노선 안내
+  bx(g,1.5,2.0,.08,0x8a7a92,-.0,1.05,3.58);bx(g,.04,1.9,.1,0x5a4a62,0,1.05,3.55);swin(g,A,'rail',.3,.5,.8,-.38,1.6,3.5,PI,0xd8c8d8);swin(g,A,'rail',.3,.5,.8,.38,1.6,3.5,PI,0xd8c8d8);
+  var spdc=CV(256,128,function(x,W,H){x.fillStyle='#120a14';x.fillRect(0,0,W,H);x.fillStyle='#ff4a6a';x.textAlign='center';x.textBaseline='middle';x.font='900 66px '+FONT;x.fillText('300',90,H*.5);x.font='700 28px '+FONT;x.fillText('km/h',200,H*.62);x.fillStyle='#ffc8d8';x.font='700 18px '+FONT;x.fillText('수서 → 부산 · SRT',W/2,H*.12);});
+  var sm=PL(g,spdc.t,1.5,.75,0,2.35,3.55,PI,1.0);var sx=spdc.x,sc=0;
+  A(function(t){var v=Math.round(298+Math.sin(t*.7)*3);if(v!==sc){sc=v;sx.fillStyle='#120a14';sx.fillRect(0,18,200,110);sx.fillStyle='#ff4a6a';sx.textAlign='center';sx.textBaseline='middle';sx.font='900 66px '+FONT;sx.fillText(''+v,90,64);sx.font='700 28px '+FONT;sx.fillText('km/h',200,80);spdc.t.needsUpdate=true;}});
+  noteSign(g,'srt',-2.0,2.1,3.55,PI);
+  sgn(g,1.0,.3,[['SRT  Super Rapid Train',.34,'#ffffff','700']],{bg:'#6a2a5a'},2.0,2.3,3.55,PI,.3);
+  return g;
+};
 })();

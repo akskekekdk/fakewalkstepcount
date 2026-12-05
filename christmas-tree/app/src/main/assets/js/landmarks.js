@@ -712,7 +712,7 @@ function buildCJ(){
     if(tz>152.5&&Math.abs(tx-24)<4) continue; if(Math.abs(tx-31.2)<1.8&&tz>147&&tz<151) continue; if(Math.abs(tx-16.4)<2.2&&tz>143&&tz<147) continue; if(tz<139) continue; tree(B,tx,tz,'cherry',1.0+hash2(i,2)*0.2); }
   for(i=0;i<7;i++){ tree(B,13.3,141+i*3.4,'cherry',0.95); }
   tree(B,33.2,146.5,'cherry',1.0); tree(B,33,157,'cherry',1.0); tree(B,33,163,'cherry',1.0); tree(B,16,166,'cherry',1.0); tree(B,29.5,166,'cherry',1.0);
-  [[20,153.2,PI],[27,153.2,PI],[17.8,148,PI/2],[28.5,148,-PI/2]].forEach(function(p){ bench(B,p[0],p[1],p[2]); });
+  [[21.4,153.4,PI],[27,153.2,PI],[17.8,148,PI/2],[28.5,148,-PI/2]].forEach(function(p){ bench(B,p[0],p[1],p[2]); });
   [[22.4,156.5],[28.2,156.5],[15.2,137.6],[30.5,137.6],[20,138]].forEach(function(p,i){ lamp(B,p[0],p[1],3.0); });
   // 꽃밭
   for(i=0;i<50;i++){ var fx=16+(hash2(i,5)*16), fz=161.5+hash2(i,6)*5; if(Math.abs(fx-24)<2) continue; S.sph(fx,0.18,fz,0.14,0.12,0.14,[0xf4c6d2,0xf0d86a,0xf3e7d6,0xe79ab0][i%4]); }
@@ -763,7 +763,7 @@ function buildBooths(){
     deco:function(B,x,z,hw,hd,h,fz){ for(var q=-1;q<=1;q+=2){ S.cyl(x+q*(hw+0.04),0.35,fz+0.45,0.35,0.35,0.12,0x4a4a52,10,0,PI/2); G.sph(x+q*(hw-0.1),h-0.45,fz-0.55,0.17,0.2,0.17,0xe0463a); }
       S.box(x,0.78,fz-0.28,hw*2-0.4,0.07,0.4,0xf3e7d6); for(var i=0;i<4;i++){ S.cyl(x-0.7+i*0.45,0.85,fz-0.28,0.17,0.17,0.06,0xd9a24a,10); S.cyl(x-0.7+i*0.45,0.9,fz-0.28,0.1,0.1,0.03,0x8a4a24,8); } } });
   // booth5 꽃집 (CJ 블로썸파크 동쪽)
-  kiosk(B,{id:'booth5',name:'블로썸 꽃집',x:30.9,z:147.2,hw:1.3,hd:0.9,h:2.6,wall:0xfbe9ee,trim:0x4fa56a,roof:0x4fa56a,awn:0xe79ab0,mat:0xe79ab0,glass:0xcfe8f0,
+  kiosk(B,{id:'booth5',name:'블로썸 꽃집',x:31.6,z:147.5,hw:1.3,hd:0.9,h:2.6,wall:0xfbe9ee,trim:0x4fa56a,roof:0x4fa56a,awn:0xe79ab0,mat:0xe79ab0,glass:0xcfe8f0,
     sign:{bg:'#f4c6d2',fg:'#8a2640',fg2:'#a05060',lines:['꽃집','FLORIST · 블로썸'],rel:0.5,border:'#8a2640'},
     deco:function(B,x,z,hw,hd,h,fz){ var fc=[0xe0463a,0xf4c6d2,0xf0d86a,0xb9a4e0,0xf3e7d6,0xf0a030];
       for(var q=-1;q<=1;q+=2) for(var j=0;j<2;j++){ var bx=x+q*(hw-0.05+j*0.5)*(j?1.0:0.8)+q*0.1, bz=fz-0.3-j*0.15; S.cyl(bx,-0.02,bz,0.2,0.16,0.3,0x8a6a44,8); for(var i=0;i<5;i++) S.sph(bx+Math.cos(i*1.3)*0.1,0.3+i%2*0.08,bz+Math.sin(i*1.3)*0.1,0.09,0.09,0.09,fc[(i+j+(q>0?3:0))%6]); }
@@ -785,13 +785,13 @@ function buildBooths(){
     S.box(x,2.0,fz-1.25,hw*2+0.5,0.07,0.07,0x8a6a44);
     B.sign({bg:'#3a5a7a',fg:'#fff',fg2:'#cfe2ff',lines:['보트하우스','CJ POND · 연못가 쉼터'],rel:0.5,border:'#cfe2ff'},x,2.55,fz-0.45,2.8,0.55,PI,150);
     // 카누 + 노
-    S.box(x+hw+1.0,0.0,z-0.2,0.5,0.22,2.2,0xc8433a,0); S.cone(x+hw+1.0,0.1,z-1.4,0.22,0.5,0xc8433a,PI/2,0); S.cone(x+hw+1.0,0.1,z+1.0,0.22,0.5,0xc8433a,-PI/2,0);
-    S.box(x+hw+0.6,0.6,z+0.3,0.05,1.5,0.05,0xd8b98a,0,0.3,0.0);
-    COL.box(x,z,hw-0.1,hd-0.1); COL.box(x+hw+1.0,z-0.2,0.35,1.15); COL.door({id:'cabin_cj',room:'cabin_cj',x:x,z:dz,r:0.55});
+    var cx2=x-hw-0.85; S.box(cx2,0.0,z-0.2,0.5,0.22,2.2,0xc8433a,0); S.cone(cx2,0.1,z-1.4,0.22,0.5,0xc8433a,PI/2,0); S.cone(cx2,0.1,z+1.0,0.22,0.5,0xc8433a,-PI/2,0);
+    S.box(cx2+0.4,0.0,z+0.3,0.05,1.6,0.05,0xd8b98a,0,0.3,0.0);
+    COL.box(x,z,hw-0.1,hd-0.1); COL.door({id:'cabin_cj',room:'cabin_cj',x:x,z:dz,r:0.55});
     regB('cabin_cj','CJ 연못가 보트하우스',x,z,hw,hd,x,dz,'landmark'); })();
   B.finish();
 }
-var CABIN={x:17.4,z:153.0};
+var CABIN={x:18.0,z:153.0};
 
 /* ═════════════ NPC 키트 ═════════════ */
 function mkNPC(){

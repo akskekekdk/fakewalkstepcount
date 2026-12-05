@@ -1,0 +1,183 @@
+/* events.js — 사람 투과 불가 / NPC 끼임 방지 / 차 사고(날아감·아파함) / 경찰 출동
+ *  - COL.dyn: 걷는 NPC 를 둥근 고체로 등록 → 플레이어가 NPC 를 통과하지 못함(차는 통과 대신 '치임').
+ *  - 끼임 방지: NPC 가 고체 안에 있으면 밀어내고, 목표로 가는데 진전이 없으면 새 목표를 고르게 함. 높이(GH)에 맞춰 y 보정.
+ *  - 사고: 차(속도>1)가 사람과 부딪히면 날아가 → 누워 → 일어나 아파함("전치 3주 나오겠네..").
+ *  - 경찰: 경찰차가 달려와 서고, 경찰관 A 는 피해자 조사, 경찰관 B 는 플레이어에게 달려오다 잠깐 따라온 뒤 사라짐.
+ */
+(function(){
+  var T=null, G=null, grp=null, hub=true;
+  var PI=Math.PI, L=null;
+  var victims=[], cops=[], bubbles=[], police=null, cooldown=0, clock=0, stuckT=0;
+  var HURT=['아야야... 전치 3주 나오겠네..','내 허리... 전치 4주는 나오겠다..','아이고 사람 죽네...','으으... 병원 가야겠어...','전치 3주 나오겠네..'];
+  var OUCH=['으악!!','꺄악!','헉!','윽!'];
+
+  function isHuman(e){ return !!(e && e.legL && e.armR && !e.pet && !e.swing && !e.sit && !e.camp && !e.fixed && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
+  function gy(x,z){ return window.GH?GH(x,z):0; }
+
+  // ── 말풍선 스프라이트 ──
+  function say(text,getPos,dur,col){
+    var c=document.createElement('canvas'), x=c.getContext('2d'), fs=34; x.font='800 '+fs+'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
+    var w=Math.ceil(x.measureText(text).width)+44, h=76; c.width=w; c.height=h; x=c.getContext('2d'); x.font='800 '+fs+'px "Noto Sans KR","Malgun Gothic",system-ui,sans-serif';
+    x.fillStyle='rgba(255,255,255,0.96)'; x.strokeStyle=col||'#3a3a4a'; x.lineWidth=4; x.beginPath();
+    var r=22; x.moveTo(r,2); x.arcTo(w-2,2,w-2,h-14,r); x.arcTo(w-2,h-14,2,h-14,r); x.arcTo(2,h-14,2,2,r); x.arcTo(2,2,w-2,2,r); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle='#fff'; x.beginPath(); x.moveTo(w/2-10,h-15); x.lineTo(w/2,h-2); x.lineTo(w/2+10,h-15); x.fill();
+    x.fillStyle=col||'#3a3a4a'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,w/2,(h-14)/2+2);
+    var tex=new T.CanvasTexture(c); if(T.sRGBEncoding) tex.encoding=T.sRGBEncoding;
+    var sp=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,fog:false})); sp.renderOrder=999;
+    var k=0.0095; sp.scale.set(w*k,h*k,1); sp.center.set(0.5,0.0); grp.add(sp);
+    bubbles.push({sp:sp,get:getPos,t:0,dur:dur||2.6,tex:tex});
+  }
+  function updBubbles(dt){ for(var i=bubbles.length-1;i>=0;i--){ var b=bubbles[i]; b.t+=dt; var p=b.get(); if(!p||b.t>b.dur){ grp.remove(b.sp); b.sp.material.dispose(); b.tex.dispose(); bubbles.splice(i,1); continue; }
+    b.sp.position.set(p[0],p[1],p[2]); var f=b.t<0.15?b.t/0.15:(b.dur-b.t<0.3?(b.dur-b.t)/0.3:1); b.sp.material.opacity=Math.max(0,f); } }
+
+  // ── 경찰 모델 ──
+  function M(c,o){ return G.mat(c,o||{}); }
+  function mkOfficer(){
+    var g=new T.Group(), rig=new T.Group(), skin=0xf2c9a6; g.add(rig);
+    function sph(r,c,x,y,z,sx,sy,sz){ var m=new T.Mesh(new T.SphereGeometry(r,12,10),M(c)); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); rig.add(m); return m; }
+    function limb(len,rad,c,x,y){ var p=new T.Group(); p.position.set(x,y,0); var m=new T.Mesh(new T.CylinderGeometry(rad,rad,len,8),M(c)); m.position.y=-len/2; p.add(m); rig.add(p); return p; }
+    var legL=limb(0.26,0.06,0x1d2a4a,-0.075,0.26), legR=limb(0.26,0.06,0x1d2a4a,0.075,0.26);
+    sph(0.2,0x2a4a8a,0,0.44,0,1,1.28,0.86); sph(0.07,0xe8c040,0.1,0.52,-0.16,1,1,0.5);           // 제복 + 배지
+    var armL=limb(0.24,0.045,0x2a4a8a,-0.19,0.56), armR=limb(0.24,0.045,0x2a4a8a,0.19,0.56);
+    sph(0.21,skin,0,0.83,0); sph(0.025,0x2a2420,-0.07,0.85,-0.19,1,1.2,0.7); sph(0.025,0x2a2420,0.07,0.85,-0.19,1,1.2,0.7);
+    var cap=new T.Mesh(new T.CylinderGeometry(0.2,0.22,0.1,14),M(0x1d2a4a)); cap.position.set(0,1.0,0); rig.add(cap);
+    var vis=new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.02,14),M(0x15203a)); vis.position.set(0,0.96,-0.12); vis.scale.set(1,1,0.6); rig.add(vis);
+    g.userData={rig:rig,legL:legL,legR:legR,armL:armL,armR:armR}; g.scale.setScalar(1.05); return g;
+  }
+  function mkPoliceCar(){
+    var g=new T.Group();
+    function bx(w,h,d,c,x,y,z,o){ var m=new T.Mesh(new T.BoxGeometry(w,h,d),M(c,o)); m.position.set(x,y,z); g.add(m); return m; }
+    bx(1.3,0.42,2.3,0xf4f6fa,0,0.42,0); bx(1.3,0.16,2.31,0x2a4a9a,0,0.3,0); bx(1.05,0.36,1.2,0xf4f6fa,0,0.82,-0.1); bx(0.98,0.24,1.1,0xaad4ea,0,0.84,-0.1);
+    [[-0.62,0.18,0.75],[0.62,0.18,0.75],[-0.62,0.18,-0.75],[0.62,0.18,-0.75]].forEach(function(p){ var w=new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.16,12),M(0x2a2a30)); w.rotation.z=PI/2; w.position.set(p[0],p[1],p[2]); g.add(w); });
+    var red=bx(0.34,0.12,0.2,0xff2020,-0.2,1.07,-0.1), blu=bx(0.34,0.12,0.2,0x2040ff,0.2,1.07,-0.1);
+    red.material.emissive=new T.Color(0xff0000); blu.material.emissive=new T.Color(0x0030ff);
+    g.userData={red:red,blu:blu}; g.scale.setScalar(1.15); return g;
+  }
+  function clearLine(x0,z0,x1,z1){ var n=Math.ceil(Math.hypot(x1-x0,z1-z0)/0.6); for(var i=1;i<=n;i++){ var u=i/n, x=x0+(x1-x0)*u, z=z0+(z1-z0)*u; if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,0.9); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.06) return false; var T2=G.state().TOWN; if(x<T2.minX+1||x>T2.maxX-1||z<T2.minZ+1||z>T2.maxZ-1) return false; } return true; }
+
+  // ── 사고 ──
+  function startHit(e,lx){
+    var s=Math.sin(CAR.h), c=Math.cos(CAR.h), sp=Math.max(CAR.speed,1.5);
+    var vx=s*(sp*0.9+2.5)+(lx>0?c:-c)*1.2, vz=c*(sp*0.9+2.5)+(lx>0?-s:s)*1.2;
+    var v={e:e,ph:0,t:0,vx:vx,vz:vz,vy:4.5+sp*0.35,y:gy(e.x,e.z)+0.4,rot:0,yaw:Math.atan2(-vx,-vz),said:0,hurtMsg:HURT[(Math.random()*HURT.length)|0]};
+    e.g.rotation.order='YXZ'; e.hit=true; e.mode=0; e.timer=999; victims.push(v);
+    say(OUCH[(Math.random()*OUCH.length)|0],function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },1.4,'#c02020');
+    if(!police && cooldown<=0) callPolice(v);
+    CAR.speed*=0.55; if(window.showToast) try{ showToast('🚨 사람을 쳤어요!'); }catch(er){}
+  }
+  function updVictim(v,dt){
+    var e=v.e, g=e.g, rig=e.rig; v.t+=dt;
+    if(v.ph===0){            // 날아감
+      v.vy-=15*dt; v.y+=v.vy*dt; e.x+=v.vx*dt; e.z+=v.vz*dt; v.vx*=0.985; v.vz*=0.985;
+      var q=COL.resolve(e.x,e.z,0.25); e.x=q[0]; e.z=q[1];
+      v.rot+=dt*11; var gnd=gy(e.x,e.z)+0.22;
+      g.position.set(e.x,Math.max(v.y,gnd),e.z); g.rotation.set(v.rot,v.yaw,0);
+      if(v.y<=gnd && v.vy<0){ v.ph=1; v.t=0; g.rotation.set(PI/2,v.yaw,0); g.position.y=gnd; } }
+    else if(v.ph===1){       // 누워 있음
+      g.position.set(e.x,gy(e.x,e.z)+0.22,e.z); g.rotation.set(PI/2,v.yaw,0); e.armL.rotation.x=-2.6+Math.sin(v.t*7)*0.3; e.armR.rotation.x=-2.6-Math.sin(v.t*7)*0.3; rig.rotation.x=0; e.legL.rotation.x=Math.sin(v.t*9)*0.4; e.legR.rotation.x=-Math.sin(v.t*9)*0.4;
+      if(v.t>1.6){ v.ph=2; v.t=0; } }
+    else if(v.ph===2){       // 일어남
+      var k=Math.min(1,v.t/0.9), th=(PI/2)*(1-k*k*(3-2*k));
+      g.position.set(e.x,gy(e.x,e.z)+0.22*(1-k),e.z); g.rotation.set(th,v.yaw,0); rig.rotation.x=0.3*k;
+      if(v.t>0.9){ v.ph=3; v.t=0; v.said=1; say(v.hurtMsg,function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },3.6,'#8a2020'); } }
+    else if(v.ph===3){       // 서서 아파함(허리 짚고 끙끙)
+      g.position.set(e.x,gy(e.x,e.z),e.z); g.rotation.set(0,v.yaw,0);
+      rig.rotation.x=0.3+Math.sin(v.t*5)*0.05; rig.rotation.z=Math.sin(v.t*3)*0.06;
+      e.armR.rotation.x=-0.2; e.armR.rotation.z=-1.0; e.armL.rotation.x=0.4; e.legL.rotation.x=e.legR.rotation.x=0;
+      if(police && police.ph>=3 && police.officerA && police.officerA.arrived && !v.said2){ v.said2=1; say('제가 갑자기 뛰어들었어요..',function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },3,'#333'); }
+      var done=(police? police.ph>=5 : v.t>9);
+      if(done || v.t>26){ release(v); } }
+  }
+  function release(v){ var e=v.e; e.hit=false; e.g.rotation.set(0,v.yaw,0); e.g.rotation.order='XYZ'; e.rig.rotation.x=0; e.rig.rotation.z=0; e.timer=1.5; e.mode=0; e.wave=0; v.dead=true; }
+
+  // ── 경찰 ──
+  function callPolice(v){ police={ph:0,t:0,vic:v,car:null,officerA:null,officerB:null,chase:0}; cooldown=1; }
+  function updPolice(dt){
+    var p=police; if(!p) return; p.t+=dt; var vic=p.vic.e, P=G.state().P;
+    if(p.ph===0){ if(p.t>2.2){ // 경찰차 출발점 찾기
+        var found=null, ds=[34,24,15,9];
+        for(var di=0;di<ds.length&&!found;di++) for(var a=0;a<16;a++){ var an=(a/16)*PI*2+Math.random(), sx=vic.x+Math.sin(an)*ds[di], sz=vic.z+Math.cos(an)*ds[di];
+          if(clearLine(sx,sz,vic.x+Math.sin(an)*3.2,vic.z+Math.cos(an)*3.2)){ found=[sx,sz,an]; break; } }
+        if(!found) found=[vic.x+4,vic.z-4,2.3];
+        p.car=mkPoliceCar(); p.cx=found[0]; p.cz=found[1]; p.ca=found[2]; p.tx=vic.x+Math.sin(found[2])*3.2; p.tz=vic.z+Math.cos(found[2])*3.2;
+        p.car.position.set(p.cx,gy(p.cx,p.cz),p.cz); p.car.rotation.y=Math.atan2(p.tx-p.cx,p.tz-p.cz); grp.add(p.car); p.ph=1; p.t=0;
+        say('삐뽀삐뽀 🚓',function(){ return p.car? [p.car.position.x,p.car.position.y+2,p.car.position.z]:null; },3,'#2040c0'); } }
+    else if(p.ph===1){ // 달려옴
+      var dx=p.tx-p.cx, dz=p.tz-p.cz, d=Math.hypot(dx,dz), sp=Math.max(2.5,Math.min(15,d*1.6));
+      if(d<0.35){ p.ph=2; p.t=0; }
+      else { p.cx+=dx/d*sp*dt; p.cz+=dz/d*sp*dt; p.car.position.set(p.cx,gy(p.cx,p.cz),p.cz); p.car.rotation.y=Math.atan2(dx,dz); }
+      sirens(p,dt); }
+    else if(p.ph===2){ // 정차 → 경찰관 둘 하차
+      sirens(p,dt);
+      if(p.t>0.7){ var s=Math.sin(p.car.rotation.y), c=Math.cos(p.car.rotation.y);
+        p.officerA=mkOfficer(); p.officerB=mkOfficer(); [p.officerA,p.officerB].forEach(function(o,i){ var side=i?-1:1; o.position.set(p.cx+c*side*0.9,gy(p.cx,p.cz),p.cz-s*side*0.9); grp.add(o); });
+        p.officerA={g:p.officerA,x:p.cx+c*0.9,z:p.cz-s*0.9,arrived:false,ph:0}; p.officerB={g:p.officerB,x:p.cx-c*0.9,z:p.cz+s*0.9,t:0};
+        p.ph=3; p.t=0; say('경찰입니다! 괜찮으세요?',function(){ var o=p.officerA; return [o.x,gy(o.x,o.z)+1.6,o.z]; },3,'#1d3a8a');
+        setTimeout(function(){ if(p.officerB) say('운전자분! 거기 서세요!',function(){ var o=p.officerB; return o&&!o.gone? [o.x,gy(o.x,o.z)+1.6,o.z]:null; },3,'#1d3a8a'); },700); } }
+    else if(p.ph===3){ sirens(p,dt);
+      var A=p.officerA, B=p.officerB;
+      // A: 피해자에게 걸어가 조사
+      var ax=vic.x-A.x, az=vic.z-A.z, ad=Math.hypot(ax,az);
+      if(ad>0.9){ stepOfficer(A,ax/ad,az/ad,2.4,dt,p.t); } else { if(!A.arrived){ A.arrived=true; A.at=p.t; say('성함이 어떻게 되세요? 어디 다치셨어요?',function(){ return [A.x,gy(A.x,A.z)+1.6,A.z]; },3.4,'#1d3a8a'); }
+        faceTo(A,ax,az); noteAnim(A,p.t); }
+      // B: 플레이어에게 달려와 잠깐 따라옴
+      B.t+=dt; var bx=P.px-B.x, bz=P.pz-B.z, bd=Math.hypot(bx,bz);
+      if(B.t<7.5){ if(bd>1.0) stepOfficer(B,bx/bd,bz/bd,Math.min(6.5,3+bd*0.5),dt,B.t); else { faceTo(B,bx,bz); idleOfficer(B,B.t); } }
+      else { fadeOut(B,dt); if(B.gone){ grp.remove(B.g); p.officerB=null; } }
+      if(p.t>10.5){ p.ph=4; p.t=0; say('상황 종료. 조심해서 운전하세요!',function(){ var o=p.officerA; return [o.x,gy(o.x,o.z)+1.6,o.z]; },2.5,'#1d3a8a'); } }
+    else if(p.ph===4){ sirens(p,dt); if(p.officerB){ fadeOut(p.officerB,dt); if(p.officerB.gone){ grp.remove(p.officerB.g); p.officerB=null; } } if(p.t>2.6){ p.ph=5; p.t=0; } }
+    else if(p.ph===5){ // 철수(사라짐)
+      var s2=Math.max(0,1-p.t/0.6); if(p.officerA) p.officerA.g.scale.setScalar(1.05*s2); if(p.car) p.car.scale.setScalar(1.15*s2);
+      if(p.officerB){ fadeOut(p.officerB,dt); }
+      if(p.t>0.7){ [p.car,p.officerA&&p.officerA.g,p.officerB&&p.officerB.g].forEach(function(o){ if(o) grp.remove(o); }); police=null; cooldown=6; } }
+    // 하차 전/후 공통: 경찰관 A,B 위치 y
+    if(police&&p.officerA&&p.ph<5){ p.officerA.g.position.set(p.officerA.x,gy(p.officerA.x,p.officerA.z),p.officerA.z); }
+    if(police&&p.officerB&&!p.officerB.gone){ p.officerB.g.position.set(p.officerB.x,gy(p.officerB.x,p.officerB.z),p.officerB.z); }
+  }
+  function sirens(p,dt){ var f=Math.floor(clock*6)%2; p.car.userData.red.material.emissiveIntensity=f?2.2:0.1; p.car.userData.blu.material.emissiveIntensity=f?0.1:2.2; }
+  function stepOfficer(o,dx,dz,spd,dt,t){ var nx=o.x+dx*spd*dt, nz=o.z+dz*spd*dt; var q=COL.resolve(nx,nz,0.25); o.x=q[0]; o.z=q[1];
+    o.g.rotation.y=Math.atan2(-dx,-dz); var u=o.g.userData, sw=Math.sin(t*spd*3.2)*0.9; u.legL.rotation.x=sw; u.legR.rotation.x=-sw; u.armL.rotation.x=-sw; u.armR.rotation.x=sw; u.rig.position.y=Math.abs(Math.sin(t*spd*3.2))*0.04; }
+  function faceTo(o,dx,dz){ var a=Math.atan2(-dx,-dz), d=Math.atan2(Math.sin(a-o.g.rotation.y),Math.cos(a-o.g.rotation.y)); o.g.rotation.y+=d*0.2; }
+  function idleOfficer(o,t){ var u=o.g.userData; u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=u.armR.rotation.x=0; u.rig.position.y=0; u.rig.rotation.z=Math.sin(t*3)*0.03; }
+  function noteAnim(o,t){ var u=o.g.userData; u.legL.rotation.x=u.legR.rotation.x=0; u.armL.rotation.x=-1.2; u.armR.rotation.x=-1.0+Math.sin(t*8)*0.25; u.rig.position.y=0; }
+  function fadeOut(o,dt){ o.fo=(o.fo||0)+dt; var s=Math.max(0,1-o.fo/0.6); o.g.scale.setScalar(1.05*s); if(s<=0) o.gone=true; }
+
+  window.EVENTS_API={
+    nearHuman:function(x,z,r){ if(!L) return null; var best=null,bd=r; var ents=L.ents||[]; for(var i=0;i<ents.length;i++){ var e=ents[i]; if(e.hit||!isHuman(e)||!e.g.visible) continue; var d=Math.hypot(e.x-x,e.z-z); if(d<bd){ bd=d; best={e:e,d:d}; } } return best; },
+    talk:function(e,text,P){ e.mode=0; e.timer=4; e.ty=Math.atan2(-(P.px-e.x),-(P.pz-e.z)); e.wave=1.2;
+      say(text,function(){ return e.hit? null:[e.g.position.x,e.g.position.y+1.55,e.g.position.z]; },3.6,'#3a3a4a'); }
+  };
+  window.EVENTS_DEBUG=function(){ return {police:police&&{ph:police.ph,t:police.t,A:!!police.officerA,B:!!police.officerB},victims:victims.length}; };
+  G3.register('events',{
+    build:function(G3_){ G=G3_; T=G.THREE; L=window.LIFE||{ents:[]}; grp=new T.Group(); grp.name='events'; G.scene.add(grp); },
+    update:function(dt,G3_){
+      if(!G||!L) return; if(dt>0.1) dt=0.1; clock+=dt; if(cooldown>0&&!police) cooldown-=dt;
+      var st=G.state(), P=st.P, ents=(window.LIFE&&LIFE.ents)||[], i, e;
+      // 1) 사람 고체 등록(플레이어 근처만)
+      var D=COL.dyn; D.length=0; var near=[];
+      for(i=0;i<ents.length;i++){ e=ents[i]; if(!isHuman(e)) continue; var dx=e.x-P.px, dz=e.z-P.pz, dd=dx*dx+dz*dz; if(dd>45*45) continue; near.push(e);
+        if(!e.hit) D.push({x:e.x,z:e.z,r:0.27}); }
+      // 2) NPC 보정: 플레이어/차와 겹치면 비켜서기, 고체 속이면 밀어내기, 진전 없으면 새 목표, 높이 적용
+      stuckT+=dt; var doStuck=stuckT>0.4; if(doStuck) stuckT=0;
+      var drive=window.CAR&&CAR.driving;
+      for(i=0;i<near.length;i++){ e=near[i]; if(e.hit) continue;
+        var dxp=e.x-P.px, dzp=e.z-P.pz, d2=dxp*dxp+dzp*dzp;
+        if(!drive && d2<0.5*0.5 && d2>1e-6){ var dp=Math.sqrt(d2), push=(0.5-dp)*0.5; e.x+=dxp/dp*push; e.z+=dzp/dp*push; if(e.mode===1){ e.mode=0; e.timer=1.2; } }
+        if(doStuck){
+          var q=COL.resolve(e.x,e.z,0.24); if(Math.abs(q[0]-e.x)+Math.abs(q[1]-e.z)>0.01){ e.x=q[0]; e.z=q[1]; e.mode=0; e.timer=0.3; }
+          if(e.mode===1){ var mv=Math.hypot(e.x-(e._lx||0),e.z-(e._lz||0)); e._st=(e.upd===L.npcUpd||e.wand)? (mv<0.05?(e._st||0)+1:0):0; if(e._st>=3){ e.mode=0; e.timer=0.2; e._st=0; } } else e._st=0;
+          e._lx=e.x; e._lz=e.z; }
+        if(e.upd===L.npcUpd){ e.g.position.y=gy(e.x,e.z); } else if(e.g.visible){ e.g.position.y=(e.y0||0)+gy(e.x,e.z); }
+        e.g.position.x=e.x; e.g.position.z=e.z;
+      }
+      // 3) 차에 치임
+      if(drive && CAR.speed>1.0){ var s=Math.sin(CAR.h), c=Math.cos(CAR.h);
+        for(i=0;i<near.length;i++){ e=near[i]; if(e.hit) continue; var ddx=e.x-CAR.x, ddz=e.z-CAR.z; if(ddx*ddx+ddz*ddz>9) continue;
+          var lx=ddx*c-ddz*s, lz=ddx*s+ddz*c;
+          if(Math.abs(lx)<CAR.HW+0.3 && lz>-CAR.HD-0.2 && lz<CAR.HD+0.5){ startHit(e,lx); } } }
+      // 4) 피해자/경찰/말풍선 갱신
+      for(i=victims.length-1;i>=0;i--){ updVictim(victims[i],dt); if(victims[i].dead) victims.splice(i,1); }
+      updPolice(dt); updBubbles(dt);
+    }
+  });
+})();

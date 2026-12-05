@@ -73,8 +73,14 @@
     inWater:inWater,
     resolve:resolve,
     // (ox,oz)→(nx,nz) 이동을 고체/물에 맞게 보정해 [x,z] 반환(벽 따라 미끄러짐)
-    move:function(ox,oz,nx,nz,r){
+    dyn:[],   // 움직이는 둥근 고체 [{x,z,r,id}] (NPC 등) — 플레이어/차가 투과하지 못함
+    move:function(ox,oz,nx,nz,r,opt){
       var p=resolve(nx,nz,r), x=p[0], z=p[1];
+      if(window.GH){ // 너무 가파른 비탈은 못 오름(미끄러짐)
+        var d0=Math.hypot(x-ox,z-oz), h0=GH(ox,oz), lim=1.25*d0+0.03;
+        if(Math.abs(GH(x,z)-h0)>lim){ if(Math.abs(GH(x,oz)-h0)<=1.25*Math.abs(x-ox)+0.03) z=oz; else if(Math.abs(GH(ox,z)-h0)<=1.25*Math.abs(z-oz)+0.03) x=ox; else { x=ox; z=oz; } } }
+      if(!(opt&&opt.nodyn)){ var D=COL.dyn; for(var q=0;q<D.length;q++){ var c=D[q]; if(c.skip) continue; var dx=x-c.x, dz=z-c.z, m=c.r+r, dd=dx*dx+dz*dz;
+        if(dd<m*m){ var d=Math.sqrt(dd); if(d<1e-5){ dx=ox-c.x; dz=oz-c.z; d=Math.sqrt(dx*dx+dz*dz)||1; } var k=(m-d)/d; x+=dx*k; z+=dz*k; } } }
       if(inWater(x,z)){
         if(!inWater(x,oz)) z=oz; else if(!inWater(ox,z)) x=ox; else { x=ox; z=oz; }
         p=resolve(x,z,r); x=p[0]; z=p[1];

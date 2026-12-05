@@ -163,6 +163,7 @@
       function gh(x,z){ var hh = 0; for(var i=0;i<hills.length;i++){ var H = hills[i], dx = (x-H.x)/H.rx, dz = (z-H.z)/H.rz, d = 1-dx*dx-dz*dz;
         if(d>0){ var v = H.h*(-0.15 + 1.15*Math.sqrt(d)); if(v>hh) hh = v; } } return hh; }
 
+      window.GH_BASE=function(x,z){ return Math.max(0,gh(x,z)); };   // 언덕 표면 높이(걸어서 오를 수 있음)
       // 길 네트워크 정의(스플라인)
       var PATHS = [];
       function mkPath(ctrl, w){
@@ -672,7 +673,7 @@
       // 부드러운 언덕
       for(i=0;i<hills.length;i++){
         var H = hills[i], hs = H.h*1.15;
-        if(COLL && H.x+H.rx > -36 && H.x-H.rx < 36 && H.z+H.rz > -10 && H.z-H.rz < 84){
+        if(false && COLL && H.x+H.rx > -36 && H.x-H.rx < 36 && H.z+H.rz > -10 && H.z-H.rz < 84){
           var alongX = H.rx >= H.rz, ra = alongX ? H.rx : H.rz, rb = alongX ? H.rz : H.rx;
           for(var ht=-ra*0.92; ht<=ra*0.92; ht+=0.8){ var hr = Math.min(0.82*rb*Math.sqrt(Math.max(0,1-(ht/ra)*(ht/ra))), 0.95*ra-Math.abs(ht));
             if(hr > 0.3) cCirc(alongX ? H.x+ht : H.x, alongX ? H.z : H.z+ht, hr); }

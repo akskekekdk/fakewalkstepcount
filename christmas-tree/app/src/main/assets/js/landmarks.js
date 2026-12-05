@@ -1,5 +1,5 @@
 /* landmarks.js — 신도시 구역 (z 72..170, x -34..34)
- * 대만 야시장 · 동탄역 · 성균관대역 · 성균관대학교 · CJ 블로썸파크  (+ 자체 주민 NPC 키트)
+ * 스린야시장 · 동탄역 · 성균관대역 · 성균관대학교 · CJ 블로썸파크  (+ 자체 주민 NPC 키트)
  * 규칙: G3.mat 로만 재질 생성. 정적 지오는 재질(solid/glow/glass/water/sign) 별로 청크 병합 → draw call 최소.
  * 좌표: 월드(x,z). 건물 정면은 -z. 월드 +x = 화면 왼쪽.
  */
@@ -315,7 +315,7 @@ function buildGround(){
   for(z=79;z<=140;z+=9){ lamp(B,-4.6,z); lamp(B,4.6,z+4.5); }
   S.cyl(0,-0.02,72.3,0.05,0.05,0.01,0xa6abb4);
   // 입구 표지
-  B.sign({bg:'#3f7a5e',fg:'#fff',fg2:'#ffe9a8',lines:['신도시 입구','NEW TOWN · 대만야시장 · 동탄역 · 성균관대 · CJ'],rel:0.4,border:'#e8c06a'},-3.2,1.2,74.5,2.4,1.0,PI,150);
+  B.sign({bg:'#3f7a5e',fg:'#fff',fg2:'#ffe9a8',lines:['신도시 입구','NEW TOWN · 스린야시장 · 동탄역 · 성균관대 · CJ'],rel:0.4,border:'#e8c06a'},-3.2,1.2,74.5,2.4,1.0,PI,150);
   B.s.box(-3.2,-0.05,74.7,0.12,1.3,0.12,0x8a6a44);
   B.finish();
   COL.circle(-3.2,74.7,0.1);
@@ -325,7 +325,7 @@ function buildGround(){
   COL.water(function(x,z){ var a=(x-23)/4.7, b=(z-148)/2.7; return a*a+b*b<1; });
 }
 
-/* ═════════════ 1. 대만 야시장 ═════════════ */
+/* ═════════════ 1. 스린야시장 ═════════════ */
 var STALL={
   xlb:{awn:0xd9604a,sign:{bg:'#a8322a',fg:'#ffe08a',fg2:'#fff',lines:['小籠包','소룡포 · XLB'],border:'#ffd36a',neon:1}},
   chicken:{awn:0xe8a64a,sign:{bg:'#7a2a1e',fg:'#ffd36a',fg2:'#fff',lines:['大雞排','대왕 닭튀김'],border:'#ff9a4a',neon:1}},
@@ -389,7 +389,7 @@ function buildMarket(){
   S.box(cx,4.6,gz,6.2,0.3,0.7,RED);
   S.gable(cx,4.9,gz,7.6,1.0,2.0,GREEN,0); S.gable(cx-3.95,3.9,gz,3.2,0.7,1.5,GREEN,0); S.gable(cx+3.95,3.9,gz,3.2,0.7,1.5,GREEN,0);
   S.box(cx,5.9,gz,7.7,0.12,0.3,GOLD); S.sph(cx,6.1,gz,0.22,0.22,0.22,GOLD); S.cone(cx-3.9,5.0,gz,0.12,0.5,GOLD,0,0.5); S.cone(cx+3.9,5.0,gz,0.12,0.5,GOLD,0,-0.5);
-  B.sign({bg:'#9a2c24',fg:'#ffd36a',fg2:'#fff',lines:['台灣夜市','TAIWAN NIGHT MARKET · 대만 야시장'],rel:0.34,border:'#ffd36a',neon:1},cx,3.88,gz-0.25,3.8,0.62,PI,200);
+  B.sign({bg:'#9a2c24',fg:'#ffd36a',fg2:'#fff',lines:['士林夜市','SHILIN NIGHT MARKET · 스린야시장'],rel:0.34,border:'#ffd36a',neon:1},cx,3.88,gz-0.25,3.8,0.62,PI,200);
   B.sign({bg:'#9a2c24',fg:'#ffd36a',fg2:'#fff',lines:['夜市','야시장'],rel:0.4,border:'#ffd36a',neon:1},cx,3.88,gz+0.25,3.8,0.62,0,200);
   B.sign({bg:'#9a2c24',fg:'#ffd36a',lines:['不夜城'],border:'#ffd36a',neon:1},cx,5.2,gz-0.55,2.2,0.7,PI,200);
   [-4,-1.4,1.4,4].forEach(function(dx){ G.sph(cx+dx,2.45,gz-0.1,0.24,0.28,0.24,0xe0463a); S.cyl(cx+dx,2.75,gz-0.1,0.05,0.05,0.5,GOLD,5); });
@@ -431,7 +431,7 @@ function buildMarket(){
   [-1.5,1.5].forEach(function(dx){ G.sph(cx+dx,2.35,hz-hd-0.45,0.32,0.38,0.32,0xe0463a); S.cyl(cx+dx,2.78,hz-hd-0.45,0.06,0.06,0.5,GOLD,5); });
   S.box(cx,0.02,hz-hd-0.5,3.6,0.07,1.0,0x7a3a2a); doorMark(B,'nightmarket','nightmarket',cx,hz-hd-0.55,0xc8433a,2.6);
   COL.box(cx,hz,hw-0.1,hd-0.1);
-  regB('nightmarket','대만 야시장',cx,hz,hw,hd,cx,hz-hd-0.55,'nightmarket');
+  regB('nightmarket','스린야시장 (士林夜市)',cx,hz,hw,hd,cx,hz-hd-0.55,'nightmarket');
   // ─ 야시장 먹거리 2호관 (nm_hall): 2층 간식 홀, 서쪽 좌석 구역 앞 ─
   var mx=9.6, mz=91.7, mhw=2.7, mhd=1.6, mf=mz-mhd;
   S.box(mx,-0.3,mz,mhw*2,6.0,mhd*2,0xf3e7d6); S.box(mx,-0.3,mf-0.05,mhw*2+0.2,0.9,0.15,RED); S.box(mx,2.55,mf-0.1,mhw*2+0.5,0.25,0.4,RED); S.box(mx,5.6,mf-0.1,mhw*2+0.6,0.28,0.4,RED);

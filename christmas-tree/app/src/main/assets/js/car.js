@@ -6,8 +6,9 @@
  * 월드 전방 = (sin h, cos h). 차 로컬 +x = 운전석(왼쪽, 전방 +z 일 때 월드 +x).
  */
 (function(){
+  var GV=[1.6,3.0,4.6,6.4,8.4];   // 1~5단 최고속도(u/s)
   var MAXV=5.5, RAD=0.75, HW=0.70, HD=1.10;
-  var CAR=window.CAR={ x:4.4, z:-1.2, h:0, speed:0, vx:0, vz:0, driving:false, steer:0, spin:0, pitch:0, roll:0, bob:0, _t:0,
+  var CAR=window.CAR={ x:4.4, z:-1.2, h:0, speed:0, vx:0, vz:0, driving:false, gear:3, steer:0, spin:0, pitch:0, roll:0, bob:0, _t:0,
     HW:HW, HD:HD, RAD:RAD };
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
   function wrap(a){ while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2; return a; }
@@ -28,8 +29,8 @@
   }
   if(window.COL){
     var om=COL.move, orr=COL.resolve;
-    COL.move=function(ox,oz,nx,nz,r){
-      var p=om(ox,oz,nx,nz,r);
+    COL.move=function(ox,oz,nx,nz,r,opt){
+      var p=om(ox,oz,nx,nz,r,opt);
       if(CAR.solid()){ var q=pushOut(p[0],p[1],r); if(q){ q=orr(q[0],q[1],r); if(COL.inWater(q[0],q[1])) q=[ox,oz]; p=q; } }
       return p;
     };
@@ -43,7 +44,7 @@
   // ── 좌석(월드) ──
   var SEATS={ P:[0.34,0.2,0.2,0.2], M3:[-0.34,0.2,0.2,0.2], D3:[0,0.74,-0.22] };
   function placeSeats(P,M3,D3){
-    var by=CAR.bob+CAR.pitch*0; // 약간의 출렁임
+    var by=CAR.bob+CAR.pitch*0+(window.GH?GH(CAR.x,CAR.z):0); // 약간의 출렁임
     var a=CAR.toWorld(SEATS.P[0],SEATS.P[2]); P.seat={x:a[0],y:SEATS.P[1]+by,z:a[1]};
     a=CAR.toWorld(SEATS.M3[0],SEATS.M3[2]); M3.seat={x:a[0],y:SEATS.M3[1]+by,z:a[1]};
     a=CAR.toWorld(SEATS.D3[0],SEATS.D3[2]); D3.seat={x:a[0],y:SEATS.D3[1]+by,z:a[1]};
@@ -74,6 +75,7 @@
   // ── 운전(매 프레임, index.html updateHub3 에서 호출) ──
   CAR.drive=function(dt,joy,P,M3,D3){
     if(dt>0.1) dt=0.1;
+    var MAXV=GV[(CAR.gear||3)-1];
     var T=G3.state().TOWN;
     var mag=joy.active?Math.hypot(joy.dx,joy.dy):0, tvx=-joy.dx, tvz=-joy.dy;
     var throttle=mag>0.1;
@@ -83,11 +85,11 @@
       CAR.h=wrap(CAR.h+clamp(dh,-rate*dt,rate*dt)); }
     var target=throttle? MAXV*Math.min(1,mag*1.15)*Math.max(0.3,Math.cos(dh)) : 0;
     var prev=CAR.speed;
-    if(target>CAR.speed) CAR.speed+=Math.min(target-CAR.speed,3.6*dt);
+    if(target>CAR.speed) CAR.speed+=Math.min(target-CAR.speed,(2.4+MAXV*0.35)*dt);
     else CAR.speed-=Math.min(CAR.speed-target,(throttle?5:2.3)*dt);
     if(CAR.speed<0.02 && !throttle) CAR.speed=0;
     var nx=CAR.x+Math.sin(CAR.h)*CAR.speed*dt, nz=CAR.z+Math.cos(CAR.h)*CAR.speed*dt;
-    var r=COL.move(CAR.x,CAR.z,nx,nz,RAD);
+    var r=COL.move(CAR.x,CAR.z,nx,nz,RAD,{nodyn:true});
     r[0]=clamp(r[0],T.minX+0.8,T.maxX-0.8); r[1]=clamp(r[1],T.minZ+1.0,T.maxZ-1.0);
     var mx=r[0]-CAR.x, mz=r[1]-CAR.z, moved=Math.hypot(mx,mz)/Math.max(dt,1e-4);
     if(moved<CAR.speed) CAR.speed+=(moved-CAR.speed)*Math.min(1,dt*8);   // 벽에 막히면 감속
@@ -191,7 +193,7 @@
     },
     update:function(dt,G3){
       var R=this._r; if(!R) return;
-      R.root.position.set(CAR.x,0,CAR.z); R.root.rotation.y=CAR.h;
+      R.root.position.set(CAR.x,(window.GH?GH(CAR.x,CAR.z):0),CAR.z); R.root.rotation.y=CAR.h;
       R.tilt.rotation.x=CAR.pitch; R.tilt.rotation.z=CAR.roll; R.tilt.position.y=CAR.bob;
       for(var i=0;i<R.wheels.length;i++) R.wheels[i].rotation.x=CAR.spin;
       for(var j=0;j<R.pivots.length;j++) R.pivots[j].rotation.y=CAR.steer;

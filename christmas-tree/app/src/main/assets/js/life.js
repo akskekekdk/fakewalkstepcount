@@ -882,6 +882,7 @@ function build(Gx){
   for(i=0;i<10;i++){ var c2=pick(BF_CL); inst.beed.push({c:c2,a:rnd()*6.28,w:rr(0.8,1.6),h:rr(0.4,1.0),r:rr(0.3,0.8)*c2[2],s:rnd()*10}); }
   inst.dfly=mkInst(dragonfly().geo(),MV,7,false); inst.dfd=[];
   for(i=0;i<7;i++){ var rp=[0,0]; if(i<4){ var an=rnd()*6.28; rp=[LAKE_X+Math.cos(an)*(LAKE_R+0.5),LAKE_Z+Math.sin(an)*(LAKE_R+0.5)]; } else rvPoint(rr(0.1,0.9),rp); inst.dfd.push({x:rp[0],z:rp[1],a:rnd()*6.28,w:rr(0.5,1.1),r:rr(1.2,2.6),h:rr(0.6,1.2),s:rnd()*10}); }
+  inst.dfly.count=0; inst.dfly.visible=false; inst.bee.count=0; inst.bee.visible=false;   // 잠자리·벌(날파리) 제거
   /* 굴뚝 연기 */
   inst.sm=[]; (function(){ var list=[];
     (st.DECOR||[]).forEach(function(d){ if(d.style==='house'||d.style==='cafe'||d.style==='able'||d.style==='services') list.push([d.px+0.35,d.pz+0.15]); });
@@ -988,7 +989,7 @@ function update(dt,Gx){
   if(sh.t>=0){ sh.t+=dt; var su=sh.t/0.9; if(su>=1){ sh.t=-1; sh.m.visible=false; } else {
     var sx=px+sh.x-sh.dir*su*34*1.0+sh.dir*0, sy=skyY(sh.d+6.2,sh.a)-su*3; sh.m.position.set(px+sh.x+sh.dir*(su-0.5)*40,sy+2,pz+sh.d); sh.m.rotation.z=-sh.dir*0.07; sh.m.material.opacity=Math.sin(su*3.1416); } }
   /* 반딧불 */
-  if(night>0.12){ inst.ff.visible=true; inst.ffm.opacity=Math.min(1,night*1.3); var fp=inst.ffp, fc=inst.ffc;
+  if(false){ inst.ff.visible=true; inst.ffm.opacity=Math.min(1,night*1.3); var fp=inst.ffp, fc=inst.ffc;
     for(i=0;i<inst.ffd.length;i++){ var o=inst.ffd[i], a=o.a+t*o.w; fp[i*3]=o.c[0]+Math.cos(a)*o.r+Math.sin(t*0.6+o.s)*0.5; fp[i*3+1]=o.h+Math.sin(t*0.9+o.s)*0.35; fp[i*3+2]=o.c[1]+Math.sin(a*1.3)*o.r;
       var br=0.15+0.85*Math.max(0,Math.sin(t*1.7+o.s*3)); fc[i*3]=0.85*br; fc[i*3+1]=1.0*br; fc[i*3+2]=0.35*br; }
     inst.ff.geometry.attributes.position.needsUpdate=true; inst.ff.geometry.attributes.color.needsUpdate=true; } else inst.ff.visible=false;
@@ -999,5 +1000,6 @@ function update(dt,Gx){
   inst.lf.geometry.attributes.position.needsUpdate=true;
 }
 
+window.LIFE={ents:ents,npcUpd:npcUpd,resUpd:resUpd,bad:bad,lineOK:lineOK};
 G3.register('life',{build:build,update:update});
 })();

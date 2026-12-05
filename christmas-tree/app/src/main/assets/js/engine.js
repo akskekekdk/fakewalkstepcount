@@ -21,7 +21,7 @@
   var scene=new THREE.Scene();
   scene.fog=new THREE.Fog(0xbfd7ea, 36, 95);
   var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 220);
-  var camK={d:0,l:0,e:0};   // 이동 기반 카메라 보정(아래 이동량, 좌우 이동량, 운전 여유)
+  var gyS=0, upS=0, camK={d:0,l:0,e:0};   // 이동 기반 카메라 보정(아래 이동량, 좌우 이동량, 운전 여유)
   var camPos=new THREE.Vector3(0,CAM_H,-CAM_BACK), camLook=new THREE.Vector3(0,LOOK_H,LOOK_AHEAD);
 
   // ── 곡면 월드 셰이더 주입 (모든 재질이 공유 uniform 사용 → 실내선 0으로 평탄화) ──
@@ -136,7 +136,7 @@
       var back=CAM_BACK+2.2*camK.d+1.8*camK.e, hh=CAM_H+1.1*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-2.8*camK.d;
       camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
       camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
-      camera.position.copy(camPos); camera.lookAt(camLook);
+      var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);
     }catch(e){}
     applyDayNight();
     for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){} } }

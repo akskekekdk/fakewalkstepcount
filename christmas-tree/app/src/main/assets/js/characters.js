@@ -242,7 +242,7 @@ G3.register('characters', {
       var bounce;
       if(s.moving){ bounce=Math.abs(Math.sin(s.bob))*0.035; }
       else { bounce=Math.sin(performance.now()*0.002 + (k.length))*0.006; }
-      g.position.y=bounce;
+      g.position.y=bounce+(window.GH?GH(s.px,s.pz):0);
 
       // 바라보는 방향: 정면은 카메라(-z) 쪽 유지하되 dir 로 살짝 비틂.
       var isDog=(k==='D3');

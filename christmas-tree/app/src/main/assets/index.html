@@ -127,6 +127,8 @@
     background:rgba(255,255,255,0.88); color:#394760; font-size:24px; line-height:1; cursor:pointer;
     display:grid; place-items:center; box-shadow:0 3px 10px rgba(0,0,0,.28); transition:transform .12s}
   #btnEmote:active{transform:scale(.9)}
+  #btnTalk{position:fixed; left:76px; bottom:calc(env(safe-area-inset-bottom,0px) + 16px); height:48px; padding:0 18px; border-radius:24px; border:2px solid #fff; background:#ff8a3a; color:#fff; font:800 17px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.25); z-index:30}
+  #btnTalk:active{transform:scale(.94)}
   #storyCard{position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 64px); transform:translateX(-50%) translateY(-8px); width:min(86vw,360px); z-index:30; background:rgba(255,250,238,.96); color:#4a3b2a; border-radius:18px; padding:14px 16px 12px; box-shadow:0 6px 22px rgba(60,40,10,.28); font-family:inherit; opacity:0; pointer-events:none; transition:opacity .35s, transform .35s}
   #storyCard.on{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto}
   #storyCard b{display:block; font-size:15px; margin-bottom:6px; color:#8a5a2b}
@@ -137,6 +139,10 @@
     border:1px solid var(--line); background:rgba(255,255,255,0.92); color:#394760; font-size:16px; font-weight:700;
     cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.28)}
   #btnCarExit:active{transform:scale(.94)}
+  #gearBox{position:fixed; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 140px); display:flex; flex-direction:column; gap:6px; align-items:center; z-index:30}
+  #gearBox button{width:46px; height:42px; border-radius:12px; border:2px solid #fff; background:rgba(40,60,90,.55); color:#fff; font:900 20px system-ui; backdrop-filter:blur(4px)}
+  #gearBox button.on{background:#ff8a3a; box-shadow:0 0 12px #ffb36a}
+  #gearLbl{color:#fff; font:800 12px system-ui; text-shadow:0 1px 3px #000}
 </style>
 
 <canvas id="gl"></canvas>
@@ -153,7 +159,9 @@
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
 <button id="btnExit" title="나가기" hidden>←</button>
 <button id="btnEmote" title="리액션">😀</button>
+<button id="btnTalk" hidden>💬 말 걸기</button>
 <button id="btnCarExit" title="내리기" hidden>🚗 내리기</button>
+<div id="gearBox" hidden><div id="gearLbl">기어</div><button data-g="5">5</button><button data-g="4">4</button><button data-g="3">3</button><button data-g="2">2</button><button data-g="1">1</button></div>
 <button id="btnStory" title="이 방의 사연" hidden>📖</button>
 <div id="storyCard"></div>
 <div id="scrfade"></div>
@@ -1055,7 +1063,8 @@ const BUILDINGS=[   // 가로 1줄(1×4): 왼→오
   {id:'jai',   emoji:'🏢', label:'집',         style:'shop',    c1:'#4a6aa0', c2:'#1e3357', px: 0.86,pz:7.6},
   {id:'letter',emoji:'💌', label:'편지',       style:'cottage', c1:'#c25a6e', c2:'#6e2c3f', px: 2.6, pz:7.6}
 ];
-const TOWN={minX:-34, maxX:34, minZ:-8, maxZ:170};   // 넓어진 마을(기존 코어 x±9.5,z-3..22 는 그대로 중앙에 포함)
+const TOWN={minX:-68, maxX:68, minZ:-16, maxZ:340};   // 땅 4배(가로·세로 각 2배)
+const _OLD_TOWN={minX:-34, maxX:34, minZ:-8, maxZ:170};   // 넓어진 마을(기존 코어 x±9.5,z-3..22 는 그대로 중앙에 포함)
 // 의사 3D 투영(바닥 평면). 카메라는 플레이어 뒤·위에서 앞을 바라봄.
 const CAM_H=1.42, CAM_BACK=2.4;
 function HOR(){ return H*0.30; } function FOCAL(){ return H*0.74; }
@@ -1117,6 +1126,14 @@ function enterRoom(id,door){ lastDoor=door||null; joy.active=false; emoteOpen=fa
   if(isRoom3(id)){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;
     if(window.engine3d) window.engine3d.enterRoom(id); showStory(id); }
   setRoomUI(); }); }
+// ── 방 안에서 다른 방(층/뒷방)으로 이동 ──
+function gotoRoom(to,sx,sz){ joy.active=false; speech=null; bubbles.length=0;
+  transition(()=>{ MODE=to; P.px=sx; P.pz=sz; P.vx=P.vz=0; M3.px=sx-0.55; M3.pz=sz+0.15; D3.px=sx+0.55; D3.pz=sz+0.1; P.moving=M3.moving=D3.moving=false;
+    if(window.engine3d) window.engine3d.enterRoom(to); showStory(to); setRoomUI(); }); }
+function roomBack(){ const mt=(window.ROOM_META||{})[MODE]; if(!mt||!mt.parent){ exitToHub(); return; }
+  const PT=(window.ROOM_PORTALS||{})[mt.parent]||[]; const q=PT.find(o=>o.to===MODE);
+  let sx=0, sz=1.25; if(mt.backAt){ sx=mt.backAt[0]; sz=mt.backAt[1]; } else if(q){ const dx=0-q.x, dz=1.25-q.z, d=Math.hypot(dx,dz)||1, k=q.r+0.55; sx=q.x+dx/d*k; sz=q.z+dz/d*k; }
+  gotoRoom(mt.parent,sx,sz); }
 function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; { const q=COL.resolve(ex,ez,0.3), q2=COL.resolve(q[0]+0.42,q[1]-0.5,0.2), q3=COL.resolve(q[0]-0.5,q[1]-0.12,0.24); P.px=q[0]; P.pz=q[1]; P.vx=0; P.vz=0; D3.px=q2[0]; D3.pz=q2[1]; M3.px=q3[0]; M3.pz=q3[1]; } } joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
@@ -1223,9 +1240,10 @@ function updateRoom3(dt){
   const s=Math.min(1,dt*14);
   P.vx+=(tvx-P.vx)*s; P.vz+=(tvz-P.vz)*s;
   P.px+=P.vx*dt; P.pz+=P.vz*dt;
-  if(P.pz<=ROOM3.minZ+0.03 && joy.dy>0.35){ exitToHub(); return; }  // 앞으로 밀면 허브로
+  if(P.pz<=ROOM3.minZ+0.03 && joy.dy>0.35){ roomBack(); return; }  // 앞으로 밀면 상위 방/허브로
   P.px=Math.max(ROOM3.minX,Math.min(ROOM3.maxX,P.px));
   P.pz=Math.max(ROOM3.minZ,Math.min(ROOM3.maxZ,P.pz));
+  { const PT=window.ROOM_PORTALS&&ROOM_PORTALS[MODE]; if(PT) for(const q of PT){ if(Math.hypot(P.px-q.x,P.pz-q.z)<q.r){ const mt=(window.ROOM_META||{})[q.to], sp=(mt&&mt.spawn)||[0,0.6]; gotoRoom(q.to,sp[0],sp[1]); return; } } }
   P.moving=Math.hypot(P.vx,P.vz)>0.08;
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;
   if(P.moving)P.bob+=dt*10; else P.bob*=0.7;
@@ -1985,6 +2003,7 @@ function updateNearest(){
   if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
   for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
   { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d<bestD){ bestD=d; nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
+  if(window.EVENTS_API){ const E=EVENTS_API.nearHuman(P.px,P.pz,2.0); if(E && E.d<bestD){ bestD=E.d; nearest={npc:E.e,verb:'말 걸기',kind:'npc'}; } }
   { const d=Math.hypot(P.px-D3.px,P.pz-D3.pz); if(d<1.3 && d<bestD){ bestD=d; nearest={who:'dog',verb:'말 걸기',kind:'dog'}; } }
   if(window.CAR && !CAR.driving){ const d=Math.hypot(P.px-CAR.x,P.pz-CAR.z); if(d<2.2){ bestD=-1; nearest={px:CAR.x,pz:CAR.z,verb:'🚗 타다',kind:'car'}; } }
   for(const o of SCENERY){ if(o.t!=='bench' && o.t!=='tree') continue; if(bestD<0) break; const rng=o.t==='bench'?1.5:1.25;
@@ -1993,12 +2012,24 @@ function updateNearest(){
 // 🚗 타다 / 내리기
 function boardCar(){ if(!window.CAR || CAR.driving || transitioning) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
 function leaveCar(){ if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
-function setCarUI(){ const b=document.getElementById('btnCarExit'); if(b) b.hidden=!(window.CAR && CAR.driving && MODE==='hub'); }
+function setCarUI(){ const b=document.getElementById('btnCarExit'); if(b) b.hidden=!(window.CAR && CAR.driving && MODE==='hub');
+  const gb=document.getElementById('gearBox'); if(gb){ gb.hidden=!(window.CAR && CAR.driving && MODE==='hub'); refreshGear(); } }
+function refreshGear(){ const gb=document.getElementById('gearBox'); if(!gb||!window.CAR) return; gb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.g===CAR.gear)); const l=document.getElementById('gearLbl'); if(l) l.textContent=CAR.gear+'단'; }
+(function(){ const gb=document.getElementById('gearBox'); if(!gb) return; gb.addEventListener('pointerdown',e=>e.stopPropagation());
+  gb.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); if(window.CAR){ CAR.gear=+b.dataset.g; refreshGear(); } })); })();
 (function(){ const b=document.getElementById('btnCarExit'); if(b){ b.addEventListener('click',leaveCar); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
+let _talkTxt='';
+function updateTalkBtn(){ const b=document.getElementById('btnTalk'); if(!b) return;
+  const show=!!nearest && MODE==='hub' && !emoteOpen && !(window.CAR&&CAR.driving);
+  if(b.hidden===show) b.hidden=!show;
+  if(show){ const t=(nearest.kind==='building'?'🚪 ':nearest.kind==='car'?'':'💬 ')+nearest.verb; if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
+(function(){ const b=document.getElementById('btnTalk'); if(b){ b.addEventListener('click',e=>{ e.stopPropagation(); triggerNearest(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
+const NPC_REPLY=['안녕하세요! 오늘 날씨 좋네요~','어서 와요! 구경 잘 하세요.','요즘 마을이 점점 커져서 길을 자꾸 잃어버려요.','저기 산에 올라가 보셨어요? 경치가 끝내줘요!','차 조심하세요! 얼마 전에도 사고가 났어요.','스린야시장 가보셨어요? 닭튀김이 최고예요.','성균관대 근처에 이상한 연구실이 생겼대요.','오늘도 좋은 하루 보내세요 ☺️','여긴 평화로운 마을이에요.','같이 사진 찍을래요? 📷'];
 function triggerNearest(){
   if(!nearest) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
   if(nearest.kind==='car'){ boardCar(); return; }
+  if(nearest.kind==='npc' && window.EVENTS_API){ const e=nearest.npc; EVENTS_API.talk(e, NPC_REPLY[(Math.random()*NPC_REPLY.length)|0], P); return; }
   const lines=SPEECH[nearest.kind]||['안녕!'];
   speech={ who:nearest.who, px:nearest.px, pz:nearest.pz, lines:[lines[(Math.random()*lines.length)|0]], t0:performance.now(), dur:2600 };
 }
@@ -2050,7 +2081,8 @@ function drawChip(sx,sy,text){
   return {x,y,w,h};
 }
 function drawNearestChip(ts){
-  chipRect=null; if(!nearest || emoteOpen) return;
+  chipRect=null; updateTalkBtn(); return;   // 말 걸기 등은 왼쪽 아래 전용 버튼(#btnTalk)으로 이동
+  if(!nearest || emoteOpen) return;
   const hd = nearest.who ? actorHead(nearest.who) : (function(){ if(nearest.kind==='car' && window.engine3d){ const t=engine3d.toScreen(nearest.px,1.7,nearest.pz); return {x:t.x,y:t.y+6,s:0}; } { const h=_h3(nearest.px,nearest.pz,1.25); if(h) return h; } const pr=proj(nearest.px,nearest.pz); return {x:pr.sx,y:pr.sy,s:pr.sc*0.2}; })();
   const bob=Math.sin(ts/300)*3;
   chipRect=drawChip(Math.max(70,Math.min(W-70,hd.x)), Math.max(96,hd.y - hd.s*2.0 - 6 + bob), nearest.kind==='car'?nearest.verb:('ⓐ '+nearest.verb));
@@ -2359,6 +2391,7 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/collide.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/terrain.js"></script>
+<script src="js/worldext.js"></script>
 <script src="js/characters.js"></script>
 <script src="js/buildings.js"></script>
 <script src="js/rooms.js"></script>
@@ -2375,3 +2408,9 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/stories_a.js"></script>
 <script src="js/stories_b.js"></script>
 <script src="js/car.js"></script>
+<script src="js/events.js"></script>
+<script src="js/lab.js"></script>
+<script src="js/interiors_x.js"></script>
+<script src="js/yeosu.js"></script>
+<script src="js/dongtan.js"></script>
+<script src="js/district_x.js"></script>

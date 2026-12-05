@@ -1185,6 +1185,8 @@ function updateRoomActors(dt){
 const WALK=1.87;  // 걷는 속도(월드단위/초) — 기존 5.6에서 1/3로 낮춤
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
+  // ⛵ 보트 탑승 중(여수): 조이스틱이 배를 몬다
+  if(window.BOAT && BOAT.riding){ BOAT.drive(dt,joy,P,M3,D3); window.CAM_MOVE={vx:BOAT.vx||0, vz:BOAT.vz||0, ref:WALK, extra:0.7}; updateNearest(); return; }
   // 🚗 운전 중: 조이스틱이 차를 몬다(출입구 자동 입장 없음)
   if(window.CAR && CAR.driving){
     CAR.drive(dt,joy,P,M3,D3);
@@ -2001,6 +2003,7 @@ function popBubble(emoji,who){ bubbles.push({emoji,who,t0:performance.now(),dur:
 function updateNearest(){
   nearest=null; let bestD=1e9;
   if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
+  if(window.BOAT){ if(BOAT.riding) return; const dk=BOAT.dock; if(dk){ const d=Math.hypot(P.px-dk.x,P.pz-dk.z); if(d<(dk.r||2.6)){ bestD=-1; nearest={px:dk.x,pz:dk.z,verb:'⛵ 배 타기',kind:'boat'}; } } }
   for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
   { const d=Math.hypot(P.px-M3.px,P.pz-M3.pz); if(d<1.5 && d<bestD){ bestD=d; nearest={who:'man',verb:'말 걸기',kind:'man'}; } }
   if(window.EVENTS_API){ const E=EVENTS_API.nearHuman(P.px,P.pz,2.0); if(E && E.d<bestD){ bestD=E.d; nearest={npc:E.e,verb:'말 걸기',kind:'npc'}; } }
@@ -2011,9 +2014,10 @@ function updateNearest(){
 }
 // 🚗 타다 / 내리기
 function boardCar(){ if(!window.CAR || CAR.driving || transitioning) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
-function leaveCar(){ if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
-function setCarUI(){ const b=document.getElementById('btnCarExit'); if(b) b.hidden=!(window.CAR && CAR.driving && MODE==='hub');
-  const gb=document.getElementById('gearBox'); if(gb){ gb.hidden=!(window.CAR && CAR.driving && MODE==='hub'); refreshGear(); } }
+function leaveCar(){ if(window.BOAT && BOAT.riding){ joy.active=false; joy.dx=joy.dy=0; BOAT.park(P,M3,D3); setCarUI(); return; }
+  if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
+function setCarUI(){ const b=document.getElementById('btnCarExit'); const rb=!!(window.BOAT&&BOAT.riding); if(b){ b.hidden=!(((window.CAR && CAR.driving)||rb) && MODE==='hub'); b.textContent=rb?'⛵ 내리기':'🚗 내리기'; }
+  const gb=document.getElementById('gearBox'); if(gb){ gb.hidden=!(window.CAR && CAR.driving && !rb && MODE==='hub'); refreshGear(); } }
 function refreshGear(){ const gb=document.getElementById('gearBox'); if(!gb||!window.CAR) return; gb.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.g===CAR.gear)); const l=document.getElementById('gearLbl'); if(l) l.textContent=CAR.gear+'단'; }
 (function(){ const gb=document.getElementById('gearBox'); if(!gb) return; gb.addEventListener('pointerdown',e=>e.stopPropagation());
   gb.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{ e.stopPropagation(); if(window.CAR){ CAR.gear=+b.dataset.g; refreshGear(); } })); })();
@@ -2022,13 +2026,14 @@ let _talkTxt='';
 function updateTalkBtn(){ const b=document.getElementById('btnTalk'); if(!b) return;
   const show=!!nearest && MODE==='hub' && !emoteOpen && !(window.CAR&&CAR.driving);
   if(b.hidden===show) b.hidden=!show;
-  if(show){ const t=(nearest.kind==='building'?'🚪 ':nearest.kind==='car'?'':'💬 ')+nearest.verb; if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
+  if(show){ const t=(nearest.kind==='building'?'🚪 ':(nearest.kind==='car'||nearest.kind==='boat')?'':'💬 ')+nearest.verb; if(t!==_talkTxt){ _talkTxt=t; b.textContent=t; } } }
 (function(){ const b=document.getElementById('btnTalk'); if(b){ b.addEventListener('click',e=>{ e.stopPropagation(); triggerNearest(); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 const NPC_REPLY=['안녕하세요! 오늘 날씨 좋네요~','어서 와요! 구경 잘 하세요.','요즘 마을이 점점 커져서 길을 자꾸 잃어버려요.','저기 산에 올라가 보셨어요? 경치가 끝내줘요!','차 조심하세요! 얼마 전에도 사고가 났어요.','스린야시장 가보셨어요? 닭튀김이 최고예요.','성균관대 근처에 이상한 연구실이 생겼대요.','오늘도 좋은 하루 보내세요 ☺️','여긴 평화로운 마을이에요.','같이 사진 찍을래요? 📷'];
 function triggerNearest(){
   if(!nearest) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
   if(nearest.kind==='car'){ boardCar(); return; }
+  if(nearest.kind==='boat'){ joy.active=false; joy.dx=joy.dy=0; BOAT.board(P,M3,D3); nearest=null; setCarUI(); popBubble('⛵','hero'); return; }
   if(nearest.kind==='npc' && window.EVENTS_API){ const e=nearest.npc; EVENTS_API.talk(e, NPC_REPLY[(Math.random()*NPC_REPLY.length)|0], P); return; }
   const lines=SPEECH[nearest.kind]||['안녕!'];
   speech={ who:nearest.who, px:nearest.px, pz:nearest.pz, lines:[lines[(Math.random()*lines.length)|0]], t0:performance.now(), dur:2600 };

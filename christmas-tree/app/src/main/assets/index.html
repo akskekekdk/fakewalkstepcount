@@ -143,6 +143,7 @@
   #gearBox button{width:46px; height:42px; border-radius:12px; border:2px solid #fff; background:rgba(40,60,90,.55); color:#fff; font:900 20px system-ui; backdrop-filter:blur(4px)}
   #gearBox button.on{background:#ff8a3a; box-shadow:0 0 12px #ffb36a}
   #floorBox{position:fixed; right:10px; top:90px; bottom:90px; width:62px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; z-index:30; padding:4px; background:rgba(20,26,40,.55); border-radius:14px; backdrop-filter:blur(4px); -webkit-overflow-scrolling:touch}
+  #floorBox .tabs{display:flex; gap:3px; flex:none} #floorBox .tabs button{flex:1; height:30px; font-size:14px}
   #floorBox .ft{color:#cfe; font:800 11px system-ui; text-align:center; padding:2px 0}
   #floorBox button{flex:none; height:34px; border-radius:9px; border:1px solid rgba(255,255,255,.6); background:rgba(255,255,255,.12); color:#fff; font:800 15px system-ui}
   #floorBox button.on{background:#ff8a3a; border-color:#fff}
@@ -1091,11 +1092,16 @@ function initWorld(){ hero.x=W*0.5; hero.y=H*0.72; dog.x=W*0.4; dog.y=H*0.77; ma
 let _floorKey='';
 function updateFloorBox(){ const fb=document.getElementById('floorBox'); if(!fb) return; const mt=(window.ROOM_META||{})[MODE], fl=mt&&mt.floors;
   if(!fl||MODE==='hub'){ fb.hidden=true; _floorKey=''; return; }
-  const key=fl.label+'|'+MODE; fb.hidden=false;
+  if(fl.tower) window.FLOOR_TOWER=fl.tower;                         // 마지막으로 탄 타워 기억(공용층에서 7층+ 이동용)
+  const sel=fl.towers?(window.FLOOR_TOWER||fl.towers[0].k):null;
+  const key=fl.label+'|'+MODE+'|'+sel; fb.hidden=false;
   if(key!==_floorKey){ _floorKey=key; fb.innerHTML='<div class="ft">'+fl.label+'<br>엘리베이터</div>';
-    for(let n=fl.n;n>=1;n--){ const b=document.createElement('button'); b.textContent=n+'F'; b.dataset.f=n; if(fl.id(n)===MODE){ b.className='on'; setTimeout(()=>b.scrollIntoView({block:'center'}),0); }
+    if(fl.towers){ const row=document.createElement('div'); row.className='tabs';
+      fl.towers.forEach(t=>{ const tb=document.createElement('button'); tb.textContent=t.label; tb.className=(t.k===sel?'on':''); tb.addEventListener('pointerdown',e=>e.stopPropagation()); tb.addEventListener('click',e=>{ e.stopPropagation(); window.FLOOR_TOWER=t.k; _floorKey=''; updateFloorBox(); }); row.appendChild(tb); }); fb.appendChild(row); }
+    for(let n=fl.n;n>=1;n--){ const b=document.createElement('button'); b.textContent=n+'F'; const to0=fl.id(n,sel); if(to0===MODE){ b.className='on'; setTimeout(()=>b.scrollIntoView({block:'center'}),0); }
+      if(fl.towers&&n<=6) b.style.borderColor='#7ab0ff';
       b.addEventListener('pointerdown',e=>e.stopPropagation());
-      b.addEventListener('click',e=>{ e.stopPropagation(); const to=fl.id(n); if(to===MODE||transitioning) return; const m2=(window.ROOM_META||{})[to], sp=(m2&&m2.spawn)||[0,0.9]; gotoRoom(to,sp[0],sp[1]); });
+      b.addEventListener('click',e=>{ e.stopPropagation(); const to=fl.id(n,sel); if(to===MODE||transitioning) return; const m2=(window.ROOM_META||{})[to], sp=(m2&&m2.spawn)||[0,0.9]; gotoRoom(to,sp[0],sp[1]); });
       fb.appendChild(b); } } }
 function setRoomUI(){
   updateFloorBox();

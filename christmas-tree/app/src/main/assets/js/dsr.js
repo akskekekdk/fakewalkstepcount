@@ -22,15 +22,18 @@ var FONT='"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic
 var CX0=13, CZ0=192;                       // 캠퍼스 중심
 window.WORLD_RESERVE.push([CX0,CZ0,29]);
 var TW=[
-  {k:'dsr',name:'DSR TOWER',kr:'삼성전자 DSR타워',dept:'반도체 R&D 센터',x:-1.5, glass:'#2b4f88',acc:0x2a5ac8,accS:'#7ab0ff',shape:0},
+  {k:'dsr',name:'DSR TOWER',kr:'삼성전자 DSR타워',dept:'반도체 설계(Design) 센터',x:-1.5, glass:'#2b4f88',acc:0x2a5ac8,accS:'#7ab0ff',shape:0},
   {k:'a',  name:'A TOWER',  kr:'삼성전자 A타워',  dept:'메모리 개발실',   x:7.2,  glass:'#2f6f8c',acc:0x2a9a8a,accS:'#7ae8d8',shape:1},
   {k:'b',  name:'B TOWER',  kr:'삼성전자 B타워',  dept:'파운드리·공정기술',x:15.9, glass:'#3b4c80',acc:0x8a4ac0,accS:'#c8a0ff',shape:2},
   {k:'c',  name:'C TOWER',  kr:'삼성전자 C타워',  dept:'테스트·패키징',   x:24.6, glass:'#4a6074',acc:0xc07a2a,accS:'#ffc27a',shape:3}
 ];
 var TZ=203, THW=2.9, THD=2.9, FLOORS=29, FH=1.18, PODH=3.4;
 var DOORZ=TZ-THD-1.9;                       // 현관 앞(포디움 전면 바깥)
-function entryId(t){ return 'dsr_'+t.k; }
-function floorId(t,n){ return n===1?entryId(t):'dsr_'+t.k+'_f'+n; }
+var SH={k:'abc',name:'A·B·C TOWER',kr:'삼성전자 A·B·C타워 공용',dept:'A·B·C 타워 공용층 (1~6F)',x:15.9,glass:'#3b4c80',acc:0x2a5ac8,accS:'#7ab0ff',shape:0};
+function isAbc(t){ return t.k==='a'||t.k==='b'||t.k==='c'; }
+function entryId(t){ return 'dsr_'+t.k; }          // 문/미니맵 id (방 id 아님)
+// DSR 은 단독 29층, A·B·C 는 1~6층 공용(dsr_abc*) + 7~29층 타워별
+function floorId(t,n){ if(t.k==='dsr') return n===1?'dsr_dsr':'dsr_dsr_f'+n; if(t.k==='abc'||n<=6) return n===1?'dsr_abc':'dsr_abc_f'+n; return 'dsr_'+t.k+'_f'+n; }
 function twOf(k){ for(var i=0;i<TW.length;i++) if(TW[i].k===k) return TW[i]; return TW[0]; }
 
 /* ═════════════ 외관 ═════════════ */
@@ -72,7 +75,7 @@ G3.register('dsrcampus',{
     B(5,.09,22,0xb4babf,CX0,.052,186);
 
     TW.forEach(function(tw,ti){
-      var bodyH=FLOORS*FH, H=bodyH;
+      var pod=isAbc(tw)?6*FH:PODH, bodyH=(isAbc(tw)?FLOORS-6:FLOORS)*FH, H=bodyH;   // A·B·C: 6층 높이 공용 포디움 위에 7~29층
       // 커튼월
       var map=wallTex(tw,false), em=wallTex(tw,true);
       var wm=G3.curveMat(new T.MeshStandardMaterial({map:map,emissiveMap:em,emissive:0xffffff,emissiveIntensity:0,roughness:.28,metalness:.15}));
@@ -81,16 +84,16 @@ G3.register('dsrcampus',{
       function tower(w,d,h,y0,x,z){ var b=new T.Mesh(new T.BoxGeometry(w,h,d),[wm,wm,roofM,roofM,wm,wm]); b.position.set(x,y0+h/2,z); g.add(b); return b; }
       var cx=tw.x;
       var topY;
-      if(tw.shape===0){ tower(5.4,5.4,H,PODH,cx,TZ); B(4.2,1.4,4.2,0x7a8896,cx,PODH+H+.7,TZ); topY=PODH+H+1.4; }
-      else if(tw.shape===1){ tower(5.0,5.4,H,PODH,cx,TZ); var sl=B(5.0,.4,5.8,0x7a8896,cx,PODH+H+.4,TZ); sl.rotation.x=.18; topY=PODH+H+.9; B(1.2,2.2,1.2,0x9aa6b2,cx+1.2,topY+1.1,TZ-.8); topY+=2.2; }
-      else if(tw.shape===2){ var h1=H*.68; tower(5.6,5.6,h1,PODH,cx,TZ); tower(4.2,4.2,H-h1,PODH+h1,cx,TZ); B(3.4,.8,3.4,0x7a8896,cx,PODH+H+.4,TZ); topY=PODH+H+.8; }
-      else { tower(2.9,5.4,H,PODH,cx-1.35,TZ); tower(2.9,5.4,H*.86,PODH,cx+1.35,TZ); B(3.2,.5,5.8,0x7a8896,cx-1.35,PODH+H+.25,TZ); topY=PODH+H+.5; }
+      if(tw.shape===0){ tower(5.4,5.4,H,pod,cx,TZ); B(4.2,1.4,4.2,0x7a8896,cx,pod+H+.7,TZ); topY=pod+H+1.4; }
+      else if(tw.shape===1){ tower(5.0,5.4,H,pod,cx,TZ); var sl=B(5.0,.4,5.8,0x7a8896,cx,pod+H+.4,TZ); sl.rotation.x=.18; topY=pod+H+.9; B(1.2,2.2,1.2,0x9aa6b2,cx+1.2,topY+1.1,TZ-.8); topY+=2.2; }
+      else if(tw.shape===2){ var h1=H*.68; tower(5.6,5.6,h1,pod,cx,TZ); tower(4.2,4.2,H-h1,pod+h1,cx,TZ); B(3.4,.8,3.4,0x7a8896,cx,pod+H+.4,TZ); topY=pod+H+.8; }
+      else { tower(2.9,5.4,H,pod,cx-1.35,TZ); tower(2.9,5.4,H*.86,pod,cx+1.35,TZ); B(3.2,.5,5.8,0x7a8896,cx-1.35,pod+H+.25,TZ); topY=pod+H+.5; }
       // 옥상 설비/안테나
       CY(.9,.9,.7,0xaab4be,cx+.8,topY+.35,TZ+.9,16); B(1.4,.6,1.0,0x98a4b0,cx-.8,topY+.3,TZ-.6);
       CY(.04,.04,3.2,0xdadde2,cx-1.0,topY+1.6,TZ+1.0,6); var beacon=CY(.12,.12,.12,0xff3a3a,cx-1.0,topY+3.2,TZ+1.0,8); beacon.material.emissive=new T.Color(0xff0000); ext.fx.push({m:beacon.material,ph:ti});
       // 포디움(2층 높이 로비) + 유리 입구
-      B(6.8,PODH,6.8,0x5a6a7c,cx,PODH/2,TZ);
-      B(6.9,.28,6.9,tw.acc,cx,PODH+.02,TZ);
+      B(6.8,pod,6.8,0x5a6a7c,cx,pod/2,TZ);
+      B(6.9,.28,6.9,tw.acc,cx,pod+.02,TZ);
       var pw=G3.mat(0x9fd6e6,{roughness:.2}); pw.emissive=new T.Color(0xfff0b8); pw.emissiveIntensity=0; ext.lamps.push(pw);
       var gl1=new T.Mesh(new T.BoxGeometry(5.6,2.3,.1),pw); gl1.position.set(cx,1.55,TZ-THD-.5); g.add(gl1);
       B(5.7,.14,.16,0xe8eef2,cx,2.78,TZ-THD-.5); [-2.8,-.95,.95,2.8].forEach(function(dx){ B(.08,2.3,.14,0xe8eef2,cx+dx,1.55,TZ-THD-.5); });
@@ -101,14 +104,17 @@ G3.register('dsrcampus',{
       sign(4.6,.9,function(c,W,H){ c.fillStyle='#0d1b3a'; c.fillRect(0,0,W,H); c.fillStyle=tw.accS; c.fillRect(0,H-10,W,10); c.textAlign='center'; c.textBaseline='middle';
         c.fillStyle='#fff'; c.font='900 '+Math.round(H*.5)+'px '+FONT; c.fillText(tw.name,W/2,H*.4,W-30); c.fillStyle=tw.accS; c.font='700 '+Math.round(H*.22)+'px '+FONT; c.fillText(tw.kr+' · '+tw.dept,W/2,H*.78,W-30); },
         cx,4.4,TZ-2.84,PI,.5);
-      sign(3.4,1.0,function(c,W,H){ c.fillStyle='rgba(255,255,255,0)'; c.clearRect(0,0,W,H); samsungLogo(c,W,H); },cx,PODH+H*.86,TZ-(tw.shape===2?2.16:2.76),PI,.6);
+      sign(3.4,1.0,function(c,W,H){ c.fillStyle='rgba(255,255,255,0)'; c.clearRect(0,0,W,H); samsungLogo(c,W,H); },cx,pod+H*.86,TZ-(tw.shape===2?2.16:2.76),PI,.6);
       sign(1.1,5.4,function(c,W,H){ c.fillStyle='#0d1b3a'; c.fillRect(0,0,W,H); c.fillStyle=tw.accS; c.textAlign='center'; c.textBaseline='middle'; var tx=tw.name.replace(' TOWER','').replace('TOWER','').trim()||'DSR'; c.font='900 '+Math.round(W*.62)+'px '+FONT; for(var i=0;i<tx.length;i++) c.fillText(tx[i],W/2,H*(.14+i*.11)); c.fillStyle='#fff'; c.font='800 '+Math.round(W*.3)+'px '+FONT; c.fillText('TOWER',W/2,H*.82); },
-        cx+(tw.shape===1?2.56:(tw.shape===0?2.76:2.86)),PODH+7.0,TZ,PI/2,.4);
+        cx+(tw.shape===1?2.56:(tw.shape===0?2.76:2.86)),pod+7.0,TZ,PI/2,.4);
       // 충돌 + 출입구 + 미니맵
       COL.box(cx,TZ,3.35,3.35);
-      COL.door({id:entryId(tw),room:entryId(tw),x:cx,z:DOORZ,r:.55});
+      COL.door({id:entryId(tw),room:floorId(tw,1),x:cx,z:DOORZ,r:.55});
       window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:entryId(tw),name:tw.kr,x:cx,z:TZ,hw:3.4,hd:3.4,door:{x:cx,z:DOORZ},theme:'landmark'});
     });
+    // A·B·C 공용 6층 포디움: 세 타워 사이를 이어 줌
+    [11.55,20.25].forEach(function(mx){ B(2.1,6*FH,6.8,0x5a6a7c,mx,3*FH,TZ); B(2.2,.28,6.9,0x2a5ac8,mx,6*FH+.02,TZ); COL.box(mx,TZ,1.05,3.35); });
+    sign(7.0,.8,function(c,W,H){ c.fillStyle='#0d1b3a'; c.fillRect(0,0,W,H); c.fillStyle='#7ab0ff'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 '+Math.round(H*.5)+'px '+FONT; c.fillText('A·B·C 공용 1~6F · 7F~ 타워별',W/2,H/2,W-30); },15.9,6*FH+.6,TZ-3.5,PI,.4);
 
     // ── 광장: 분수 / 가로수 / 셔틀 정류장 / 흡연구역 / 커피트럭 / 가로등 ──
     var FX=CX0, FZ=187.5;
@@ -228,6 +234,7 @@ var NAMES=['김과장','박대리','이책임','최수석','정사원','한주�
 var LINES={
   all:['야근 3일차…','빌드 또 깨졌네…','커피… 커피 한 잔만…','집에 가고 싶다','이거 내일 데모인데','퇴근이 뭐예요?','릴리즈 노트… 쓰다 잠들었네','수율이… 수율이…','어제가 오늘이고 오늘이 어제…','눈이 안 떠져…','샤워 언제 했더라','주말? 그게 뭐죠'],
   lab:['웨이퍼 또 깨졌네…','이 장비 점검 중인데…','로트 번호가 뭐였지…','클린룸 3일째…'],
+  design:['타이밍이 안 맞네…','DRC 에러 또 떴어…','레이아웃 다시 짜야 돼…','테이프아웃이 내일인데…','시뮬레이션 3일째 도는 중…','P&R 결과가 또 망했어…','이 마진으로 되겠냐…'],
   meet:['다음 슬라이드…','회의가 회의를 부르네','회의록은 누가…','네? 방금 뭐라고…'],
   sleep:['5분만… 5분만…','퇴근 안 하고 출근한 기분','자도 잔 게 아냐…'],
   eat:['이게 점심인지 야식인지…','식권이 남았네…','국이 짜다… 그래도 먹자']
@@ -263,7 +270,7 @@ function base(ctx){
   [[0.9],[2.3]].forEach(function(zz){ var m=new T.Mesh(new T.PlaneGeometry(1.15,.9),lit(G3b,vt,.55)); m.position.set(2.69,1.75,zz[0]+.0); m.rotation.y=-PI/2; g.add(m); X.bx(g,.04,.98,1.22,0x8a8c80,2.68,1.75,zz[0]); });
   // 계단 포털 + 나가기
   var P=[];
-  if(n<FLOORS){ var d1=X.M(X.CYLG(.4,.4,.03,20),X.EMI(0xffe08a,0xffd060,.9),g,-1.75,.02,.4); pulse.push(d1); var tg=X.tag('▲ '+(n+1)+'층 계단',null,'#ffe08a'); tg.position.set(-1.75,.7,.4); tg.scale.set(.95,.27,1); g.add(tg); P.push({x:-1.75,z:.4,r:.4,to:floorId(tw,n+1),label:(n+1)+'층'}); }
+  if(n<FLOORS && !(tw.k==='abc' && n===6)){ var d1=X.M(X.CYLG(.4,.4,.03,20),X.EMI(0xffe08a,0xffd060,.9),g,-1.75,.02,.4); pulse.push(d1); var tg=X.tag('▲ '+(n+1)+'층 계단',null,'#ffe08a'); tg.position.set(-1.75,.7,.4); tg.scale.set(.95,.27,1); g.add(tg); P.push({x:-1.75,z:.4,r:.4,to:floorId(tw,n+1),label:(n+1)+'층'}); }
   if(n>1){ var d2=X.M(X.CYLG(.4,.4,.03,20),X.EMI(0x8ae0ff,0x60c8ff,.9),g,1.75,.02,.4); pulse.push(d2); var tg2=X.tag('▼ '+(n-1)+'층 계단',null,'#9ae0ff'); tg2.position.set(1.75,.7,.4); tg2.scale.set(.95,.27,1); g.add(tg2); P.push({x:1.75,z:.4,r:.4,to:floorId(tw,n-1),label:(n-1)+'층'}); }
   window.ROOM_PORTALS[floorId(tw,n)]=P;
   var ex=X.M(X.CYLG(.4,.4,.03,20),X.EMI(0xffe08a,0xffd060,.7),g,0,.02,-.05); ex.scale.set(1.2,1,1.2);
@@ -355,6 +362,18 @@ function F_lab(ctx){ var X=ctx.X,r=ctx.r,g=ctx.g,tw=ctx.tw,n=ctx.n;
   litter(g,X,r,.5,.01,1.6); litter(g,X,r,-.8,.01,2.0); ctx.extra=LINES.lab;
   ctx.upd=function(dt,t){ for(var i=0;i<tools.length;i++) tools[i].material.emissiveIntensity=(Math.sin(t*4+i*1.7)>0)?1.5:.2; }; }
 
+/* ── 설계 랩(DSR): 칩 레이아웃·타이밍 리포트 모니터월 ── */
+function F_design(ctx){ var X=ctx.X,r=ctx.r,g=ctx.g,G3b=ctx.G3b,n=ctx.n; F_office(ctx);
+  var lay=X.cv(768,256,function(c,W,H){ c.fillStyle='#08121c'; c.fillRect(0,0,W,H);
+    var s=n*977+13; function rn(){ s=(Math.imul(s,1664525)+1013904223)>>>0; return s/4294967296; }
+    var cols=['#3ad0ff','#ff6aa0','#ffd24a','#7aff9a','#b890ff'];
+    for(var i=0;i<70;i++){ c.fillStyle=cols[i%5]+'55'; c.fillRect(rn()*W,rn()*H,10+rn()*70,6+rn()*28); }
+    c.strokeStyle='#3ad0ff'; c.lineWidth=1; for(i=0;i<40;i++){ c.beginPath(); var x0=rn()*W,y0=rn()*H; c.moveTo(x0,y0); c.lineTo(x0+rn()*120-60,y0); c.lineTo(x0+rn()*120-60,y0+rn()*60-30); c.stroke(); }
+    c.fillStyle='#ff4a4a'; c.font='700 18px '+FONT; c.fillText('DRC ERR: '+(30+(n*13)%90),12,H-12); c.fillStyle='#7aff9a'; c.fillText('WNS -0.0'+(n%9+1)+'ns',W-150,H-12); });
+  var pm=new T.Mesh(new T.PlaneGeometry(2.6,.9),lit(G3b,lay,.9)); pm.position.set(0,1.85,3.56); pm.rotation.y=PI; g.add(pm); X.bx(g,2.7,1.0,.05,0x2a2a30,0,1.85,3.6);
+  X.board(g,2.2,.28,[['TAPE-OUT D-'+(n%5+1)+' · DSR 설계',.62,'#ffd24a','900']],{bg:'#14202c'},0,2.5,3.55,PI);
+  ctx.extra=LINES.design; ctx.title='설계 랩 · 반도체 설계(Design)'; }
+
 /* ── 회의실층 ── */
 function F_meeting(ctx){ var X=ctx.X,r=ctx.r,g=ctx.g,n=ctx.n;
   var rm=X.grp(g,0,0,3.0); X.bx(rm,4.6,.1,.04,0x8a9098,0,2.2,0); X.bx(rm,4.6,1.5,.03,0xbfe0e8,0,1.4,-.55,{transparent:true,opacity:.22}); X.bx(rm,.06,2.2,1.2,0x8a9098,-2.3,1.1,0); X.bx(rm,.06,2.2,1.2,0x8a9098,2.3,1.1,0);
@@ -409,32 +428,37 @@ function F_roof(ctx){ var X=ctx.X,r=ctx.r,g=ctx.g,G3b=ctx.G3b; ctx.pal={floor:0x
 /* ═════════════ 층 방 빌더 ═════════════ */
 function kindOf(n){ if(n===1) return 'lobby'; if(n===2) return 'cafe'; if(n===3) return 'store'; if(n===29) return 'roof'; if(n===28) return 'exec';
   if(n===10||n===20) return 'sleep'; if(n%7===0) return 'lab'; if(n%9===0) return 'server'; if(n%5===0) return 'meet'; return 'office'; }
-var KT={lobby:'로비 · 보안게이트',cafe:'구내식당',store:'편의점 · 헬스장',roof:'옥상 정원',exec:'임원층',sleep:'휴게·수면실',lab:'클린룸 · 연구랩',server:'서버실',meet:'회의실',office:'개발 사무실'};
+var KT={lobby:'로비 · 보안게이트',cafe:'구내식당',store:'편의점 · 헬스장',roof:'옥상 정원',exec:'임원층',sleep:'휴게·수면실',lab:'클린룸 · 연구랩',design:'설계 랩 · 검증/시뮬레이션',server:'서버실',meet:'회의실',office:'개발 사무실'};
 function build(tw,n,G3b,Kit){
-  var X=K(); X.init(G3b); var kind=kindOf(n), r=RNG(hashS(tw.k+':'+n));
+  var X=K(); X.init(G3b); var kind=kindOf(n), r=RNG(hashS(tw.k+':'+n)); if(tw.k==='dsr'&&kind==='lab') kind='design';
   var ctx={G3b:G3b,Kit:Kit,tw:tw,n:n,r:r,X:X,A:[],extra:[],title:KT[kind]+' · '+tw.dept};
   // pal 은 종류별 함수가 base 이전에 정해야 하므로 선(先)패스
   var pre={sleep:{floor:0x6a6c60,wall:0xaeb09a,side:0xa4a690,light:0xc8d0a0,li:.45},server:{floor:0x6a7078,wall:0xaab4bc,side:0xa0aab2,light:0xbfd8ff,li:.55},exec:{floor:0x7a6a52,wall:0xd4ccb0,side:0xc8c0a4,base:0x5a4a34,light:0xffe8b8,li:.75},roof:{floor:0x7a8a78,wall:0x2a3450,side:0x242c46,base:0x4a5a4a,light:0xaabce8,li:.5}};
   ctx.pal=pre[kind]; var b=base(ctx); ctx.g=b.g; ctx.pulse=b.pulse; ctx.fl=b.fl; ctx.L1=b.L1;
-  var f={lobby:F_lobby,cafe:F_cafeteria,store:F_store,roof:F_roof,exec:F_exec,sleep:F_sleep,lab:F_lab,server:F_server,meet:F_meeting,office:F_office}[kind];
+  var f={design:F_design,lobby:F_lobby,cafe:F_cafeteria,store:F_store,roof:F_roof,exec:F_exec,sleep:F_sleep,lab:F_lab,server:F_server,meet:F_meeting,office:F_office}[kind];
   f(ctx);
   finish(ctx,{x0:-1.5,x1:1.5,z0:.55,z1:1.9,obs:ctx.obs||[]},ctx.upd);
   return ctx.g;
 }
 
 /* ═════════════ 등록 ═════════════ */
-TW.forEach(function(tw){
-  var floors={label:tw.name.replace(' TOWER','')+'타워',n:FLOORS,id:function(n){ return floorId(tw,n); }};
-  for(var n=1;n<=FLOORS;n++){
-    (function(n){
-      var id=floorId(tw,n);
-      var fn=function(G3b,Kit){ return build(tw,n,G3b,Kit); }; fn._xw=1;     // interiors_x 자동 확장 제외
-      R[id]=fn;
-      window.ROOM_META[id]={parent:n===1?undefined:entryId(tw),spawn:[0,.9],floors:floors};
-      if(n===1) delete window.ROOM_META[id].parent;
-      window.ROOM_PORTALS[id]=window.ROOM_PORTALS[id]||[];
-      window.STORIES[id]={t:tw.name+' '+n+'층 · '+KT[kindOf(n)],s:(n===1?'삼성전자 '+tw.kr+' 1층 로비. 엘리베이터(우측 패널)로 1~29층을 오갈 수 있어요.<br>':'')+'형광등은 깜빡이고 공기는 퀘퀘해요. 밤샌 엔지니어들이 힘없이 돌아다니거나 책상에 엎드려 있어요. <b>'+tw.dept+'</b>'};
-    })(n);
-  }
+function regFloor(tw,n,floors,parent){
+  var id=floorId(tw,n), fn=function(G3b,Kit){ return build(tw,n,G3b,Kit); }; fn._xw=1; R[id]=fn;
+  window.ROOM_META[id]={parent:(n===1&&(tw.k==='dsr'||tw.k==='abc'))?undefined:parent,spawn:[0,.9],floors:floors};
+  window.ROOM_PORTALS[id]=window.ROOM_PORTALS[id]||[];
+  var kd=kindOf(n); if(tw.k==='dsr'&&kd==='lab') kd='design';
+  var intro=n===1?('삼성전자 '+tw.kr+' 1층 로비. 엘리베이터(우측 패널)로 층을 오갈 수 있어요.<br>'):'';
+  if(n===1&&tw.k==='abc') intro='A·B·C 타워는 1~6층을 함께 쓰고, 7층부터 29층까지는 타워마다 따로 올라가요. 우측 패널에서 A/B/C를 고르세요.<br>';
+  window.STORIES[id]={t:(tw.k==='abc'?'A·B·C 공용 ':tw.name+' ')+n+'층 · '+KT[kd],s:intro+(tw.k==='dsr'?'반도체를 설계하는 곳이에요. ':'')+'형광등은 깜빡이고 공기는 퀘퀘해요. 밤샌 엔지니어들이 힘없이 돌아다니거나 책상에 엎드려 있어요.'};
+}
+var DSRT=TW[0];
+var fD={label:'DSR타워',n:FLOORS,tower:'dsr',id:function(n){ return floorId(DSRT,n); }};
+for(var n1=1;n1<=FLOORS;n1++) regFloor(DSRT,n1,fD,floorId(DSRT,1));
+var fS={label:'A·B·C 공용',n:FLOORS,tower:null,towers:[{k:'a',label:'A'},{k:'b',label:'B'},{k:'c',label:'C'}],id:function(n,sel){ return n<=6?floorId(SH,n):floorId(twOf(sel||'a'),n); }};
+for(var n2=1;n2<=6;n2++) regFloor(SH,n2,fS,'dsr_abc');
+TW.forEach(function(tw){ if(!isAbc(tw)) return;
+  var fT={label:tw.name.replace(' TOWER','')+'타워',n:FLOORS,tower:tw.k,id:function(n){ return floorId(tw,n); }};
+  for(var n3=7;n3<=FLOORS;n3++) regFloor(tw,n3,fT,'dsr_abc');
+  R['dsr_'+tw.k]=R['dsr_abc'];   // 옛 방 id 호환
 });
 })();

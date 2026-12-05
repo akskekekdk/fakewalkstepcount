@@ -11,7 +11,7 @@
   var HURT=['아야야... 전치 3주 나오겠네..','내 허리... 전치 4주는 나오겠다..','아이고 사람 죽네...','으으... 병원 가야겠어...','전치 3주 나오겠네..'];
   var OUCH=['으악!!','꺄악!','헉!','윽!'];
 
-  function isHuman(e){ return !!(e && e.legL && e.armR && !e.pet && !e.swing && !e.sit && !e.camp && !e.fixed && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
+  function isHuman(e){ return !!(e && e.legL && e.armR && !e.pet && !e.swing && !e.sit && !e.camp && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
   function gy(x,z){ return window.GH?GH(x,z):0; }
 
   // ── 말풍선 스프라이트 ──
@@ -157,6 +157,9 @@
       var D=COL.dyn; D.length=0; var near=[];
       for(i=0;i<ents.length;i++){ e=ents[i]; if(!isHuman(e)) continue; var dx=e.x-P.px, dz=e.z-P.pz, dd=dx*dx+dz*dz; if(dd>45*45) continue; near.push(e);
         if(!e.hit) D.push({x:e.x,z:e.z,r:0.27}); }
+      // 1b) 경찰차·경찰관도 고체(플레이어·차가 통과 못 함)
+      if(police){ var pc=police; if(pc.car && pc.ph<5){ var hh=pc.car.rotation.y, sn=Math.sin(hh), cs=Math.cos(hh); [-0.85,0,0.85].forEach(function(o){ D.push({x:pc.cx+sn*o,z:pc.cz+cs*o,r:0.72,hard:true}); }); }
+        [pc.officerA,pc.officerB].forEach(function(o){ if(o&&!o.gone) D.push({x:o.x,z:o.z,r:0.3,hard:true}); }); }
       // 2) NPC 보정: 플레이어/차와 겹치면 비켜서기, 고체 속이면 밀어내기, 진전 없으면 새 목표, 높이 적용
       stuckT+=dt; var doStuck=stuckT>0.4; if(doStuck) stuckT=0;
       var drive=window.CAR&&CAR.driving;
@@ -171,7 +174,7 @@
         e.g.position.x=e.x; e.g.position.z=e.z;
       }
       // 3) 차에 치임
-      if(drive && CAR.speed>1.0){ var s=Math.sin(CAR.h), c=Math.cos(CAR.h);
+      if(drive && CAR.speed>0.6){ var s=Math.sin(CAR.h), c=Math.cos(CAR.h);
         for(i=0;i<near.length;i++){ e=near[i]; if(e.hit) continue; var ddx=e.x-CAR.x, ddz=e.z-CAR.z; if(ddx*ddx+ddz*ddz>9) continue;
           var lx=ddx*c-ddz*s, lz=ddx*s+ddz*c;
           if(Math.abs(lx)<CAR.HW+0.3 && lz>-CAR.HD-0.2 && lz<CAR.HD+0.5){ startHit(e,lx); } } }

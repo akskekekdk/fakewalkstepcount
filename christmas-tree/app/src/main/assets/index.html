@@ -129,17 +129,17 @@
   #btnEmote:active{transform:scale(.9)}
   #btnTalk{position:fixed; left:76px; bottom:calc(env(safe-area-inset-bottom,0px) + 16px); height:48px; padding:0 18px; border-radius:24px; border:2px solid #fff; background:#ff8a3a; color:#fff; font:800 17px system-ui,sans-serif; box-shadow:0 3px 10px rgba(0,0,0,.25); z-index:30}
   #btnTalk:active{transform:scale(.94)}
-  #storyCard{position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 64px); transform:translateX(-50%) translateY(-8px); width:min(86vw,360px); z-index:30; background:rgba(255,250,238,.96); color:#4a3b2a; border-radius:18px; padding:14px 16px 12px; box-shadow:0 6px 22px rgba(60,40,10,.28); font-family:inherit; opacity:0; pointer-events:none; transition:opacity .35s, transform .35s}
+  #storyCard{position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 64px); transform:translateX(-50%) translateY(-8px); width:min(64vw,260px); z-index:30; background:rgba(255,250,238,.9); color:#4a3b2a; border-radius:18px; padding:14px 16px 12px; box-shadow:0 6px 22px rgba(60,40,10,.28); font-family:inherit; opacity:0; pointer-events:none; transition:opacity .35s, transform .35s}
   #storyCard.on{opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto}
-  #storyCard b{display:block; font-size:15px; margin-bottom:6px; color:#8a5a2b}
-  #storyCard p{margin:0; font-size:13.5px; line-height:1.55; white-space:pre-line}
+  #storyCard b{display:block; font-size:13px; margin-bottom:6px; color:#8a5a2b}
+  #storyCard p{margin:0; font-size:12px; max-height:6.6em; overflow:hidden; line-height:1.55; white-space:pre-line}
   #btnStory{position:fixed; right:calc(env(safe-area-inset-right,0px) + 14px); top:calc(env(safe-area-inset-top,0px) + 14px); z-index:31; width:44px; height:44px; border-radius:50%; border:0; background:rgba(255,250,238,.92); font-size:22px; box-shadow:0 3px 10px rgba(0,0,0,.25)}
   #btnCarExit{position:fixed; bottom:calc(env(safe-area-inset-bottom,0px) + 76px);
     left:max(14px,env(safe-area-inset-left,0px)); z-index:30; height:44px; padding:0 18px; border-radius:22px;
     border:1px solid var(--line); background:rgba(255,255,255,0.92); color:#394760; font-size:16px; font-weight:700;
     cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.28)}
   #btnCarExit:active{transform:scale(.94)}
-  #gearBox{position:fixed; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 140px); display:flex; flex-direction:column; gap:6px; align-items:center; z-index:30}
+  #gearBox{position:fixed; left:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 140px); display:flex; flex-direction:column; gap:6px; align-items:center; z-index:30}
   #gearBox button{width:46px; height:42px; border-radius:12px; border:2px solid #fff; background:rgba(40,60,90,.55); color:#fff; font:900 20px system-ui; backdrop-filter:blur(4px)}
   #gearBox button.on{background:#ff8a3a; box-shadow:0 0 12px #ffb36a}
   #floorBox{position:fixed; right:10px; top:90px; bottom:90px; width:62px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; z-index:30; padding:4px; background:rgba(20,26,40,.55); border-radius:14px; backdrop-filter:blur(4px); -webkit-overflow-scrolling:touch}
@@ -1147,7 +1147,7 @@ let storyTimer=0;
 function storyOf(id){ const S=window.STORIES||{}; return S[id]||null; }
 function showStory(id){ const st=storyOf(id), c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(!c||!b) return;
   if(!st){ c.classList.remove('on'); b.hidden=true; return; }
-  b.hidden=false; c.innerHTML='<b>📖 '+st.t+'</b><p>'+st.s+'</p>'; c.classList.add('on'); clearTimeout(storyTimer); storyTimer=setTimeout(()=>c.classList.remove('on'),9000); }
+  b.hidden=false; c.innerHTML='<b>📖 '+st.t+'</b><p>'+st.s+'</p>'; c.classList.add('on'); clearTimeout(storyTimer); storyTimer=setTimeout(()=>c.classList.remove('on'),3800); }
 function hideStory(){ const c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(c) c.classList.remove('on'); if(b) b.hidden=true; clearTimeout(storyTimer); }
 (function(){ const b=document.getElementById('btnStory'), c=document.getElementById('storyCard');
   if(b){ b.addEventListener('click',()=>{ if(c.classList.contains('on')){ c.classList.remove('on'); clearTimeout(storyTimer);} else showStory(MODE); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); }
@@ -1169,6 +1169,9 @@ function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){
   if(MODE==='hub'){
+    // 지도: 작은 지도를 탭하면 전체 지도, 열려 있으면 아무 데나 탭해 닫기
+    if(mapOpen){ mapOpen=false; return; }
+    { const m=mapRect(false); if(e.clientX>=m.x-6&&e.clientX<=m.x+m.w+6&&e.clientY>=m.y-6&&e.clientY<=m.y+m.h+6){ mapOpen=true; joy.active=false; return; } }
     // 리액션 휠 열림: 슬롯 선택 / 바깥 탭 닫기
     if(emoteOpen){ const i=emoteSliceAt(e.clientX,e.clientY); if(i>=0) popBubble(EMOTES[i],'hero'); emoteOpen=false; emoteHover=-1; return; }
     // ⓐ 칩 탭: 가장 가까운 대상과 상호작용
@@ -1968,30 +1971,42 @@ function drawClock(){
   ctx.restore();
 }
 // ── 우하단 미니맵 ──
-function drawMinimap(){
-  const S=Math.min(96,W*0.26), pad=Math.max(12,W*0.035), x=W-S-pad, y=H-S-pad-18;
-  ctx.save();
-  ctx.fillStyle='rgba(222,236,224,0.92)'; ctx.strokeStyle='rgba(120,150,120,0.45)'; ctx.lineWidth=2;
-  rr(x,y,S,S,12); ctx.fill(); ctx.stroke();
-  rr(x+1,y+1,S-2,S-2,11); ctx.clip();
+let mapOpen=false;
+function mapRect(full){
   const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ;
-  const mp=(wx,wz)=>[x+8+((TOWN.maxX-wx)/spanX)*(S-16), y+S-8-((wz-TOWN.minZ)/spanZ)*(S-16)];  // 3D 카메라 기준: +x는 화면 왼쪽
-  // 모듈이 추가하는 구역 표시(호수/바다/숲 등): window.MINI_EXTRA=[{px,pz,r,color}]
-  for(const d of (window.MINI_EXTRA||[])){ const [mx,my]=mp(d.px,d.pz); const rr2=Math.max(1.5,(d.r||2)/spanX*(S-16));
-    ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.arc(mx,my,rr2,0,6.2832); ctx.fill(); }
-  // 조경(나무) 점
-  for(const o of SCENERY){ if(o.t!=='tree') continue; const [mx,my]=mp(o.px,o.pz);
-    ctx.fillStyle='rgba(120,180,130,0.8)'; ctx.beginPath(); ctx.arc(mx,my,2.2,0,6.2832); ctx.fill(); }
-  // 건물 점
-  for(const b of BUILDINGS){ const [mx,my]=mp(b.px,b.pz);
-    ctx.fillStyle=b.c1; rr(mx-4,my-4,8,8,2); ctx.fill(); }
-  // 주차된 자동차(베이지)
-  if(window.CAR && !CAR.driving){ const [cx2,cy2]=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.5; rr(cx2-3,cy2-4.5,6,9,2); ctx.fill(); ctx.stroke(); }
-  // 플레이어
-  const [px,py]=mp(P.px,P.pz);
-  ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(px,py,4,0,6.2832); ctx.fill();
-  ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+  if(full){ const h=H*0.9, w=Math.min(W*0.92,h*spanX/spanZ); return {x:(W-w)/2,y:(H-h)/2,w,h}; }
+  const S=Math.min(96,W*0.26), pad=Math.max(12,W*0.035), h=Math.min(S*spanZ/spanX,H*0.46); return {x:W-S-pad,y:H-h-pad-18,w:S,h};
+}
+function drawMapInto(R,full){
+  const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ, scx=R.w/spanX, scz=R.h/spanZ;
+  const mp=(wx,wz)=>[R.x+((TOWN.maxX-wx)/spanX)*R.w, R.y+R.h-((wz-TOWN.minZ)/spanZ)*R.h];   // 3D 카메라 기준: +x는 화면 왼쪽
+  ctx.save();
+  ctx.fillStyle=full?'#cfe6c4':'rgba(214,232,210,0.94)'; ctx.strokeStyle=full?'#fff':'rgba(120,150,120,0.55)'; ctx.lineWidth=full?3:2;
+  rr(R.x,R.y,R.w,R.h,full?14:10); ctx.fill(); ctx.stroke(); rr(R.x+1,R.y+1,R.w-2,R.h-2,full?13:9); ctx.clip();
+  const band=(z0,z1,fn,color)=>{ ctx.fillStyle=color; const dz=2; for(let z=z0;z<z1;z+=dz){ const ab=fn(z); if(!ab) continue; const p1=mp(ab[1],z+dz), p2=mp(ab[0],z); ctx.fillRect(Math.min(p1[0],p2[0]),p1[1],Math.abs(p2[0]-p1[0])+0.5,Math.abs(p2[1]-p1[1])+0.8); } };
+  band(TOWN.minZ,84,()=>[26,TOWN.maxX],'#8dbfe0');                                   // 기존 동쪽 바다
+  for(const sh of (window.MAP_SHAPES||[])) band(sh.z0,sh.z1,sh.fn,sh.color);         // 여수 바다 · 동탄 호수
+  const WE=window.WORLD_EXT||{};
+  for(const m of (WE.mountains||[])){ const c=mp(m.x,m.z); ctx.fillStyle='#b9a88c'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx,m.rz*scz,0,0,6.2832); ctx.fill();
+    if(m.h>=10){ ctx.fillStyle='#eef2f6'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx*0.4,m.rz*scz*0.4,0,0,6.2832); ctx.fill(); } }
+  for(const l of (WE.lakes||[])){ const c=mp(l[0],l[1]); ctx.fillStyle='#8dbfe0'; ctx.beginPath(); ctx.ellipse(c[0],c[1],l[2]*scx,l[2]*scz,0,0,6.2832); ctx.fill(); }
+  for(const d of (window.MINI_EXTRA||[])){ const c=mp(d.px,d.pz); ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.ellipse(c[0],c[1],Math.max(1,(d.r||2)*scx),Math.max(1,(d.r||2)*scz),0,0,6.2832); ctx.fill(); }
+  const TC={landmark:'#d9825b',campus:'#4f9a66',nightmarket:'#e0a030',surf:'#5ab0d0',mail:'#c06a7a',inn:'#a07858',herbs:'#6ab070',general:'#b09060',flowers:'#e08aa8',farm:'#a8b050',bread:'#d8a060'};
+  for(const b of (window.BLD_REG||[])){ const c=mp(b.x,b.z), w=Math.max(full?4:2.2,(b.hw||2)*2*scx), h=Math.max(full?4:2.2,(b.hd||2)*2*scz); ctx.fillStyle=TC[b.theme]||'#c0a080'; ctx.fillRect(c[0]-w/2,c[1]-h/2,w,h); }
+  for(const b of BUILDINGS){ const c=mp(b.px,b.pz); ctx.fillStyle=b.c1; rr(c[0]-3,c[1]-3,6,6,1.5); ctx.fill(); }
+  if(window.CAR && !CAR.driving){ const c=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.2; rr(c[0]-2.5,c[1]-4,5,8,1.5); ctx.fill(); ctx.stroke(); }
+  if(window.BOAT && BOAT.x!=null && !BOAT.riding){ const c=mp(BOAT.x,BOAT.z); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],2.5,0,6.2832); ctx.fill(); }
+  if(full){ const nm=(window.BLD_REG||[]).find(b=>b.id==='nightmarket');
+    const LB=[['성균관대',-30,118],['퇴행성체계면역질환연구실',-46,106],['동탄 호수공원',52,128],['삼성 DSR·A·B·C',13,184],['여수',34,262],['산악 지대',-30,265],['신도시 중심',0,70],['마을',0,8]]; if(nm) LB.push(['스린야시장',nm.x,nm.z-6]);
+    ctx.font='800 '+Math.max(10,Math.min(14,R.w*0.07))+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineWidth=3.5; ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.fillStyle='#2a3a4a';
+    for(const l of LB){ const c=mp(l[1],l[2]); ctx.strokeText(l[0],c[0],c[1]); ctx.fillText(l[0],c[0],c[1]); } }
+  const pp=mp(P.px,P.pz); ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(pp[0],pp[1],full?5.5:3.8,0,6.2832); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.stroke();
   ctx.restore();
+}
+function drawMinimap(){
+  if(mapOpen){ ctx.save(); ctx.fillStyle='rgba(15,25,40,0.55)'; ctx.fillRect(0,0,W,H); ctx.restore(); drawMapInto(mapRect(true),true);
+    ctx.save(); ctx.fillStyle='#fff'; ctx.font='700 13px system-ui'; ctx.textAlign='center'; ctx.fillText('탭하면 닫기',W/2,H-6); ctx.restore(); return; }
+  drawMapInto(mapRect(false),false);
 }
 
 // ════════════ 동물의숲풍 상호작용/리액션/낮밤 레이어 ════════════

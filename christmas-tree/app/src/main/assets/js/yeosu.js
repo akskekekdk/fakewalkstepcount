@@ -498,4 +498,5 @@ mainRoom('yeosu_light',{t:'오동도 등대',sub:'동백섬 · 방파제 길',f:
 /* aqua 물고기 헤엄 애니메이션 — 방 빌더 래핑 */
 (function(){ var ob=R.yeosu_aqua; R.yeosu_aqua=finish(function(G3b,Kit){ var g=ob(G3b,Kit), X=K(), fl=g.userData._fl||[], old=g.userData.update, t=0; g.userData.update=function(dt){ old&&old(dt); t+=dt||.016; animFish(fl,t); }; return g; }); })();
 
+window.MAP_SHAPES=window.MAP_SHAPES||[]; window.MAP_SHAPES.push({color:'#6fb4dc',z0:180,z1:340,fn:function(z){ return [shoreX(z),68]; }});
 })();

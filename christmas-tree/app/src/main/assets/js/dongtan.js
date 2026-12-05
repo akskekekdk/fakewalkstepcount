@@ -539,4 +539,5 @@ story('dongtan_kids_play','놀이방','볼풀, 미끄럼틀, 흔들말. 아이�
 var _gh=window.GH;
 if(typeof _gh==='function') window.GH=function(x,z){ var h=_gh(x,z); if(x>X0-1.5&&x<X1+1.5&&z>Z0-1.5&&z<Z1+1.5){ var k=Math.min(x-(X0-1.5),X1+1.5-x,z-(Z0-1.5),Z1+1.5-z)/1.5; if(k>1) k=1; var v=k*.09; if(v>h) h=v; } return h; };
 window.G3.register('dongtan',DT_DEF);
+window.MAP_SHAPES=window.MAP_SHAPES||[]; window.MAP_SHAPES.push({color:'#8fd6ea',z0:84,z1:172,fn:function(z){ var u=lu(z); if(Math.abs(u)>=1) return null; return [lcx(u)-lhw(u),lcx(u)+lhw(u)]; }});
 })();

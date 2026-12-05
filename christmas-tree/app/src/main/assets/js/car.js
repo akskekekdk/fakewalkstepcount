@@ -93,6 +93,15 @@
     r[0]=clamp(r[0],T.minX+0.8,T.maxX-0.8); r[1]=clamp(r[1],T.minZ+1.0,T.maxZ-1.0);
     var mx=r[0]-CAR.x, mz=r[1]-CAR.z, moved=Math.hypot(mx,mz)/Math.max(dt,1e-4);
     if(moved<CAR.speed) CAR.speed+=(moved-CAR.speed)*Math.min(1,dt*8);   // 벽에 막히면 감속
+    // ── 갇힘 해소: 고체 속에 끼었거나(바로) 한참 막혀 있으면(2.5초) 가장 가까운 빈 자리로 빼 준다 ──
+    { var emb=orr(r[0],r[1],RAD); var embedded=Math.abs(emb[0]-r[0])+Math.abs(emb[1]-r[1])>0.03;
+      if(throttle && moved<0.35) CAR._stk=(CAR._stk||0)+dt; else CAR._stk=Math.max(0,(CAR._stk||0)-dt*2);
+      if((embedded && CAR._stk>0.4) || CAR._stk>2.5){ var best=null, g0=window.GH?GH(CAR.x,CAR.z):0;
+        for(var rad=1.0; rad<=9 && !best; rad+=0.7) for(var k=0;k<24;k++){ var an=k/24*Math.PI*2+rad, cx=CAR.x+Math.sin(an)*rad, cz=CAR.z+Math.cos(an)*rad;
+          if(cx<T.minX+1||cx>T.maxX-1||cz<T.minZ+1||cz>T.maxZ-1) continue; if(COL.inWater(cx,cz)) continue;
+          var q=orr(cx,cz,RAD+0.1); if(Math.abs(q[0]-cx)+Math.abs(q[1]-cz)>0.02) continue;
+          if(window.GH && Math.abs(GH(cx,cz)-g0)>0.6*rad) continue; best=[cx,cz,an]; break; }
+        if(best){ r=[best[0],best[1]]; CAR.speed=0; CAR._stk=0; CAR.h=wrap(best[2]+Math.PI); if(window.showToast) try{ showToast('🚗 막힌 곳에서 빠져나왔어요'); }catch(er){} } } }
     CAR.x=r[0]; CAR.z=r[1];
     CAR.vx=mx/Math.max(dt,1e-4); CAR.vz=mz/Math.max(dt,1e-4);
     // 연출용 상태

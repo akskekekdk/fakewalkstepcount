@@ -1145,12 +1145,13 @@ let lastDoor=null;   // 마지막으로 들어간 출입구(나올 때 그 앞�
 // ── 방의 사연(📖): 방에 들어가면 카드가 잠깐 뜨고, 📖 로 다시 볼 수 있다 ──
 let storyTimer=0;
 function storyOf(id){ const S=window.STORIES||{}; return S[id]||null; }
-function showStory(id){ const st=storyOf(id), c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(!c||!b) return;
+function showStory(id,manual){ const st=storyOf(id), c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(!c||!b) return;
   if(!st){ c.classList.remove('on'); b.hidden=true; return; }
-  b.hidden=false; c.innerHTML='<b>📖 '+st.t+'</b><p>'+st.s+'</p>'; c.classList.add('on'); clearTimeout(storyTimer); storyTimer=setTimeout(()=>c.classList.remove('on'),3800); }
+  b.hidden=false; c.innerHTML='<b>📖 '+st.t+'</b><p>'+st.s+'</p>'; clearTimeout(storyTimer);
+  if(!manual){ c.classList.remove('on'); return; } c.classList.add('on'); storyTimer=setTimeout(()=>c.classList.remove('on'),9000); }
 function hideStory(){ const c=document.getElementById('storyCard'), b=document.getElementById('btnStory'); if(c) c.classList.remove('on'); if(b) b.hidden=true; clearTimeout(storyTimer); }
 (function(){ const b=document.getElementById('btnStory'), c=document.getElementById('storyCard');
-  if(b){ b.addEventListener('click',()=>{ if(c.classList.contains('on')){ c.classList.remove('on'); clearTimeout(storyTimer);} else showStory(MODE); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); }
+  if(b){ b.addEventListener('click',()=>{ if(c.classList.contains('on')){ c.classList.remove('on'); clearTimeout(storyTimer);} else showStory(MODE,true); }); b.addEventListener('pointerdown',e=>e.stopPropagation()); }
   if(c){ c.addEventListener('click',()=>c.classList.remove('on')); c.addEventListener('pointerdown',e=>e.stopPropagation()); } })();
 function enterRoom(id,door){ lastDoor=door||null; joy.active=false; emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE=id; if(id==='xmas' && !started) start(); spawnActors(true);
   if(isRoom3(id)){ P.px=0; P.pz=1.25; P.vx=0; P.vz=0; M3.px=-0.6; M3.pz=1.0; D3.px=0.65; D3.pz=0.7; P.dir=M3.dir=D3.dir=1; P.moving=M3.moving=D3.moving=false;

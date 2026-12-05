@@ -149,7 +149,11 @@
   };
   window.EVENTS_DEBUG=function(){ return {police:police&&{ph:police.ph,t:police.t,A:!!police.officerA,B:!!police.officerB},victims:victims.length}; };
   G3.register('events',{
-    build:function(G3_){ G=G3_; T=G.THREE; L=window.LIFE||{ents:[]}; grp=new T.Group(); grp.name='events'; G.scene.add(grp); },
+    build:function(G3_){ G=G3_; T=G.THREE; L=window.LIFE||{ents:[]}; grp=new T.Group(); grp.name='events'; G.scene.add(grp);
+      var clr=function(){ for(var bi=bubbles.length-1;bi>=0;bi--){ var bb=bubbles[bi]; grp.remove(bb.sp); bb.sp.material.dispose(); bb.tex.dispose(); } bubbles.length=0; };
+      var oe=engine3d.enterRoom, ox=engine3d.exitRoom;
+      engine3d.enterRoom=function(){ grp.visible=false; clr(); COL.dyn.length=0; return oe.apply(this,arguments); };
+      engine3d.exitRoom=function(){ grp.visible=true; return ox.apply(this,arguments); }; },
     update:function(dt,G3_){
       if(!G||!L) return;
       var inRoom=(window.engine3d&&engine3d.mode&&engine3d.mode()==='room');

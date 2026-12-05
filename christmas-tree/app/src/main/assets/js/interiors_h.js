@@ -704,4 +704,239 @@ R.srt=function(G3,Kit){
   sgn(g,1.0,.3,[['SRT  Super Rapid Train',.34,'#ffffff','700']],{bg:'#6a2a5a'},2.0,2.3,3.55,PI,.3);
   return g;
 };
+
+/* ───────── 오리 ───────── */
+function duck(o){o=o||{};var g=new T.Group(),A={};g.userData.A=A;var c=o.c||0xf6f2e8;
+  var r=A.rig=grp(g,0,.1,0);sp(r,.14,c,0,.04,0,1,.8,1.3);sp(r,.08,0xd8d0c0,0,.1,-.14,.6,.9,1.1);
+  var h=A.head=grp(r,0,.2,.12);sp(h,.085,o.hc||0x3a7a4a,0,0,0);M(CONE(.03,.06),MAT(0xf0a030),h,0,-.01,.1).rotation.x=PI/2;[-1,1].forEach(function(s){sp(h,.012,0x111111,s*.05,.02,.07);});
+  [-1,1].forEach(function(s){var l=grp(r,s*.05,-.02,0);cy(l,.01,.01,.07,0xf0a030,0,-.03,0,0,5);bx(l,.05,.008,.06,0xf0a030,0,-.07,.02);});
+  if(o.s)g.scale.setScalar(o.s);return g;}
+function stand(p,x,y,z,w,h,c){return bx(p,w,h,.04,c,x,y,z);}
+
+/* ═════════ BOOTH 1 편의점 ═════════ */
+story('booth1','새벽 세 시의 달빛마트','야간 알바를 하는 대학생 준호는 폐기 직전의 삼각김밥을 길고양이 "김밥이"와 나눠 먹어요.<br>계산대 옆에는 "합격하면 이 가게에 케이크 사 오기"라는 작은 메모가 붙어 있어요.');
+R.booth1=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0xb8bec4,0xf4f6f8,{side:0xe8ecf0,base:0x3a8a9a}));floorOver(g,'chk',0xcfd6da,0xb8c0c6);
+  light(g,0xeef8ff,.9,0,2.4,1.6,10);
+  // 뒷벽 냉장고 (유리문 5칸)
+  bx(g,5.2,1.7,.3,0xdce2e8,0,.95,3.45);
+  for(var i=0;i<5;i++){var x=-2.0+i*1.0;eb(g,.92,1.5,.02,0xcfeaff,0x9fd8ff,.55,x,.95,3.28);bx(g,.96,.04,.04,0x8a9098,x,1.72,3.26);bx(g,.04,1.5,.04,0x8a9098,x-.48,.95,3.26);
+    for(var r=0;r<4;r++)for(var k=0;k<4;k++)cy(g,.05,.05,.2,[0xe83a3a,0x3a8ae8,0xf0c030,0x4ab05a,0xf0f0f0][(i+r+k)%5],x-.33+k*.22,.4+r*.33,3.3,0,8);}
+  sgn(g,2.6,.5,[['24시 달빛마트',.55,'#ffffff','900']],{bg:'#2a9aa8',bd:'#ffe27a',bw:5},0,2.45,3.57,PI,.5);
+  // 선반 2줄 (좌/우 벽 쪽)
+  [-1,1].forEach(function(s){shelf(g,s*2.55,1.4,1.9,3,s>0?-PI/2:PI/2,0xf0f0f0,0xd8dce0,.38,0x2a9aa8);
+    for(var r=0;r<3;r++)for(var k=0;k<7;k++)bx(g,.12,.14,.14,[0xe8402a,0xf0c030,0x3a8ae8,0x4ab05a,0xe88ab0][(k+r+(s>0))%5],s*2.55,.26+r*.38,.7+k*.22);});
+  // 계산대 + 알바생
+  bx(g,1.6,.45,.5,0x2a9aa8,.9,.22,2.8);bx(g,1.7,.05,.56,0xf0f0f0,.9,.47,2.8);bx(g,.3,.18,.2,0x2a2a30,1.3,.57,2.8);eb(g,.2,.1,.01,0xcfeaff,0x66ccff,.8,1.3,.6,2.69);
+  for(i=0;i<5;i++)bx(g,.1,.1,.1,i%2?0xf4f4f4:0xe8e8e8,.4+i*.1,.52,2.65).rotation.y=.2*i;
+  var cl=person({top:0x2a9aa8,bot:0x3a3a48,hs:'short',hair:0x2a1c14,glasses:1,s:.98,apron:0xf0f0f0});cl.position.set(.75,0,3.3);cl.rotation.y=PI+.2;g.add(cl);
+  A(function(t){var P=cl.userData.P;idleP(P,t,1);P.arms[0].rotation.x=-.8+Math.sin(t*2)*.1;P.arms[1].rotation.x=-.9+Math.max(0,Math.sin(t*.8))*.7;P.head.rotation.y=Math.sin(t*.4)*.5;});
+  // 컵라면 창가 바 (왼쪽)
+  bx(g,.4,.05,1.8,0xe8d8b8,-2.55,.62,2.6);bx(g,.05,.62,1.7,0x8a7a62,-2.5,.31,2.6);cy(g,.06,.05,.1,0xe83a3a,-2.55,.69,2.2,0,10);cy(g,.06,.05,.1,0xf0c030,-2.55,.69,2.9,0,10);
+  [2.2,2.9].forEach(function(z,i){stool(g,-2.1,z,[0x2a9aa8,0xe85a4a][i],.36,.13);puffs(A,g,-2.55,.75,z,2,0xffffff,.4,.4,.04);});
+  var st=pax(g,A,{top:0xf0a050,bot:0x3a3a48,hs:'bun',hair:0x2a1c14,s:.9},-2.1,2.9,-PI/2,'sip',3,.36);
+  // 삼각김밥 진열 + 메모
+  bx(g,.9,.3,.5,0xe8eef2,-.6,.15,2.9);for(i=0;i<6;i++){var tr=M(CONE(.07,.09),MAT(i%2?0xf4f4f4:0xe8e8e0),g,-.9+i*.12,.34,2.9);tr.scale.z=.5;bx(g,.08,.02,.03,0x222,-.9+i*.12,.34,2.85);}
+  PL(g,Kit.textTex(['합격하면','케이크 사 오기!'],{w:200,h:140,bg:'#fff3a0',fg:'#6a4a2a',size:.14,top:.35,lh:.3}),.4,.28,.95,1.05,3.0,PI,.2,0);
+  noteSign(g,'booth1',-1.9,2.25,3.55,PI);
+  var ck=cat({c:0xf0f0f0,c2:0xffffff,dk:0x2a2a2a});ck.position.set(2.55,1.18,1.0);ck.rotation.y=-PI/2;g.add(ck);loafCat(ck);ck.userData.A.rig.position.y=.04;ck.position.y=1.17;A(function(t){catIdle(ck.userData.A,t,2);});
+  return g;
+};
+
+/* ═════════ BOOTH 2 매표소 ═════════ */
+story('booth2','삼십 년 매표소 최 할아버지','종이 승차권이 사라진 뒤에도 최 할아버지는 낡은 개표 가위를 서랍 깊이 간직해요.<br>창가에 매일 찾아오는 참새에게 빵 부스러기를 나눠 주는 게 하루의 첫 일과랍니다.');
+R.booth2=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x7a5a3a,0xd8c8a0,{side:0xcfbd90,base:0x4a3220}));floorOver(g,'plank',0x7a5a3a,0x5a4028);
+  light(g,0xffe0a8,.8,0,2.3,1.6,9);
+  // 오른쪽 벽: 매표 유리창 (바깥 승강장)
+  bx(g,.12,1.3,1.8,0x3a2a1a,2.7,1.2,1.5);var gl=bx(g,.04,1.0,1.5,0xaad8f0,2.68,1.25,1.5,{transparent:true,opacity:.35,roughness:.1});bx(g,.1,.12,.5,0x3a2a1a,2.64,.82,1.5);
+  var plat=sceneTex('dusk').t.clone();plat.needsUpdate=true;plat.wrapS=T.RepeatWrapping;PL(g,plat,1.5,.9,2.6,1.25,1.5,-PI/2,.3);A(function(t){plat.offset.x=(t*.01)%1;});
+  sgn(g,1.5,.28,[['표 사는 곳  TICKET',.5,'#ffffff','900']],{bg:'#6a2a1a'},2.69,1.95,1.5,-PI/2,.3);
+  // 뒷벽: 운임표 + 시계 + 티켓 선반
+  var fr=CV(300,260,function(x,W,H){x.fillStyle='#fbf3dc';x.fillRect(0,0,W,H);x.fillStyle='#5a3a22';x.textAlign='center';x.textBaseline='middle';x.font='900 28px '+FONT;x.fillText('운 임 표',W/2,28);x.font='700 21px '+FONT;
+    [['성균관대 → 수원','1,450원'],['성균관대 → 서울','2,150원'],['성균관대 → 동탄','2,500원'],['성균관대 → 인천','2,950원']].forEach(function(a,i){x.textAlign='left';x.fillText(a[0],16,76+i*44);x.textAlign='right';x.fillText(a[1],W-16,76+i*44);});x.strokeStyle='#8a5a2a';x.lineWidth=6;x.strokeRect(3,3,W-6,H-6);});
+  PL(g,fr,1.1,.95,-1.3,1.7,3.57,PI,.2);
+  var ck=grp(g,0,2.1,3.55);cy(ck,.25,.25,.05,0xf4eed8,0,0,0,0,24).rotation.x=PI/2;cy(ck,.27,.27,.03,0x6a3a1a,0,0,.01,0,24).rotation.x=PI/2;var mh=bx(ck,.02,.16,.01,0x222,0,.08,-.04),hh=bx(ck,.02,.1,.01,0x222,0,.05,-.04);
+  A(function(t){mh.rotation.z=-t*.4;hh.rotation.z=-t*.03;});ck.rotation.y=0;
+  var tk=grp(g,1.2,0,3.45);bx(tk,1.5,1.6,.3,0x5a3a22,0,.8,0);for(var r=0;r<5;r++)for(var i=0;i<6;i++)bx(tk,.2,.15,.2,[0xe8c850,0x9ac8e8,0xf0a0a0,0xb8e0a0][(r+i)%4],-.55+i*.22,.2+r*.3,-.2);
+  noteSign(g,'booth2',-.2,1.2,3.55,PI);
+  // 책상 + 발권기 + 전화 + 주전자 + 난로
+  bx(g,2.2,.42,.55,0x6a4a2a,-.2,.21,2.95);bx(g,2.3,.05,.6,0xcfbd90,-.2,.44,2.95);bx(g,.4,.14,.3,0x2a2a30,-.8,.54,2.95);eb(g,.26,.06,.01,0x88ffaa,0x44dd88,.9,-.8,.58,2.8);
+  bx(g,.26,.1,.22,0x2a2a2e,-.1,.51,2.9);cy(g,.04,.04,.08,0x2a2a2e,-.1,.6,2.9,0,8);bx(g,.3,.04,.3,0xf0e4c0,.4,.47,2.9);cy(g,.1,.12,.16,0xc8ccd4,.75,.52,2.95,0,12);puffs(A,g,.75,.62,2.95,2,0xffffff,.4,.4,.04);
+  var hr=grp(g,-2.2,0,3.2);cy(hr,.2,.2,.4,0x4a4a52,0,.2,0,0,14);es(hr,.1,0xff6a2a,0xff4a10,1.1,0,.4,0,1.5,.4,1.5);
+  var od=person({top:0x6a7a8a,bot:0x3a3a48,hs:'gray',hair:0xe8e8e8,hat:'gat',glasses:1,s:1.0,sash:0x2a3a4a});od.position.set(.5,0,3.42);od.rotation.y=PI+.5;g.add(od);
+  A(function(t){var P=od.userData.P;idleP(P,t,2);P.arms[0].rotation.x=-.9;P.arms[1].rotation.x=-1.0+Math.sin(t*1.6)*.3;P.head.rotation.y=-.6+Math.sin(t*.6)*.3;});
+  // 참새 (창틀)
+  var sw=grp(g,2.55,.86,1.0);sp(sw,.06,0x9a6a3a,0,.06,0,1,.9,1.3);sp(sw,.045,0xb8844a,0,.12,.06);M(CONE(.012,.03),MAT(0xf0a030),sw,0,.12,.1).rotation.x=PI/2;sw.rotation.y=-PI/2;A(function(t){sw.position.y=.86+Math.max(0,Math.sin(t*5))*.01;sw.rotation.y=-PI/2+Math.sin(t*.9)*.6;});
+  // 의자/세계 고양이
+  stool(g,-.6,2.55,0x6a4a2a,.36,.15);var cs=cat({c:0xb8a890,c2:0xf4efe4,dk:0x7a6a58});cs.position.set(-2.2,0,2.4);cs.rotation.y=.5;g.add(cs);loafCat(cs);A(function(t){catIdle(cs.userData.A,t,3);});
+  PL(g,POST('#e8c850','#3a2a1a','승차권','TICKET','#d8602a',200,260),.55,.7,-2.69,1.5,1.5,PI/2);
+  return g;
+};
+
+/* ═════════ BOOTH 3 경비실 ═════════ */
+story('booth3','밤을 지키는 경비 아저씨','모니터 여섯 개 중 다섯 개는 캠퍼스를, 하나는 고양이 급식소를 비춰요.<br>아저씨의 보온병에는 늘 따뜻한 보리차가 가득. 순찰을 돌 때마다 꼬마 길냥이가 졸졸 따라와요.');
+R.booth3=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x4a5a5a,0xc8d0c4,{side:0xbac4b8,base:0x2a3a3a}));floorOver(g,'tile',0x4a5a5a,0x3a4848);
+  light(g,0xe8f4ff,.75,0,2.3,1.6,9);
+  // CCTV 벽 (6개)
+  bx(g,3.6,1.4,.12,0x1c2024,0,1.65,3.52);var mons=[];
+  for(var i=0;i<6;i++){var x=-1.2+(i%3)*1.2,y=1.95-Math.floor(i/3)*.62;var c=CV(64,48,function(){});var mm=eb(g,1.05,.55,.02,0x335544,0x44aa66,.8,x,y,3.43);mons.push(mm);bx(g,1.1,.6,.03,0x15181c,x,y,3.45);}
+  var cols=[0x44aa66,0x4488cc,0x66aa88,0x88aa44,0x55aaaa,0xcc9944];
+  A(function(t){for(var i=0;i<6;i++){var f=Math.floor(t*(.6+i*.1))%3;mons[i].material=EMI(cols[(i+f)%6],cols[(i+f)%6],.75);}});
+  for(i=0;i<6;i++){bx(g,.12,.1,.02,0xffffff,-1.2+(i%3)*1.2+.3,1.95-Math.floor(i/3)*.62-.18,3.41);}
+  sgn(g,.45,.16,[['고양이 급식소',.7,'#ffd24a','700']],{bg:'#1c2024'},1.2,1.25,3.5,PI,.8);
+  sgn(g,2.2,.36,[['경비실  SECURITY',.5,'#ffffff','900']],{bg:'#2a5a8a',bd:'#fff',bw:4},-1.9,2.5,3.57,PI,.3);
+  noteSign(g,'booth3',1.9,2.5,3.55,PI);
+  // 책상 + 보온병 + 마이크 + 열쇠함
+  bx(g,2.0,.4,.55,0x6a5a48,-.1,.2,2.95);bx(g,2.1,.05,.6,0xd8cfb8,-.1,.42,2.95);cy(g,.05,.05,.2,0xd83a3a,-.7,.56,2.9,0,10);cy(g,.055,.055,.03,0x2a2a2a,-.7,.68,2.9,0,10);puffs(A,g,-.7,.72,2.9,2,0xffffff,.4,.4,.04);
+  cy(g,.03,.03,.14,0x2a2a2e,.2,.5,2.8,0,8);bx(g,.3,.2,.02,0x4a4a52,.55,.55,3.1).rotation.x=-.2;eb(g,.24,.14,.01,0xaaffcc,0x66dd99,.8,.55,.55,3.09);
+  var kb=grp(g,-2.0,1.3,3.5);bx(kb,.9,.7,.05,0x5a3a22,0,0,0);for(i=0;i<8;i++){var kk=cy(kb,.015,.015,.07,0xe8c030,-.32+(i%4)*.21,.18-Math.floor(i/4)*.28,-.04,0,6);kk.rotation.x=PI/2;bx(kb,.05,.05,.01,[0xd83a3a,0x3a8ae8,0x4ab05a][i%3],-.32+(i%4)*.21,.15-Math.floor(i/4)*.28,-.07);}
+  // 유니폼 걸이
+  bx(g,.04,.04,.4,0x5a4a3a,2.0,1.6,3.55);bx(g,.5,.7,.06,0x2a3a5a,2.0,1.2,3.5);bx(g,.3,.2,.06,0x2a3a5a,2.0,1.65,3.5);
+  // 접이식 침대 + 담요 + 고양이
+  bx(g,.9,.14,1.7,0x6a6a5a,-2.2,.32,1.7);bx(g,.8,.1,1.6,0x6a8aa8,-2.2,.4,1.7);bx(g,.4,.12,.3,0xf4f4e8,-2.2,.48,.95);[-1,1].forEach(function(s){[-.75,.75].forEach(function(z){cy(g,.025,.025,.3,0x555,-2.2+s*.4,.15,1.7+z,0,5);});});
+  var ct=cat({c:0xe0a860,c2:0xfff0d8,dk:0xa86a30});ct.position.set(-2.2,.45,1.9);ct.rotation.y=PI/2+.3;g.add(ct);loafCat(ct);ct.userData.A.rig.position.y=.04;A(function(t){catIdle(ct.userData.A,t,1);});
+  // 작은 TV + 난로 + 개
+  var tv=grp(g,2.4,0,1.4,-PI/2);bx(tv,.6,.5,.4,0x3a3a42,0,.7,0);bx(tv,.7,.5,.5,0x7a5a3a,0,.25,0);var scr=eb(tv,.5,.36,.02,0x88aacc,0x88aacc,.8,0,.7,-.21);A(function(t){var k=Math.floor(t*.8)%3;scr.material=EMI([0x88aacc,0xccaa88,0xaacc88][k],[0x6688cc,0xcc8866,0x88cc66][k],.8);});
+  var dgg=dog({c:0x8a6a4a,c2:0xe8d8c0,ear:0x4a3220});dgg.position.set(2.2,0,2.3);dgg.rotation.y=-.9;g.add(dgg);sitDog(dgg);A(function(t){var D=dgg.userData.A;D.tail.rotation.y=Math.sin(t*5)*.4;D.head.rotation.x=-.05+Math.sin(t*.8)*.1;});
+  // 경비 아저씨
+  var gd=person({top:0x2a3a5a,bot:0x2a2a38,hs:'short',hair:0x4a4a4a,hat:'cap',hatc:0x2a3a5a,s:1.0,glasses:1});gd.position.set(.45,0,3.35);gd.rotation.y=PI;g.add(gd);
+  A(function(t){var P=gd.userData.P;idleP(P,t,3);P.arms[0].rotation.x=-1.0;var e=Math.max(0,Math.sin(t*.9));P.arms[1].rotation.x=-.9-e*.9;P.head.rotation.y=Math.sin(t*.35)*.5;P.head.rotation.x=e*.1;});
+  return g;
+};
+
+/* ═════════ BOOTH 4 호떡 포장마차 ═════════ */
+story('booth4','겨울밤 호떡 할머니','눈 오는 날이면 호떡 냄새가 골목 끝까지 따라가요. 할머니는 단골 꼬마에게 늘 "하나 더" 덤을 줘요.<br>손난로 대신 호떡을 품에 안고 가는 게 이 동네의 겨울 풍경이에요.');
+R.booth4=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x4a3a30,0xe85a2a,{side:0xd84a1a,base:0x3a2a20}));floorOver(g,'plank',0x4a3a30,0x362820);
+  light(g,0xffc890,.9,0,2.2,1.6,9);
+  // 주황 천막 지붕 + 비닐 커튼(뒷벽)
+  var tp=CV(256,32,function(x,W,H){for(var i=0;i<12;i++){x.fillStyle=i%2?'#e85a2a':'#ffffff';x.fillRect(i*21.3,0,21.4,H*.7);x.beginPath();x.arc(i*21.3+10.6,H*.7,10.6,0,PI);x.fill();}});
+  PL(g,tp,5.5,.4,0,2.68,3.56,PI,.3,1);
+  PL(g,CV(32,32,function(x,W,H){x.fillStyle='rgba(200,230,255,.28)';x.fillRect(0,0,W,H);}).t,5.2,1.7,0,1.2,3.3,PI,.2,1);
+  sgn(g,2.5,.62,[['호떡',.62,'#ffe27a','900'],['씨앗호떡 · 꿀호떡 1,500원',.2,'#ffffff','700']],{bg:'#2a1410',bd:'#ffe27a',bw:5,neon:1},0,2.2,3.5,PI,.5);
+  noteSign(g,'booth4',2.0,1.5,3.45,PI);
+  // 판 + 눌러 펴는 기구 + 반죽통
+  bx(g,3.2,.42,.55,0x6a4a2a,0,.21,3.05);bx(g,3.3,.05,.6,0xb8a888,0,.44,3.05);
+  var ge=grp(g,-.7,.47,3.05);EQ.griddle(ge,A,{c:0xc8803a});
+  var ps=grp(g,-.2,.5,3.05);cy(ps,.07,.07,.03,0x888c94,0,.0,0,0,12);cy(ps,.012,.012,.2,0x5a3a22,0,.12,0,0,5);
+  bx(g,.34,.14,.26,0xe8dcc0,.5,.54,3.0);for(var i=0;i<5;i++)sp(g,.06,0xf0e0c0,.4+(i%3)*.1,.64,2.95+(i>2?.1:0),1,.8,1);
+  cy(g,.07,.06,.16,0x8a4a1a,.95,.55,3.0,0,10);cy(g,.07,.07,.03,0x6a3a1a,.95,.65,3.0,0,10);bx(g,.2,.1,.2,0xf0d8a0,1.3,.5,3.0);bx(g,.2,.1,.2,0xc8a060,1.3,.6,3.0);
+  // 난로 램프
+  var hl=grp(g,1.7,0,2.1);cy(hl,.014,.014,1.0,0x555,0,.5,0,0,5);es(hl,.1,0xffd890,0xffa040,1.3,0,1.05,0,1,.6,1);cy(hl,.14,.14,.02,0x555,0,1.12,0,0,12);
+  // 긴 의자 + 손님
+  bx(g,.34,.05,1.5,0x6a4a2a,2.3,.32,1.1);[-.6,.6].forEach(function(z){bx(g,.05,.32,.3,0x4a3220,2.3,.16,1.1+z);});
+  var cu=pax(g,A,{top:0xe8e8f0,bot:0x3a4a78,hs:'twin',hair:0x2a1c14,s:.75,scarf:0xe85a6a},2.28,.8,-PI/2,'sip',2,.3);var cu2=pax(g,A,{top:0x4a6a9a,bot:0x2a2a38,hs:'short',hair:0x2a2018,s:.95,scarf:0xf0c030},2.28,1.5,-PI/2,'sip',4,.3);
+  // 할머니
+  var gm=person({top:0x8a4a6a,bot:0x4a3a4a,hs:'bun',hair:0xdcdcdc,apron:0xf4e8d0,scarf:0xc83a3a,s:1.0});gm.position.set(-.55,0,3.4);gm.rotation.y=PI+.25;g.add(gm);
+  A(function(t){cookArms(gm.userData.P,t,'flip',1);var P=gm.userData.P;idleP(P,t,1);cookArms(P,t,'flip',1);P.head.rotation.y=Math.sin(t*.5)*.4;});
+  // 고양이 + 눈
+  var ct=cat({c:0xd8a060,c2:0xfff0d0,dk:0x9a6a30});ct.position.set(-2.2,0,1.6);ct.rotation.y=.9;g.add(ct);loafCat(ct);A(function(t){catIdle(ct.userData.A,t,2);});
+  fall(g,A,18,[0xffffff],-2.4,2.4,2.5,.3,2.7,.12,.025);
+  bx(g,.4,.3,.3,0xc8a066,-2.4,.15,2.6);bx(g,.4,.3,.3,0xd8b078,-2.35,.4,2.65);
+  return g;
+};
+
+/* ═════════ BOOTH 5 꽃 kiosk ═════════ */
+story('booth5','비 오는 날의 꽃다발','꽃집 청년은 비 오는 날이면 안 팔린 꽃으로 작은 다발을 만들어 병원 앞 벤치에 두고 와요.<br>"받는 사람이 누군지 몰라도 좋아요." 유리 온실 안에는 은은한 비 냄새와 꽃향기가 가득해요.');
+R.booth5=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x9ab08a,0xdff0e0,{side:0xcfe8d4,base:0x5a7a5a}));floorOver(g,'chk',0xa8b898,0x90a480);
+  light(g,0xf4fff0,.9,0,2.4,1.6,10);
+  // 온실 유리 프레임
+  var fc=0xf4f8f4;for(var i=-3;i<=3;i++)bx(g,.05,2.4,.05,fc,i*.8,1.4,3.5);bx(g,5.4,.05,.05,fc,0,1.05,3.5);bx(g,5.4,.05,.05,fc,0,2.55,3.5);
+  [-1,1].forEach(function(s){for(var k=0;k<3;k++)bx(g,.05,2.4,.05,fc,s*2.68,1.4,.2+k*1.2);});
+  PL(g,CV(32,32,function(x,W,H){x.fillStyle='rgba(190,235,255,.22)';x.fillRect(0,0,W,H);}).t,5.4,2.4,0,1.4,3.52,PI,.15,1);
+  sgn(g,2.2,.5,[['꽃 한 송이',.6,'#ffffff','900'],['FLOWER KIOSK',.18,'#ffd0e0','700']],{bg:'#d8587a',bd:'#fff',bw:4},0,2.3,3.5,PI,.4);
+  noteSign(g,'booth5',-1.95,1.55,3.45,PI);
+  // 계단식 진열대 + 양동이 꽃
+  var fcs=[0xe83a5a,0xf0c030,0xe86aa8,0xffffff,0xc87ae8,0xff8a3a];
+  [[-1.6,2.8],[0,3.1],[1.6,2.8]].forEach(function(q,qi){var d=grp(g,q[0],0,q[1]);for(var t=0;t<3;t++){bx(d,1.1-t*.2,.05,.4,0x8a6a4a,0,.2+t*.22,-t*.12);bx(d,.04,.2+t*.22,.04,0x6a4a2a,-.5+t*.1,(.2+t*.22)/2,-t*.12);
+    for(var k=0;k<3-(t>1?1:0);k++){var bxp=-.35+k*.35+t*.05;cy(d,.1,.08,.14,0xa8b8c0,bxp,.3+t*.22,-t*.12,0,10);for(var f=0;f<4;f++){cy(d,.005,.005,.3,0x4a8a4a,bxp+(f-1.5)*.04,.5+t*.22,-t*.12,0,3);sp(d,.055,fcs[(qi+t+k+f)%6],bxp+(f-1.5)*.05,.68+t*.22+(f%2)*.03,-t*.12);}}}});
+  // 포장 테이블 + 꽃집 청년
+  bx(g,1.2,.4,.5,0x8a6a4a,1.2,.2,2.25).position.set(1.2,.2,2.25);bx(g,1.3,.04,.55,0xf4e8d0,1.2,.42,2.25);bx(g,.4,.01,.35,0xf0b0c8,1.1,.45,2.25);for(i=0;i<4;i++)cy(g,.04,.04,.08,[0xe83a5a,0x4a8ae8,0xf0c030,0xe86aa8][i],1.55,.47,2.1+i*.08,0,8).rotation.z=PI/2;
+  var fl=person({top:0x6aa86a,bot:0x4a3a2a,hs:'short',hair:0x3a2418,apron:0xf4e8d0,s:1.0});fl.position.set(1.2,0,2.7);fl.rotation.y=PI;g.add(fl);
+  var bq=grp(fl.userData.P.up,.0,.35,.28);for(i=0;i<5;i++)sp(bq,.05,fcs[i],(i-2)*.05,.04+(i%2)*.04,0);M(CONE(.07,.16),MAT(0xf8e8f0),bq,0,-.06,0);
+  A(function(t){var P=fl.userData.P;idleP(P,t,2);P.arms[0].rotation.x=-1.2+Math.sin(t*3)*.12;P.arms[1].rotation.x=-1.2;P.head.rotation.x=.25;P.head.rotation.y=Math.sin(t*.5)*.3;});
+  // 물뿌리개 + 화분 + 고양이 + 나비
+  var wc=grp(g,-2.35,0,1.4);cy(wc,.12,.1,.2,0x4a9ae8,0,.1,0,0,12);cy(wc,.02,.02,.3,0x4a9ae8,.2,.2,0,0,5).rotation.z=-.9;bx(wc,.2,.02,.02,0x3a7ac8,0,.25,0);
+  cy(g,.2,.15,.3,0xc8825a,-2.3,.15,2.2,0,12);var ctt=cat({c:0xf4efe4,c2:0xffffff,dk:0xc8b8a0});ctt.position.set(-2.3,.28,2.2);ctt.rotation.y=.6;g.add(ctt);loafCat(ctt);A(function(t){catIdle(ctt.userData.A,t,1);});
+  var bf=grp(g,0,1.3,1.5);[-1,1].forEach(function(s){var w=grp(bf,0,0,0);var m=sp(w,.07,0xffb0d0,s*.06,0,0,1,.1,1);w.userData.s=s;bf.userData['w'+s]=w;});
+  A(function(t){var a=t*.6;bf.position.set(Math.sin(a)*1.3,1.3+Math.sin(a*2.3)*.2,1.7+Math.cos(a*1.3)*.9);bf.rotation.y=a+PI/2;var f=Math.sin(t*18)*.7;bf.userData.w1.rotation.z=f;bf.userData.w1.position.x=0;bf.userData['w-1'].rotation.z=-f;});
+  return g;
+};
+
+/* ═════════ BOOTH 6 문구 kiosk ═════════ */
+story('booth6','뽑기 기계와 연필 할머니','학교 앞 문구점 할머니는 아이들 이름을 전부 외우고 있어요.<br>뽑기 캡슐 속에 가끔 "행운 쪽지"를 넣어 두는 건 비밀!<br>지우개 가루를 모아 만든 작은 눈사람이 계산대 옆에 서 있어요.');
+R.booth6=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0xb8a888,0xf4e8c8,{side:0xecdcb8,base:0x8a6a4a}));floorOver(g,'plank',0xb8a888,0x9a8a6a);
+  light(g,0xfff0d0,.9,0,2.4,1.6,10);
+  // 페그보드 벽
+  bx(g,4.6,1.6,.06,0xd8b888,0,1.55,3.55);for(var i=0;i<8;i++)for(var j=0;j<5;j++){bx(g,.05,.22,.04,[0xe83a3a,0x3a8ae8,0xf0c030,0x4ab05a,0xe86aa8,0x6a4ac8][(i+j)%6],-2.0+i*.57,.95+j*.28,3.5);if(j%2===0)bx(g,.26,.18,.04,[0xf4e8a0,0xa0d0f0,0xf4b0c0][(i+j)%3],-1.85+i*.57,.95+j*.28,3.5);}
+  sgn(g,2.6,.55,[['달콤 문구',.58,'#ffffff','900'],['STATIONERY · 학용품 · 뽑기',.18,'#ffe27a','700']],{bg:'#e85a8a',bd:'#fff',bw:5},0,2.5,3.57,PI,.4);
+  noteSign(g,'booth6',-1.9,1.55,3.45,PI);
+  // 노트 더미 + 연필꽂이 카운터
+  bx(g,2.2,.42,.55,0x9a6a3a,-.5,.21,3.0);bx(g,2.3,.05,.6,0xe8d8b0,-.5,.44,3.0);
+  for(i=0;i<4;i++){bx(g,.26,.04+i*.0,.34,[0xe85a8a,0x4a8ae8,0x4ab05a,0xf0c030][i],-1.3+i*.04,.5+i*.045,3.0).rotation.y=i*.2;}
+  cy(g,.06,.06,.16,0xf0f0f0,-.6,.54,2.9,0,10);for(i=0;i<5;i++)cy(g,.008,.008,.2,[0xe83a3a,0x3a8ae8,0xf0c030,0x4ab05a,0xe86aa8][i],-.6+(i-2)*.02,.7,2.9,0,4).rotation.z=(i-2)*.12;
+  // 지우개 눈사람
+  sp(g,.07,0xffffff,.45,.52,2.9);sp(g,.05,0xffffff,.45,.62,2.9);sp(g,.012,0x111,.43,.63,2.86);sp(g,.012,0x111,.47,.63,2.86);
+  // 뽑기 기계 3대 (오른쪽)
+  [[1.5,3.1],[2.1,3.1],[2.6,2.4]].forEach(function(q,qi){var m=grp(g,q[0],0,q[1],qi===2?-PI/2:0);cy(m,.17,.2,.55,[0xe83a3a,0x3a8ae8,0xf0c030][qi],0,.28,0,0,12);var gl=sp(m,.22,0xdff0f8,0,.76,0,1,1,1,{transparent:true,opacity:.4,roughness:.1});for(var k=0;k<10;k++)sp(m,.045,[0xe83a3a,0x3a8ae8,0xf0c030,0x4ab05a,0xe86aa8][k%5],Math.cos(k*1.5)*.1,.66+(k%3)*.08,Math.sin(k*1.5)*.1);cy(m,.07,.07,.04,0x333,0,.35,-.18,0,10).rotation.x=PI/2;});
+  // 아이 손님 + 할머니
+  var kd=person({top:0xf08a3a,bot:0x3a4a78,hs:'short',hair:0x2a1c14,s:.7,pack:0xe83a3a});kd.position.set(1.8,0,2.5);kd.rotation.y=PI-.5;g.add(kd);
+  A(function(t){var P=kd.userData.P;idleP(P,t,1);P.arms[0].rotation.x=-1.2+Math.sin(t*3)*.3;P.up.position.y=Math.abs(Math.sin(t*2.5))*.02;P.head.rotation.x=.1;});
+  var gm=person({top:0x8a6aa8,bot:0x4a3a4a,hs:'bun',hair:0xe0e0e0,glasses:1,apron:0xf0e0c8,s:1.0});gm.position.set(-.8,0,3.4);gm.rotation.y=PI+.15;g.add(gm);
+  A(function(t){var P=gm.userData.P;idleP(P,t,2);P.arms[0].rotation.x=-.9;P.arms[1].rotation.x=-.9+Math.sin(t*1.2)*.2;P.head.rotation.y=Math.sin(t*.5)*.4;P.head.rotation.x=.1;});
+  var dg=dog({c:0xf0e6d0,c2:0xffffff,ear:0xc8a070});dg.position.set(-2.1,0,1.2);dg.rotation.y=.7;g.add(dg);sitDog(dg);A(function(t){var D=dg.userData.A;D.tail.rotation.y=Math.sin(t*7)*.6;D.head.rotation.x=-.1+Math.sin(t*1.5)*.1;});
+  // 가방 걸이대 + 풍선
+  for(i=0;i<4;i++){var bb=grp(g,-2.6,1.1+i*.18,2.4);}
+  [[-2.3,.5],[-2.3,2.7]].forEach(function(q,i){var b=grp(g,q[0],0,q[1]);bx(b,.4,.5,.3,[0x4a8ae8,0xe85a8a][i],0,.25,0);bx(b,.3,.2,.04,0xf0f0f0,0,.3,.17);});
+  return g;
+};
+
+/* ═════════ CABIN_CJ 호반 정자 ═════════ */
+story('cabin_cj','호숫가 정자의 점심시간','점심시간이면 CJ의 연구원 하나 씨는 정자에 홀로 앉아 책을 읽어요.<br>벚꽃잎이 찻잔에 떨어지면 소원 하나, 창밖 오리 "꽥순이"가 기웃거리면 소원 둘.<br>오늘의 소원은 비밀이래요.');
+R.cabin_cj=function(G3,Kit){
+  G=G3;var g=new T.Group(),A=rig(g);
+  g.add(Kit.shell(0x9a6a3a,0xe8d8b0,{side:0xdcc9a0,base:0x5a3a20}));floorOver(g,'plank',0x9a6a3a,0x7a5028,6,5.5);
+  light(g,0xfff0d0,.85,0,2.4,1.6,10);
+  // 호수 전경(뒷벽 큰 창)
+  var lk=CV(512,256,function(x,W,H){var s=x.createLinearGradient(0,0,0,H*.55);s.addColorStop(0,'#8ac8f0');s.addColorStop(1,'#f4f0e8');x.fillStyle=s;x.fillRect(0,0,W,H*.55);
+    x.fillStyle='#8aa8b8';x.beginPath();x.moveTo(0,H*.55);for(var i=0;i<=W;i+=16)x.lineTo(i,H*.38+Math.sin(i/W*PI*3)*H*.07);x.lineTo(W,H*.55);x.fill();
+    x.fillStyle='#6a98a8';x.beginPath();x.moveTo(0,H*.55);for(i=0;i<=W;i+=16)x.lineTo(i,H*.46+Math.sin(i/W*PI*5+1)*H*.04);x.lineTo(W,H*.55);x.fill();
+    var w=x.createLinearGradient(0,H*.55,0,H);w.addColorStop(0,'#6ab0d0');w.addColorStop(1,'#3a7898');x.fillStyle=w;x.fillRect(0,H*.55,W,H*.45);
+    [[40,.3],[400,.34],[470,.28]].forEach(function(q){x.fillStyle='#6a4a3a';x.fillRect(q[0],H*q[1]+30,8,70);x.fillStyle='#ffc8d8';for(var k=0;k<14;k++){x.beginPath();x.arc(q[0]+4+Math.cos(k*2.4)*34,H*q[1]+Math.sin(k*1.9)*28,18,0,7);x.fill();}});});
+  PL(g,lk,4.2,2.0,0,1.55,3.58,PI,.5);
+  var rp=CV(256,64,function(x,W,H){x.clearRect(0,0,W,H);x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=2;for(var i=0;i<14;i++){var y=6+(i*13)%58,xx=(i*47)%W;x.beginPath();x.moveTo(xx,y);x.lineTo(xx+26,y);x.stroke();}}).t;rp.wrapS=T.RepeatWrapping;
+  var rpm=PL(g,rp,4.2,.9,0,.72,3.55,PI,.5,1);A(function(t){rp.offset.x=(t*.03)%1;});
+  // 기둥/보/난간
+  [-2.5,-.85,.85,2.5].forEach(function(x){cy(g,.09,.1,2.9,0x7a2e1c,x,1.45,3.45,0,12);});
+  bx(g,5.6,.18,.22,0x5a2a18,0,2.74,3.45);bx(g,5.6,.1,.1,0x5a2a18,0,.95,3.5);bx(g,5.6,.08,.08,0x5a2a18,0,1.08,3.5);bx(g,4.9,.06,.14,0x8a6240,0,.82,3.5);
+  [-2.7,2.7].forEach(function(x){cy(g,.09,.1,2.9,0x7a2e1c,x,1.45,.6,0,12);cy(g,.09,.1,2.9,0x7a2e1c,x,1.45,2.2,0,12);bx(g,.1,.1,1.8,0x5a2a18,x,.95,1.4);});
+  sgn(g,2.0,.5,[['호반 정자',.55,'#e8c860','900'],['CJ 인재원 · 湖畔亭',.2,'#ffffff','700']],{bg:'#2a1c10',bd:'#c0a050',bw:4},0,2.5,3.5,PI,.4);
+  noteSign(g,'cabin_cj',-2.0,2.15,3.45,PI);
+  // 찻상 + 방석 + 직원
+  bx(g,1.2,.04,.7,0x6a3a1c,-.9,.3,3.0);[[-.5,.3],[.5,.3],[-.5,-.3],[.5,-.3]].forEach(function(q){bx(g,.06,.28,.06,0x4a2a12,-.9+q[0],.14,3.0+q[1]);});
+  cy(g,.07,.06,.1,0xe8e0d0,-1.1,.37,3.05,0,12);cy(g,.03,.03,.06,0xffffff,-.7,.35,2.9,0,10);cy(g,.03,.03,.06,0xffffff,-.62,.35,3.1,0,10);bx(g,.3,.03,.2,0xd8c8a0,-.9,.33,2.85);puffs(A,g,-1.1,.45,3.05,3,0xffffff,.5,.35,.045);
+  [[-1.8,2.4],[-.3,3.1]].forEach(function(q){cy(g,.22,.22,.06,0xc8483a,q[0],.03,q[1],0,16);});
+  var em=person({top:0xf4f4f0,bot:0x3a4a6a,hs:'bun',hair:0x2a1c14,glasses:1,lan:0xe83a2a,s:.95});em.position.set(-1.8,0,2.4);em.rotation.y=-.3;g.add(em);sitP(em,.15);
+  var bk=grp(em.userData.P.up,0,.36,.24);bk.rotation.x=-.3;bx(bk,.26,.02,.2,0x2a6a8a,0,0,0);bx(bk,.25,.02,.19,0xf6f0dc,0,.02,0);
+  A(function(t){var P=em.userData.P;idleP(P,t,1,true);P.arms[0].rotation.x=-1.2;P.arms[1].rotation.x=-1.2;P.head.rotation.x=.3+Math.max(0,Math.sin(t*.35))*.1;P.head.rotation.y=Math.sin(t*.3)*.1;});
+  // 오리 (난간 위/창밖)
+  var dk=duck({s:1.2});dk.position.set(1.2,.9,3.35);dk.rotation.y=PI;g.add(dk);var dk2=duck({c:0xb8944a,hc:0x6a4a2a,s:.8});dk2.position.set(1.7,.9,3.35);dk2.rotation.y=PI+.4;g.add(dk2);
+  A(function(t){var D=dk.userData.A;D.head.rotation.x=Math.max(0,Math.sin(t*1.3))*.5;D.head.rotation.y=Math.sin(t*.7)*.5;var E=dk2.userData.A;E.head.rotation.z=Math.sin(t*.9)*.3;E.rig.position.y=.1+Math.abs(Math.sin(t*2))*.01;});
+  // 벚꽃잎, 풍경, 고양이 방석 대신 등불
+  fall(g,A,26,[0xffc8d8,0xffe0e8,0xffb0c8],-2.4,2.4,2.6,.3,3.2,.09,.024);
+  var wc=grp(g,2.0,2.4,3.1);cy(wc,.005,.005,.2,0x444,0,.1,0,0,3);cy(wc,.05,.04,.08,0xc8a840,0,-.02,0,0,8);var cl=bx(wc,.01,.14,.01,0xdddddd,0,-.12,0);var pl=bx(wc,.07,.01,.07,0xffffff,0,-.22,0);A(function(t){wc.rotation.z=Math.sin(t*1.4)*.12;});
+  [[1.4,.8],[-1.4,.6]].forEach(function(q){cy(g,.22,.22,.05,0x4a8a6a,q[0],.025,q[1],0,16);});
+  var tray=grp(g,1.7,0,3.0);bx(tray,.5,.03,.3,0x6a3a1c,0,.32,0);bx(tray,.02,.3,.02,0x5a2a12,-.22,.15,-.12);bx(tray,.02,.3,.02,0x5a2a12,.22,.15,.12);
+  return g;
+};
 })();

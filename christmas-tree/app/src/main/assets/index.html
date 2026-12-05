@@ -2013,8 +2013,8 @@ let mapLvl=0;   // 0 작게 · 1 중간 · 2 크게(전체화면)
 function mapRect(lv){ const full=(lv===2);
   const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ, pad=Math.max(12,W*0.035), top=pad+8;
   if(full){ const h=H*0.9, w=Math.min(W*0.92,h*spanX/spanZ); return {x:(W-w)/2,y:(H-h)/2,w,h}; }
-  const hMax=lv===1?H*0.74:H*0.46;   // 작게 ≈ 이전의 3배 면적, 중간은 화면 대부분
-  let w=Math.min(W*(lv===1?0.55:0.34), hMax*spanX/spanZ), h=w*spanZ/spanX; if(h>hMax){ h=hMax; w=h*spanX/spanZ; }
+  const hMax=lv===1?H*0.74:H*0.23;   // 작게 ≈ 이전의 3배 면적, 중간은 화면 대부분
+  let w=Math.min(W*(lv===1?0.55:0.17), hMax*spanX/spanZ), h=w*spanZ/spanX; if(h>hMax){ h=hMax; w=h*spanX/spanZ; }
   return {x:pad,y:top,w,h}; }
 function drawMapInto(R,full,lv){
   const spanX=TOWN.maxX-TOWN.minX, spanZ=TOWN.maxZ-TOWN.minZ, scx=R.w/spanX, scz=R.h/spanZ;

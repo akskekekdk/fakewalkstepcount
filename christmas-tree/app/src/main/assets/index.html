@@ -159,6 +159,8 @@
     <p>이 기기는 아직 승인되지 않았어요.<br>아래 <b>기기 ID</b>를 소유자에게 전달해<br>등록을 요청하세요.</p>
     <div class="idbox"><span class="lab">이 기기 ID</span><span class="val" id="gDevId">------</span></div>
     <button class="copy" id="gCopy">ID 복사</button>
+    <button class="copy" id="gUpd" style="margin-top:8px" hidden>⬆ 업데이트 확인</button>
+    <div id="gUpdMsg" style="margin-top:6px;font-size:13px;opacity:.85"></div>
   </div>
 </div>
 <button class="updtl" id="btnUpdTL" title="업데이트 확인" hidden>⬆</button>
@@ -1042,11 +1044,16 @@ document.getElementById('btnTheme').addEventListener('click',()=>{
   const i=THEME_ORDER.indexOf(themeName);
   setTheme(THEME_ORDER[(i+1)%THEME_ORDER.length]);
 });
+if (window.AndroidApp){ const gu=document.getElementById('gUpd'), gm=document.getElementById('gUpdMsg');
+  if(gu){ gu.hidden=false; gu.addEventListener('click',()=>{ if(gm) gm.textContent='업데이트 확인 중…'; try{ window.AndroidApp.checkUpdate(); }catch(e){ if(gm) gm.textContent='확인 실패'; } }); }
+  const _oa=window.onUpdateAvailable, _ou=window.onUpToDate;
+  window._gateUpd={ avail:v=>{ if(gm) gm.textContent='새 버전 v'+v+' 발견! 안내창에서 설치하세요.'; }, none:v=>{ if(gm) gm.textContent='최신 버전이에요 (v'+v+')'; } };
+}
 if (window.AndroidApp){ const u=document.getElementById('btnUpdTL');
   u.addEventListener('click',()=>{ try{ window.AndroidApp.checkUpdate(); }catch(e){} });
   // 네이티브가 새 버전을 찾았을 때만 버튼 노출 (없으면 숨김 유지)
-  window.onUpdateAvailable=(ver)=>{ u.hidden=false; u.title='새 버전 v'+ver+' 업데이트'; };
-  window.onUpToDate=()=>{ u.hidden=true; };
+  window.onUpdateAvailable=(ver)=>{ u.hidden=false; u.title='새 버전 v'+ver+' 업데이트'; if(window._gateUpd) _gateUpd.avail(ver); };
+  window.onUpToDate=(v)=>{ u.hidden=true; if(window._gateUpd) _gateUpd.none(v||''); };
 }
 window.addEventListener('resize',()=>{clearTimeout(window._rz); window._rz=setTimeout(resize,160);});
 

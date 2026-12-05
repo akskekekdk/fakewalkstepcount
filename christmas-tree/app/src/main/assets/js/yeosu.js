@@ -80,6 +80,22 @@ var POCHA=[
 var PX=[30,42], PZ=[229,234,239,244,249], POCHA_POS=[];
 for(var pi=0;pi<10;pi++){ var side=pi<5?0:1, zz=PZ[pi%5]; POCHA_POS.push({id:'yeosu_pocha'+(pi+1),i:pi,cx:PX[side],cz:zz,face:side===0?1:-1}); }
 
+/* ── 이순신포차거리 호객 상인: events.js 가 이 목록으로 상인 NPC 를 만들어 플레이어에게 다가와 호객한다 ── */
+function vLines(i,nm){ var st=nm[0], ow=nm[1], mn=nm[2];
+  var T=[
+   [st+' 오세요~ '+mn+' 방금 나왔어요!','총각 처자~ 여기 앉아봐요, 인심 팍팍 쓸게!','여수 왔으면 삼합은 필수지~ 우리 집이 원조!'],
+   ['잠깐만요! '+mn+' 한 번만 드셔봐요~','밤바다 보면서 한 잔 어때요? 안주는 내가 책임질게!','오늘 전복 갓 들어왔어! 지금이 딱이야~'],
+   ['어이쿠 손님 어서 와요! '+st+'이 제일 맛나요~','장어탕 한 그릇이면 피로가 싹 풀려요!','줄 안 서도 돼요, 바로 앉으세요~'],
+   ['갓김치 한 점 먹어보고 가요! 공짜예요~','돌산 갓김치에 '+mn+', 이게 여수의 맛이지!','사진 찍어줄게요, 일단 앉아봐요~'],
+   ['아가씨 총각 서대회 무침 몰라요? 새콤달콤해요~','우리 집 막걸리 서비스! 일단 앉으세요~','파도 소리 들으면서 먹으면 두 배 맛있어요!'],
+   ['형님 누님 우리 집 와요! '+mn+' 작은 걸로도 되니까!','낭만이 별거예요? 삼합 한 점이 낭만이지~','오늘만 사이다 서비스 갑니다!'],
+   ['딱새우 회 먹어봤어요? 안 먹어봤으면 손해!','여기요 여기~ '+st+' 자리 많아요!','할매가 정성으로 해주는 거야, 속는 셈 치고 와봐요~'],
+   ['삼합 특대 있어요! 셋이 먹어도 남아요~','장군 아재가 큰 거 먹여줄게, 이리 와요!','우리 집 불판 지금 딱 달았어요! 어서 와요~'],
+   ['막걸리 한 사발에 갓김치 올려 먹어봐요~','누나가 오늘 특별히 깎아줄게! 와봐요~','비 와도 괜찮아요, 우리 집은 지붕 있어요!'],
+   ['동백꽃처럼 예쁜 손님~ 전복 삼합 어때요?','이모가 맛있게 싸줄게요, 어서 와요!','오동도 가기 전에 배부터 채워야지~ 우리 집으로!']];
+  return T[i%T.length]; }
+window.VENDOR_SPOTS=POCHA_POS.map(function(pc){ var nm=POCHA[pc.i]; return {x:pc.cx+pc.face*2.7,z:pc.cz+.9,name:nm[1],lines:vLines(pc.i,nm),col:[0xd8482a,0x2a8a6a,0xc8a020,0x8a4aa0,0x2a6ab0][pc.i%5]}; });
+
 /* 지형에 보행 영역 등록(터레인의 동쪽 바다 판정이 육지까지 덮음) */
 function registerLand(){
   for(var z=181;z<=295;z+=2){ var x0=37.5, x1=shoreX(z)-0.5; if(x1>x0+0.2) COL.bridge((x0+x1)/2,z,(x1-x0)/2+0.1,1.05); }
@@ -184,7 +200,9 @@ function decorMesh(){
     for(var cc=-1;cc<=1;cc+=2) for(var d=1;d<=5;d++){ [bxx-1.3,bxx+1.3].forEach(function(px){ b.line(0xe8d8d0,px,9.4,tz2,px,3.5,tz2+cc*d*6,.05); }); } });
   for(var pz2=zA+4;pz2<zB;pz2+=12){ b.cy(0xb8b8c0,bxx,1.4,pz2,.4,2.8); gl.sp(0xffd890,bxx-1.5,3.9,pz2,.12); gl.sp(0xffd890,bxx+1.5,3.9,pz2,.12); }
   // 케이블카: 승강장 → 바다 위 철탑 → 오동도 쪽
-  b.line(0x555560,44.2,5.4,270,57.5,9.6,306,.07); b.line(0x555560,44.2,5.2,270.4,57.5,9.4,306.4,.07); b.bx(0x8a8a92,57.5,5,306,.5,10,.5); b.cy(0xc8c8d0,57.5,10,306,.2,.4);
+  [0,.4].forEach(function(o){ b.line(0x555560,44.2,5.4,270+o,40,10.2,292+o,.07); b.line(0x555560,40,10.2,292+o,33.4,5.4,316.4+o,.07); }); b.bx(0x8a8a92,40,5,292.2,.5,10,.5); b.cy(0xc8c8d0,40,10.3,292.2,.2,.4);
+  // 오동도 쪽 승강장(반대편)
+  b.bx(0xf0f0f4,33,1.6,317.6,2.6,3.2,2.2); b.bx(0xd03a3a,33,3.3,317.6,3,.28,2.6); b.bx(0xffd0d0,33,2.4,316.3,2.2,.5,.1);
   // 어선·부표(고정)
   b.mesh=Bld.prototype.mesh; return [b.mesh(MV),gl.mesh(MG)];
 }
@@ -313,6 +331,20 @@ BOAT.drive=function(dt,joy,P,M3,D3){
   if(BOAT.speed>1.2){ BOAT._w=(BOAT._w||0)-dt; if(BOAT._w<=0){ BOAT._w=.07; var a=BOAT.toWorld(0,-1.5); spawnSpray(a[0],.32,a[1],rr(-.6,.6)-Math.sin(BOAT.h)*1.5,rr(.8,1.8),rr(-.6,.6)-Math.cos(BOAT.h)*1.5,.8); } }
 };
 
+/* ═════════════ 🚠 해상케이블카: 탑승하면 반대편 승강장까지 실제로 타고 이동 ═════════════ */
+var CABLE=window.CABLE={riding:false,u:0,dir:1,t:0,A:{x:44.2,z:270,y:5.0},B:{x:33.4,z:316.4,y:5.0},T:{x:40,z:292.2,y:10.2},
+  stops:[{x:46.4,z:270.6,r:2.4,to:1,label:'🚠 케이블카 타기 (오동도 쪽으로)'},{x:33.4,z:314.6,r:2.4,to:0,label:'🚠 케이블카 타기 (돌산 쪽으로)'}]};
+function cabPos(u){ var A=CABLE.A,B=CABLE.B; return [A.x+(B.x-A.x)*u, A.y+(B.y-A.y)*u+Math.sin(PI*u)*4.6-0.9, A.z+(B.z-A.z)*u]; }
+function cabSeats(P,M3,D3){ var cp=cabPos(CABLE.u), by=cp[1]-.58, sx=Math.sin(ext.cab.rotation.y), cx=Math.cos(ext.cab.rotation.y);
+  P.seat={x:cp[0]+.3*cx,y:by,z:cp[2]-.3*sx}; M3.seat={x:cp[0]-.3*cx,y:by,z:cp[2]+.3*sx}; D3.seat={x:cp[0],y:by+.05,z:cp[2]}; P.px=cp[0]; P.pz=cp[2]; M3.px=cp[0]-.3*cx; M3.pz=cp[2]+.3*sx; D3.px=cp[0]; D3.pz=cp[2]; }
+CABLE.board=function(P,M3,D3,toIdx){ if(CABLE.riding) return; CABLE.riding=true; CABLE.dir=toIdx===1?1:-1; CABLE.u=toIdx===1?0.0:1.0; CABLE.t=0; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; CABLE.dest=toIdx; cabSeats(P,M3,D3);
+  if(window.showToast) try{ showToast('🚠 케이블카가 출발해요! 발밑으로 바다가 펼쳐져요'); }catch(e){} };
+CABLE.drive=function(dt,P,M3,D3){ if(dt>.1) dt=.1; CABLE.t+=dt; CABLE.u+=CABLE.dir*dt/17; var done=(CABLE.dir>0&&CABLE.u>=1)||(CABLE.dir<0&&CABLE.u<=0);
+  if(done){ CABLE.u=CABLE.dir>0?1:0; CABLE.riding=false; P.seat=M3.seat=D3.seat=null; window.CAM_Y=0; var st=CABLE.stops[CABLE.dest]; P.px=st.x; P.pz=st.z+(CABLE.dest===1?0:0); M3.px=st.x-.8; M3.pz=st.z-.2; D3.px=st.x+.7; D3.pz=st.z-.6; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false;
+    if(window.showToast) try{ showToast(CABLE.dest===1?'🌺 오동도 승강장에 도착했어요!':'🏙️ 돌산 승강장에 도착했어요!'); }catch(e){} return; }
+  var cp=cabPos(CABLE.u); window.CAM_Y=cp[1]; cabSeats(P,M3,D3); P.vx=(CABLE.B.x-CABLE.A.x)*CABLE.dir/17; P.vz=(CABLE.B.z-CABLE.A.z)*CABLE.dir/17; P.moving=false;
+  if(CABLE.t>3&&CABLE.t<3.2&&window.showToast) try{ showToast('🌉 아래로 돌산대교와 오동도가 보여요'); }catch(e){} };
+
 /* ═════════════ 모듈 ═════════════ */
 var built=false, boatMesh=null, groups=[], cabin=null, bulbs=null;
 G3.register('yeosu',{
@@ -336,7 +368,7 @@ G3.register('yeosu',{
     bulbs=new T.InstancedMesh(new T.SphereGeometry(.09,6,5),(ext.bulbMat=G.mat(0xffe8b0,{roughness:.4})),pts.length); ext.bulbMat.emissive=new T.Color(0xffd070); ext.bulbMat.emissiveIntensity=.5; bulbs.frustumCulled=false;
     var cc=new T.Color(); pts.forEach(function(p,i){ setI(bulbs,i,p[0],p[1],p[2],0,0,0,1); bulbs.setColorAt(i,cc.setHex([0xfff0c0,0xffb070,0xff8a8a,0xc0e8ff][i%4])); }); root.add(bulbs);
     // 내 보트
-    var bb=boatModel(0xf4f4f0,0x2a6aa0); boatMesh=bb.mesh(MV); root.add(boatMesh); ext.cab=new T.Group(); var cb=new Bld(); cb.bx(0xd03a3a,0,0,0,.9,.7,.9); cb.bx(0x9adcff,0,.05,0,.92,.4,.92); cb.bx(0x333,0,.5,0,.1,.5,.1); ext.cab.add(cb.mesh(MV)); root.add(ext.cab);
+    var bb=boatModel(0xf4f4f0,0x2a6aa0); boatMesh=bb.mesh(MV); root.add(boatMesh); ext.cab=new T.Group(); var cb=new Bld(); cb.bx(0xd03a3a,0,.52,0,1.0,.1,1.0); cb.bx(0x6a6a72,0,-.4,0,1.0,.08,1.0); [[-.46,-.46],[.46,-.46],[-.46,.46],[.46,.46]].forEach(function(q){ cb.bx(0xd8dce4,q[0],.06,q[1],.06,.9,.06); }); cb.bx(0x9adcff,0,-.25,-.48,.96,.28,.03); cb.bx(0x9adcff,0,-.25,.48,.96,.28,.03); cb.bx(0x9adcff,-.48,-.25,0,.03,.28,.96); cb.bx(0x9adcff,.48,-.25,0,.03,.28,.96); cb.bx(0x333,0,.85,0,.08,.6,.08); ext.cab.add(cb.mesh(MV)); root.add(ext.cab);
     // 분수 제트
     ext.jetMesh=new T.InstancedMesh(new T.CylinderGeometry(.05,.1,1,6),(function(){ var m=G.mat(0xbfefff,{transparent:true,opacity:.7}); m.emissive=new T.Color(0x66ccff); m.emissiveIntensity=.5; return m; })(),ext.jets.length); ext.jetMesh.frustumCulled=false; root.add(ext.jetMesh);
     built=true;
@@ -350,7 +382,7 @@ G3.register('yeosu',{
     // 보트
     var b=BOAT; boatMesh.position.set(b.x,.3+Math.sin(b._t*2.2+(b.riding?0:ext.t*2.2))*.04,b.z); if(!b.riding) b._t=ext.t; boatMesh.rotation.set(b.pitch*(b.riding?1:0)+Math.sin(t*1.3)*.02,b.h,b.roll+Math.sin(t*1.7)*.03,'YXZ');
     // 케이블카
-    var u=(Math.sin(t*.12)+1)/2; ext.cab.position.set(44.2+(57.5-44.2)*u,5.0+(9.2-5.0)*u-.8,270+(306-270)*u); ext.cab.rotation.y=.3;
+    var cu=CABLE.riding?CABLE.u:(Math.sin(t*.12)+1)/2, cp=cabPos(cu); ext.cab.position.set(cp[0],cp[1],cp[2]); ext.cab.rotation.y=Math.atan2(CABLE.B.x-CABLE.A.x,CABLE.B.z-CABLE.A.z)+PI/2; ext.cab.scale.setScalar(1.9);
     // 분수 제트
     var jm=ext.jetMesh; for(var i=0;i<ext.jets.length;i++){ var j=ext.jets[i], hh=1.2+Math.sin(t*3+j.s)*.8+(Math.sin(t*.7)>.5?1.4:0); setI(jm,i,j.x,hh/2+.2,j.z,0,0,0,1,hh); } jm.instanceMatrix.needsUpdate=true;
     updLife(dt,t,px,pz,night);

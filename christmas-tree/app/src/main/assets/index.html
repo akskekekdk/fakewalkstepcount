@@ -1159,7 +1159,7 @@ function spawnActors(inRoom){
 const ROOM3_SET={photo:1, letter:1, jai:1};
 window.ROOM_BUILDERS=window.ROOM_BUILDERS||{};   // interiors.js 가 id→방 빌더 등록
 function isRoom3(m){ return !!(ROOM3_SET[m]||window.ROOM_BUILDERS[m]); }
-let lastDoor=null;   // 마지막으로 들어간 출입구(나올 때 그 앞에 서도록)
+let lastDoor=null; window.__setLastDoor=function(d){ lastDoor=d; };   // 마지막으로 들어간 출입구(나올 때 그 앞에 서도록)
 
 // ── 방의 사연(📖): 방에 들어가면 카드가 잠깐 뜨고, 📖 로 다시 볼 수 있다 ──
 let storyTimer=0;
@@ -1255,6 +1255,7 @@ function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
   // ⛵ 보트 탑승 중(여수): 조이스틱이 배를 몬다
   if(PIGGY.on && ((window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CAR&&CAR.driving))) setPiggy(false);
+  if(window.CABLE && CABLE.riding){ CABLE.drive(dt,P,M3,D3); window.CAM_MOVE={vx:P.vx||0, vz:P.vz||0, ref:WALK, extra:0.5}; updateNearest(); return; }
   if(window.BALLOON && BALLOON.riding){ BALLOON.drive(dt,joy,P,M3,D3); window.CAM_MOVE={vx:BALLOON.vx||0, vz:BALLOON.vz||0, ref:WALK, extra:0.7}; updateNearest(); return; }
   if(window.BOAT && BOAT.riding){ BOAT.drive(dt,joy,P,M3,D3); window.CAM_MOVE={vx:BOAT.vx||0, vz:BOAT.vz||0, ref:WALK, extra:0.7}; updateNearest(); return; }
   // 🚗 운전 중: 조이스틱이 차를 몬다(출입구 자동 입장 없음)
@@ -2095,6 +2096,7 @@ function updateNearest(){
   updateBldName();
   nearest=null; let bestD=1e9;
   if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
+  if(window.CABLE){ if(CABLE.riding) return; for(let ci=0;ci<CABLE.stops.length;ci++){ const sp=CABLE.stops[ci]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:sp.label,kind:'cable',to:sp.to}; } } }
   if(window.BALLOON){ if(BALLOON.riding) return; const bp=BALLOON.pad; if(bp){ const d=Math.hypot(P.px-bp.x,P.pz-bp.z); if(d<(bp.r||2.8)){ bestD=-1; nearest={px:bp.x,pz:bp.z,verb:'🎈 열기구 타기',kind:'balloon'}; } } }
   if(window.BOAT){ if(BOAT.riding) return; const dk=BOAT.dock; if(dk){ const d=Math.hypot(P.px-dk.x,P.pz-dk.z); if(d<(dk.r||2.6)){ bestD=-1; nearest={px:dk.x,pz:dk.z,verb:'⛵ 배 타기',kind:'boat'}; } } }
   for(const b of BUILDINGS){ const d=Math.hypot(P.px-b.px,P.pz-b.pz); if(d<2.2 && d<bestD){ bestD=d; nearest={px:b.px,pz:b.pz,verb:'들어가기',kind:'building',bid:b.id}; } }
@@ -2129,6 +2131,7 @@ function triggerNearest(){
   if(!nearest) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
   if(nearest.kind==='car'){ boardCar(); return; }
+  if(nearest.kind==='cable'){ joy.active=false; joy.dx=joy.dy=0; if(PIGGY.on) setPiggy(false); CABLE.board(P,M3,D3,nearest.to); nearest=null; popBubble('🚠','hero'); return; }
   if(nearest.kind==='balloon'){ joy.active=false; joy.dx=joy.dy=0; BALLOON.board(P,M3,D3); nearest=null; setCarUI(); popBubble('🎈','hero'); return; }
   if(nearest.kind==='boat'){ joy.active=false; joy.dx=joy.dy=0; BOAT.board(P,M3,D3); nearest=null; setCarUI(); popBubble('⛵','hero'); return; }
   if(nearest.kind==='npc' && window.EVENTS_API){ const e=nearest.npc; EVENTS_API.talk(e, NPC_REPLY[(Math.random()*NPC_REPLY.length)|0], P); return; }
@@ -2519,3 +2522,4 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/dongtan.js"></script>
 <script src="js/district_x.js"></script>
 <script src="js/dsr.js"></script>
+<script src="js/ktx.js"></script>

@@ -151,7 +151,11 @@
   G3.register('events',{
     build:function(G3_){ G=G3_; T=G.THREE; L=window.LIFE||{ents:[]}; grp=new T.Group(); grp.name='events'; G.scene.add(grp); },
     update:function(dt,G3_){
-      if(!G||!L) return; if(dt>0.1) dt=0.1; clock+=dt; if(cooldown>0&&!police) cooldown-=dt;
+      if(!G||!L) return;
+      var inRoom=(window.engine3d&&engine3d.mode&&engine3d.mode()==='room');
+      if(grp) grp.visible=!inRoom;
+      if(inRoom){ for(var bi=bubbles.length-1;bi>=0;bi--){ var bb=bubbles[bi]; grp.remove(bb.sp); bb.sp.material.dispose(); bb.tex.dispose(); } bubbles.length=0; COL.dyn.length=0; return; }
+      if(dt>0.1) dt=0.1; clock+=dt; if(cooldown>0&&!police) cooldown-=dt;
       var st=G.state(), P=st.P, ents=(window.LIFE&&LIFE.ents)||[], i, e;
       // 1) 사람 고체 등록(플레이어 근처만)
       var D=COL.dyn; D.length=0; var near=[];

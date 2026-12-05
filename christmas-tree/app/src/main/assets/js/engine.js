@@ -136,7 +136,7 @@
       var back=CAM_BACK+2.2*camK.d+1.8*camK.e, hh=CAM_H+1.1*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-2.8*camK.d;
       camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
       camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
-      var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);
+      var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz)+(window.CAM_Y||0); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);
     }catch(e){}
     applyDayNight();
     for(var i=0;i<modules.length;i++){ if(modules[i].update){ try{modules[i].update(dt,G3);}catch(e){} } }

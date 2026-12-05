@@ -322,7 +322,7 @@ function building(b,S,W,Ls,G,group){
 var _ring=null; function new_ring(){ if(_ring) return _ring; var g=new T.TorusGeometry(.3,.03,5,12); g.rotateY(PI/2); return (_ring=tpl('ring',function(){ return g; })); }
 
 /* ═════════════ 사람(인스턴스) ═════════════ */
-var PP={ N:0, E:[], bikes:[], path:{} };
+var PP=window.DT_PEOPLE={ N:0, E:[], bikes:[], path:{} };
 function mkPath(d){ var P=off(d), n=P.length, cum=[0], i; for(i=0;i<n;i++){ var a=P[i], b=P[(i+1)%n]; cum.push(cum[i]+Math.hypot(b[0]-a[0],b[1]-a[1])); } return {P:P,cum:cum,L:cum[n],n:n}; }
 function atPath(pa,s,out){ s=((s%pa.L)+pa.L)%pa.L; var lo=0,hi=pa.n; while(hi-lo>1){ var m=(lo+hi)>>1; if(pa.cum[m]<=s) lo=m; else hi=m; } var a=pa.P[lo], b=pa.P[(lo+1)%pa.n], f=(s-pa.cum[lo])/((pa.cum[lo+1]-pa.cum[lo])||1);
   out.x=a[0]+(b[0]-a[0])*f; out.z=a[1]+(b[1]-a[1])*f; out.tx=b[0]-a[0]; out.tz=b[1]-a[1]; return out; }
@@ -373,11 +373,11 @@ function updatePeople(dt,t,P,force){
     } else if(e.k==='kid'){ e.a+=e.v*dt/e.r; x=e.cx+Math.cos(e.a)*e.r; z=e.cz+Math.sin(e.a)*e.r; hd=Math.atan2(-Math.sin(e.a)*Math.sign(e.v),Math.cos(e.a)*Math.sign(e.v)); e.ph+=dt*8; sw=Math.sin(e.ph)*.9; legF=sw; armF=-sw; y=Math.abs(sw)*.06; }
     else { x=e.x; z=e.z; hd=e.hd; if(e.k==='sit'){ sit=true; y=-.16; legF=-1.45; armF=-.5+Math.sin(PP.t*.8+e.ph)*.15; } else { armF=-2.6+Math.sin(PP.t*2+e.ph)*.2; } }
     e.x=x; e.z=z; var ty=y+.34;
-    PP.e.set(0,hd,0); PP.q.setFromEuler(PP.e); PP.Mr.compose(PP.v.set(x,.1,z),PP.q,PP.s1||(PP.s1=new T.Vector3(1,1,1)));
+    PP.e.set(0,hd,0); PP.q.setFromEuler(PP.e); PP.Mr.compose(PP.v.set(x,e.hidden?-300:.1,z),PP.q,PP.s1||(PP.s1=new T.Vector3(1,1,1)));
     lp(PP.leg,i*2,-.07,ty,0,legF); lp(PP.leg,i*2+1,.07,ty,0,sit?-1.45:-legF);
     lp(PP.tor,i,0,ty,0,lean); lp(PP.hd,i,0,ty+.5,lean*.2,0); lp(PP.hr,i,0,ty+.5,lean*.2,0);
     lp(PP.arm,i*2,-.17,ty+.27,0,armF); lp(PP.arm,i*2+1,.17,ty+.27,0,e.k==='pose'?armF:(sit?armF:-armF));
-    if(e.k==='bike'){ PP.e.set(0,hd,0); PP.q.setFromEuler(PP.e); PP.Mr.compose(PP.v.set(x,.1,z),PP.q,PP.s1); var bi=e.bi;
+    if(e.k==='bike'){ PP.e.set(0,hd,0); PP.q.setFromEuler(PP.e); PP.Mr.compose(PP.v.set(x,e.hidden?-300:.1,z),PP.q,PP.s1); var bi=e.bi;
       lp(PP.wheel,bi*2,0,.3,.45,0); lp(PP.wheel,bi*2+1,0,.3,-.45,0); lp(PP.frame,bi,0,.45,0,0); }
     if(e.k==='kick'){ lp(PP.board,e.ki,0,.07,0,0); lp(PP.frame,e.bi,0,.4,.3,-.25); }
   }

@@ -8,10 +8,13 @@
   var T=null, G=null, grp=null, hub=true;
   var PI=Math.PI, L=null;
   var victims=[], cops=[], bubbles=[], police=null, cooldown=0, clock=0, stuckT=0;
-  var HURT=['아야야... 전치 3주 나오겠네..','내 허리... 전치 4주는 나오겠다..','아이고 사람 죽네...','으으... 병원 가야겠어...','전치 3주 나오겠네..'];
-  var OUCH=['으악!!','꺄악!','헉!','윽!'];
-
-  function isHuman(e){ return !!(e && e.legL && e.armR && !e.pet && !e.swing && !e.sit && !e.camp && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
+  var HURT=['아야야... 전치 3주 나오겠네..','내 허리... 전치 4주는 나오겠다..','아이고 사람 죽네...','으으... 병원 가야겠어...','전치 3주 나오겠네..','어깨가 나간 것 같아요...','오늘 운수 진짜 더럽네...','내 새 옷이... 아니 내 몸이...','보험 처리 되는 거죠?','꼬리뼈가... 아야야야','나 내일 출근해야 되는데...','숨을 못 쉬겠어...','전치 6주는 나오겠다 이거...','이거 합의금 얼마까지 되나...','다리가 후들후들해...','엄마한테 뭐라고 하지...','아 잠깐만 나 좀 앉을게...','별이 보여... 별이...','내 무릎이 울고 있어...','오늘 점심 먹은 거 다 올라올 것 같아...','병원비 누가 내는 거야...','나 방금 하늘 날았어...?','허리 디스크 터졌다 이거...','핸드폰 액정은 무사한가...','우리 강아지 산책시켜야 하는데...','전치 2주... 아니 3주...','아야... 오늘 운세 보고 나올걸...','머리가 핑 돈다...','이럴 줄 알았으면 집에 있을걸...','사람 살려... 아니 나 살아있구나...'];
+  var OUCH=['으악!!','꺄악!','헉!','윽!','어어어?!','으아아악!','엄마야!','히익!','왁!','아니 이게 뭐야!?','꾸엑!','으헉!','살려줘!','어머나!','컥!','우왁!','히야아악!','아이쿠!','으엑!','어? 어? 어!','쿠당탕!','꺅 내 엉덩이!','으아 하늘이 돈다!','헐!!','캬악!','와악!','아앗!','윽 뭐야 뭐야!','으으윽!','악!!'];
+  var EXC=['제가 갑자기 뛰어들었어요..','제 잘못이에요.. 제가 딴생각하느라..','아니에요 제가 신호를 안 봤어요..','괜찮아요.. 아마도요..','운전자분 잘못 아니에요.. 아니 맞나..','제가 폰 보면서 걸었어요..','저 원래 이래요.. 자주 넘어져요..','아뇨 아뇨, 제가 비틀거렸어요..','저는 괜찮은데 차는 괜찮으세요?','이 정도면 다친 것도 아니에요..(아픔)','제가 길을 막고 서 있었네요..','저 보험 있어요.. 아마도요..','급해서 막 걸었어요.. 죄송해요','제가 이어폰 끼고 있었어요..','제가 갑자기 멈췄어요..','아니 그게... 제가 먼저 박았어요..','저... 원래 이렇게 잘 날아요..','운전자분 너무 놀라지 마세요..','제가 길 한복판에서 춤췄어요..','사실 제가 앞을 안 봤어요..'];
+  var PID=Math.floor(Math.random()*30), pend=[];
+  function pid(e){ if(e._pid==null) e._pid=(PID++); return e._pid; }
+  function lineOf(arr,e,k){ return arr[(pid(e)*(k||1)+(k||0))%arr.length]; }
+  function isHuman(e){ return !!(e && e.legL && e.armR && !e.pet && (e.upd===L.npcUpd||e.upd===L.resUpd)); }
   function gy(x,z){ return window.GH?GH(x,z):0; }
 
   // ── 말풍선 스프라이트 ──
@@ -32,16 +35,16 @@
 
   // ── 경찰 모델 ──
   function M(c,o){ return G.mat(c,o||{}); }
-  function mkOfficer(){
-    var g=new T.Group(), rig=new T.Group(), skin=0xf2c9a6; g.add(rig);
+  function mkOfficer(top,civil){
+    var TOP=top||0x2a4a8a; var g=new T.Group(), rig=new T.Group(), skin=0xf2c9a6; g.add(rig);
     function sph(r,c,x,y,z,sx,sy,sz){ var m=new T.Mesh(new T.SphereGeometry(r,12,10),M(c)); m.position.set(x,y,z); if(sx) m.scale.set(sx,sy,sz); rig.add(m); return m; }
     function limb(len,rad,c,x,y){ var p=new T.Group(); p.position.set(x,y,0); var m=new T.Mesh(new T.CylinderGeometry(rad,rad,len,8),M(c)); m.position.y=-len/2; p.add(m); rig.add(p); return p; }
-    var legL=limb(0.26,0.06,0x1d2a4a,-0.075,0.26), legR=limb(0.26,0.06,0x1d2a4a,0.075,0.26);
-    sph(0.2,0x2a4a8a,0,0.44,0,1,1.28,0.86); sph(0.07,0xe8c040,0.1,0.52,-0.16,1,1,0.5);           // 제복 + 배지
-    var armL=limb(0.24,0.045,0x2a4a8a,-0.19,0.56), armR=limb(0.24,0.045,0x2a4a8a,0.19,0.56);
+    var legL=limb(0.26,0.06,civil?0x3a4a60:0x1d2a4a,-0.075,0.26), legR=limb(0.26,0.06,civil?0x3a4a60:0x1d2a4a,0.075,0.26);
+    sph(0.2,TOP,0,0.44,0,1,1.28,0.86); if(!civil) sph(0.07,0xe8c040,0.1,0.52,-0.16,1,1,0.5);           // 제복 + 배지
+    var armL=limb(0.24,0.045,TOP,-0.19,0.56), armR=limb(0.24,0.045,TOP,0.19,0.56);
     sph(0.21,skin,0,0.83,0); sph(0.025,0x2a2420,-0.07,0.85,-0.19,1,1.2,0.7); sph(0.025,0x2a2420,0.07,0.85,-0.19,1,1.2,0.7);
-    var cap=new T.Mesh(new T.CylinderGeometry(0.2,0.22,0.1,14),M(0x1d2a4a)); cap.position.set(0,1.0,0); rig.add(cap);
-    var vis=new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.02,14),M(0x15203a)); vis.position.set(0,0.96,-0.12); vis.scale.set(1,1,0.6); rig.add(vis);
+    if(!civil){ var cap=new T.Mesh(new T.CylinderGeometry(0.2,0.22,0.1,14),M(0x1d2a4a)); cap.position.set(0,1.0,0); rig.add(cap);
+    var vis=new T.Mesh(new T.CylinderGeometry(0.2,0.2,0.02,14),M(0x15203a)); vis.position.set(0,0.96,-0.12); vis.scale.set(1,1,0.6); rig.add(vis); } else { sph(0.22,[0x2a1c14,0x4b3828,0x7a4a2a,0x1a1a22,0x8a6a4a][(Math.random()*5)|0],0,0.88,0.03,1,0.8,1); }
     g.userData={rig:rig,legL:legL,legR:legR,armL:armL,armR:armR}; g.scale.setScalar(1.05); return g;
   }
   function mkPoliceCar(){
@@ -59,10 +62,11 @@
   function startHit(e,lx){
     var s=Math.sin(CAR.h), c=Math.cos(CAR.h), sp=Math.max(CAR.speed,1.5);
     var vx=s*(sp*0.9+2.5)+(lx>0?c:-c)*1.2, vz=c*(sp*0.9+2.5)+(lx>0?-s:s)*1.2;
-    var v={e:e,ph:0,t:0,vx:vx,vz:vz,vy:4.5+sp*0.35,y:gy(e.x,e.z)+0.4,rot:0,yaw:Math.atan2(-vx,-vz),said:0,hurtMsg:HURT[(Math.random()*HURT.length)|0]};
+    var v={e:e,ph:0,t:0,vx:vx,vz:vz,vy:4.5+sp*0.35,y:gy(e.x,e.z)+0.4,rot:0,yaw:Math.atan2(-vx,-vz),said:0,hurtMsg:lineOf(HURT,e,3), excMsg:lineOf(EXC,e,7)};
+    e._hx=e.x; e._hz=e.z;
     e.g.rotation.order='YXZ'; e.hit=true; e.mode=0; e.timer=999; victims.push(v);
-    say(OUCH[(Math.random()*OUCH.length)|0],function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },1.4,'#c02020');
-    if(!police && cooldown<=0) callPolice(v);
+    say(e.isCop?'으윽! 공무집행 방해잖아요!!':lineOf(OUCH,e,1),function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },1.6,'#c02020');
+    if(!e.isCop){ if(!police) callPolice(v); else pend.push(v); }
     CAR.speed*=0.55; if(window.showToast) try{ showToast('🚨 사람을 쳤어요!'); }catch(er){}
   }
   function updVictim(v,dt){
@@ -79,16 +83,16 @@
     else if(v.ph===2){       // 일어남
       var k=Math.min(1,v.t/0.9), th=(PI/2)*(1-k*k*(3-2*k));
       g.position.set(e.x,gy(e.x,e.z)+0.22*(1-k),e.z); g.rotation.set(th,v.yaw,0); rig.rotation.x=0.3*k;
-      if(v.t>0.9){ v.ph=3; v.t=0; v.said=1; say(v.hurtMsg,function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },3.6,'#8a2020'); } }
+      if(v.t>0.9){ v.ph=3; v.t=0; v.said=1; say(e.isCop?'이... 이러시면 안 됩니다... 전치 3주...':v.hurtMsg,function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },3.6,'#8a2020'); } }
     else if(v.ph===3){       // 서서 아파함(허리 짚고 끙끙)
       g.position.set(e.x,gy(e.x,e.z),e.z); g.rotation.set(0,v.yaw,0);
       rig.rotation.x=0.3+Math.sin(v.t*5)*0.05; rig.rotation.z=Math.sin(v.t*3)*0.06;
       e.armR.rotation.x=-0.2; e.armR.rotation.z=-1.0; e.armL.rotation.x=0.4; e.legL.rotation.x=e.legR.rotation.x=0;
-      if(police && police.ph>=3 && police.officerA && police.officerA.arrived && !v.said2){ v.said2=1; say('제가 갑자기 뛰어들었어요..',function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },3,'#333'); }
-      var done=(police? police.ph>=5 : v.t>9);
-      if(done || v.t>26){ release(v); } }
+      if(!e.isCop && police && police.vic===v && police.ph>=3 && police.officerA && police.officerA.arrived && !v.said2){ v.said2=1; say(v.excMsg,function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },3,'#333'); }
+      var done=e.isCop? v.t>6 : ((police&&police.vic===v)? police.ph>=5 : (pend.indexOf(v)>=0? false : v.t>9));
+      if(done || v.t>(pend.length?70:30)){ release(v); } }
   }
-  function release(v){ var e=v.e; e.hit=false; e.g.rotation.set(0,v.yaw,0); e.g.rotation.order='XYZ'; e.rig.rotation.x=0; e.rig.rotation.z=0; e.timer=1.5; e.mode=0; e.wave=0; v.dead=true; }
+  function release(v){ var e=v.e; var pi=pend.indexOf(v); if(pi>=0) pend.splice(pi,1); if(e.dt){ if(e.g.parent) e.g.parent.remove(e.g); e.dt.hidden=false; } else if(e.sit||e.swing||e.camp){ e.x=e._hx; e.z=e._hz; } e.hit=false; e.g.rotation.set(0,v.yaw,0); e.g.rotation.order='XYZ'; e.rig.rotation.x=0; e.rig.rotation.z=0; e.timer=1.5; e.mode=0; e.wave=0; v.dead=true; }
 
   // ── 경찰 ──
   function callPolice(v){ police={ph:0,t:0,vic:v,car:null,officerA:null,officerB:null,chase:0}; cooldown=1; }
@@ -111,28 +115,28 @@
       sirens(p,dt);
       if(p.t>0.7){ var s=Math.sin(p.car.rotation.y), c=Math.cos(p.car.rotation.y);
         p.officerA=mkOfficer(); p.officerB=mkOfficer(); [p.officerA,p.officerB].forEach(function(o,i){ var side=i?-1:1; o.position.set(p.cx+c*side*0.9,gy(p.cx,p.cz),p.cz-s*side*0.9); grp.add(o); });
-        p.officerA={g:p.officerA,x:p.cx+c*0.9,z:p.cz-s*0.9,arrived:false,ph:0}; p.officerB={g:p.officerB,x:p.cx-c*0.9,z:p.cz+s*0.9,t:0};
+        p.officerA={g:p.officerA,x:p.cx+c*0.9,z:p.cz-s*0.9,arrived:false,ph:0}; p.officerB={g:p.officerB,x:p.cx-c*0.9,z:p.cz+s*0.9,t:0}; [p.officerA,p.officerB].forEach(function(o){ var u=o.g.userData; o.rig=u.rig; o.legL=u.legL; o.legR=u.legR; o.armL=u.armL; o.armR=u.armR; o.isCop=true; o.mode=0; });
         p.ph=3; p.t=0; say('경찰입니다! 괜찮으세요?',function(){ var o=p.officerA; return [o.x,gy(o.x,o.z)+1.6,o.z]; },3,'#1d3a8a');
         setTimeout(function(){ if(p.officerB) say('운전자분! 거기 서세요!',function(){ var o=p.officerB; return o&&!o.gone? [o.x,gy(o.x,o.z)+1.6,o.z]:null; },3,'#1d3a8a'); },700); } }
     else if(p.ph===3){ sirens(p,dt);
       var A=p.officerA, B=p.officerB;
       // A: 피해자에게 걸어가 조사
       var ax=vic.x-A.x, az=vic.z-A.z, ad=Math.hypot(ax,az);
-      if(ad>0.9){ stepOfficer(A,ax/ad,az/ad,2.4,dt,p.t); } else { if(!A.arrived){ A.arrived=true; A.at=p.t; say('성함이 어떻게 되세요? 어디 다치셨어요?',function(){ return [A.x,gy(A.x,A.z)+1.6,A.z]; },3.4,'#1d3a8a'); }
+      if(A.hit){} else if(ad>0.9){ stepOfficer(A,ax/ad,az/ad,2.4,dt,p.t); } else { if(!A.arrived){ A.arrived=true; A.at=p.t; say('성함이 어떻게 되세요? 어디 다치셨어요?',function(){ return [A.x,gy(A.x,A.z)+1.6,A.z]; },3.4,'#1d3a8a'); }
         faceTo(A,ax,az); noteAnim(A,p.t); }
       // B: 플레이어에게 달려와 잠깐 따라옴
       B.t+=dt; var bx=P.px-B.x, bz=P.pz-B.z, bd=Math.hypot(bx,bz);
-      if(B.t<7.5){ if(bd>1.0) stepOfficer(B,bx/bd,bz/bd,Math.min(6.5,3+bd*0.5),dt,B.t); else { faceTo(B,bx,bz); idleOfficer(B,B.t); } }
+      if(B.hit){} else if(B.t<7.5){ if(bd>1.0) stepOfficer(B,bx/bd,bz/bd,Math.min(6.5,3+bd*0.5),dt,B.t); else { faceTo(B,bx,bz); idleOfficer(B,B.t); } }
       else { fadeOut(B,dt); if(B.gone){ grp.remove(B.g); p.officerB=null; } }
       if(p.t>10.5){ p.ph=4; p.t=0; say('상황 종료. 조심해서 운전하세요!',function(){ var o=p.officerA; return [o.x,gy(o.x,o.z)+1.6,o.z]; },2.5,'#1d3a8a'); } }
     else if(p.ph===4){ sirens(p,dt); if(p.officerB){ fadeOut(p.officerB,dt); if(p.officerB.gone){ grp.remove(p.officerB.g); p.officerB=null; } } if(p.t>2.6){ p.ph=5; p.t=0; } }
     else if(p.ph===5){ // 철수(사라짐)
       var s2=Math.max(0,1-p.t/0.6); if(p.officerA) p.officerA.g.scale.setScalar(1.05*s2); if(p.car) p.car.scale.setScalar(1.15*s2);
       if(p.officerB){ fadeOut(p.officerB,dt); }
-      if(p.t>0.7){ [p.car,p.officerA&&p.officerA.g,p.officerB&&p.officerB.g].forEach(function(o){ if(o) grp.remove(o); }); police=null; cooldown=6; } }
+      if(p.t>0.7){ [p.car,p.officerA&&p.officerA.g,p.officerB&&p.officerB.g].forEach(function(o){ if(o) grp.remove(o); }); police=null; cooldown=0; var nv=null; while(pend.length){ nv=pend.shift(); if(nv && !nv.dead) break; nv=null; } if(nv) callPolice(nv); } }
     // 하차 전/후 공통: 경찰관 A,B 위치 y
-    if(police&&p.officerA&&p.ph<5){ p.officerA.g.position.set(p.officerA.x,gy(p.officerA.x,p.officerA.z),p.officerA.z); }
-    if(police&&p.officerB&&!p.officerB.gone){ p.officerB.g.position.set(p.officerB.x,gy(p.officerB.x,p.officerB.z),p.officerB.z); }
+    if(police&&p.officerA&&p.ph<5&&!p.officerA.hit){ p.officerA.g.position.set(p.officerA.x,gy(p.officerA.x,p.officerA.z),p.officerA.z); }
+    if(police&&p.officerB&&!p.officerB.gone&&!p.officerB.hit){ p.officerB.g.position.set(p.officerB.x,gy(p.officerB.x,p.officerB.z),p.officerB.z); }
   }
   function sirens(p,dt){ var f=Math.floor(clock*6)%2; p.car.userData.red.material.emissiveIntensity=f?2.2:0.1; p.car.userData.blu.material.emissiveIntensity=f?0.1:2.2; }
   function stepOfficer(o,dx,dz,spd,dt,t){ var nx=o.x+dx*spd*dt, nz=o.z+dz*spd*dt; var q=COL.resolve(nx,nz,0.25); o.x=q[0]; o.z=q[1];
@@ -167,7 +171,8 @@
         if(!e.hit) D.push({x:e.x,z:e.z,r:0.27}); }
       // 1b) 경찰차·경찰관도 고체(플레이어·차가 통과 못 함)
       if(police){ var pc=police; if(pc.car && pc.ph<5){ var hh=pc.car.rotation.y, sn=Math.sin(hh), cs=Math.cos(hh); [-0.85,0,0.85].forEach(function(o){ D.push({x:pc.cx+sn*o,z:pc.cz+cs*o,r:0.72,hard:true}); }); }
-        [pc.officerA,pc.officerB].forEach(function(o){ if(o&&!o.gone) D.push({x:o.x,z:o.z,r:0.3,hard:true}); }); }
+        [pc.officerA,pc.officerB].forEach(function(o){ if(o&&!o.gone&&!o.hit) D.push({x:o.x,z:o.z,r:0.3}); }); }
+      var DP=window.DT_PEOPLE; if(DP&&DP.E){ for(var dk=0;dk<DP.E.length;dk++){ var dq=DP.E[dk]; if(dq.hidden) continue; if(Math.abs(dq.x-P.px)<8&&Math.abs(dq.z-P.pz)<8) D.push({x:dq.x,z:dq.z,r:dq.k==='bike'?0.4:0.27}); } }
       // 2) NPC 보정: 플레이어/차와 겹치면 비켜서기, 고체 속이면 밀어내기, 진전 없으면 새 목표, 높이 적용
       stuckT+=dt; var doStuck=stuckT>0.4; if(doStuck) stuckT=0;
       var drive=window.CAR&&CAR.driving;
@@ -186,6 +191,12 @@
         for(i=0;i<near.length;i++){ e=near[i]; if(e.hit) continue; var ddx=e.x-CAR.x, ddz=e.z-CAR.z; if(ddx*ddx+ddz*ddz>9) continue;
           var lx=ddx*c-ddz*s, lz=ddx*s+ddz*c;
           if(Math.abs(lx)<CAR.HW+0.3 && lz>-CAR.HD-0.2 && lz<CAR.HD+0.5){ startHit(e,lx); } } }
+      if(drive && CAR.speed>0.6){ var s3=Math.sin(CAR.h), c3=Math.cos(CAR.h);
+        var tryHit=function(o,ox,oz){ var ddx=ox-CAR.x, ddz=oz-CAR.z; if(ddx*ddx+ddz*ddz>9) return false; var lx=ddx*c3-ddz*s3, lz=ddx*s3+ddz*c3; if(Math.abs(lx)<CAR.HW+0.3 && lz>-CAR.HD-0.2 && lz<CAR.HD+0.5){ startHit(o,lx); return true; } return false; };
+        if(police){ [police.officerA,police.officerB].forEach(function(o){ if(o&&!o.gone&&!o.hit&&police.ph>=3&&police.ph<5) tryHit(o,o.x,o.z); }); }
+        if(DP&&DP.E){ for(var hk=0;hk<DP.E.length;hk++){ var q=DP.E[hk]; if(q.hidden||(q.k==='bike'&&false)) continue; var ddx2=q.x-CAR.x, ddz2=q.z-CAR.z; if(ddx2*ddx2+ddz2*ddz2>9) continue;
+            var px2=ddx2*c3-ddz2*s3, pz2=ddx2*s3+ddz2*c3; if(Math.abs(px2)<CAR.HW+0.3 && pz2>-CAR.HD-0.2 && pz2<CAR.HD+0.5){ var cg=mkOfficer([0xe85a5a,0x5a9ae8,0xf0c040,0x6ac07a,0xf08ab0,0xa070d0,0xf09a4a,0x4ac0c0][(Math.random()*8)|0],true); cg.position.set(q.x,gy(q.x,q.z),q.z); grp.add(cg); var cu=cg.userData;
+              var pe={g:cg,rig:cu.rig,legL:cu.legL,legR:cu.legR,armL:cu.armL,armR:cu.armR,x:q.x,z:q.z,mode:0,timer:0,dt:q,_pid:(PID++)}; q.hidden=true; startHit(pe,px2); } } } }
       // 4) 피해자/경찰/말풍선 갱신
       for(i=victims.length-1;i>=0;i--){ updVictim(victims[i],dt); if(victims[i].dead) victims.splice(i,1); }
       updPolice(dt); updBubbles(dt);

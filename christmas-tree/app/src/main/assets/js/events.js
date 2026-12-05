@@ -176,7 +176,7 @@
         if(!drive && d2<0.5*0.5 && d2>1e-6){ var dp=Math.sqrt(d2), push=(0.5-dp)*0.5; e.x+=dxp/dp*push; e.z+=dzp/dp*push; if(e.mode===1){ e.mode=0; e.timer=1.2; } }
         if(doStuck){
           var q=COL.resolve(e.x,e.z,0.24); if(Math.abs(q[0]-e.x)+Math.abs(q[1]-e.z)>0.01){ e.x=q[0]; e.z=q[1]; e.mode=0; e.timer=0.3; }
-          if(e.mode===1){ var mv=Math.hypot(e.x-(e._lx||0),e.z-(e._lz||0)); e._st=(e.upd===L.npcUpd||e.wand)? (mv<0.05?(e._st||0)+1:0):0; if(e._st>=3){ e.mode=0; e.timer=0.2; e._st=0; } } else e._st=0;
+          if(e.mode===1){ var mv=Math.hypot(e.x-(e._lx||0),e.z-(e._lz||0)); e._st=(mv<0.05?(e._st||0)+1:0); if(e._st>=3){ e.mode=0; e.timer=0.2; e._st=0; } } else e._st=0;
           e._lx=e.x; e._lz=e.z; }
         if(e.upd===L.npcUpd){ e.g.position.y=gy(e.x,e.z); } else if(e.g.visible){ e.g.position.y=(e.y0||0)+gy(e.x,e.z); }
         e.g.position.x=e.x; e.g.position.z=e.z;

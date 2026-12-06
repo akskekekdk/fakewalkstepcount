@@ -209,10 +209,10 @@ var DT_DEF={
 
     /* ── 나무(버드나무·벚나무) ── */
     (function(){ var pts=[], tries=0, willow=[], cherry=[];
-      function free(x,z){ if(x<X0+1||x>X1-.8||z<Z0+1||z>Z1-.8) return false; if(lakeD(x,z)<5.9) return false; if(blocked(x,z,1.6)) return false; for(var i=0;i<pts.length;i++){ if(Math.hypot(pts[i][0]-x,pts[i][1]-z)<3.2) return false; } return true; }
+      function free(x,z){ if(x<X0+1||x>X1-.8||z<Z0+1||z>Z1-.8) return false; if(lakeD(x,z)<5.9) return false; if(blocked(x,z,1.6)) return false; for(var i=0;i<pts.length;i++){ if(Math.hypot(pts[i][0]-x,pts[i][1]-z)<5.5) return false; } return true; }
       // 호안 버드나무(모래 가장자리 바로 바깥)
-      var wp=off(1.0); for(var i=0;i<wp.length;i+=7){ var q=wp[i]; if(q[0]<X0+1||q[0]>X1-.8||q[1]<Z0+1||q[1]>Z1-.8) continue; if(blocked(q[0],q[1],.6)||nearDeck(q[0],q[1])) continue; pts.push(q); willow.push(q); }
-      while(cherry.length<40&&tries<2500){ tries++; var x=X0+Math.random()*(X1-X0), z=Z0+Math.random()*(Z1-Z0); if(!free(x,z)) continue; pts.push([x,z]); cherry.push([x,z]); }
+      var wp=off(1.0); for(var i=0;i<wp.length;i+=16){ var q=wp[i]; if(q[0]<X0+1||q[0]>X1-.8||q[1]<Z0+1||q[1]>Z1-.8) continue; if(blocked(q[0],q[1],.6)||nearDeck(q[0],q[1])) continue; pts.push(q); willow.push(q); }
+      while(cherry.length<14&&tries<2500){ tries++; var x=X0+Math.random()*(X1-X0), z=Z0+Math.random()*(Z1-Z0); if(!free(x,z)) continue; pts.push([x,z]); cherry.push([x,z]); }
       var all=willow.map(function(q){ return {q:q,w:1}; }).concat(cherry.map(function(q){ return {q:q,w:0}; })), n=all.length;
       var tr=new T.InstancedMesh(new T.CylinderGeometry(.12,.18,1,6),G.mat(0x8a5e3c),n), c1=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), c2=new T.InstancedMesh(new T.SphereGeometry(1,10,8),G.mat(0xffffff),n), d=new T.Object3D(), col=new T.Color();
       all.forEach(function(o,i){ var x=o.q[0],z=o.q[1],s=.9+Math.random()*.5; d.rotation.set(0,0,0); d.scale.set(s,1.1*s,s); d.position.set(x,YL+.55*s,z); d.updateMatrix(); tr.setMatrixAt(i,d.matrix);

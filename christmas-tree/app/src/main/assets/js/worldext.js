@@ -79,14 +79,14 @@
         if(x>32 && z>80 && z<176) return false;                     // 동탄 구역(호수공원)
         var RS=window.WORLD_RESERVE||[]; for(var ri=0;ri<RS.length;ri++){ var r=RS[ri], rx=x-r[0], rz=z-r[1]; if(rx*rx+rz*rz<r[2]*r[2]) return false; }
         if(x<-67||x>67||z<-15||z>338) return false;
-        for(var i=0;i<trees.length;i++){ var t=trees[i], dx=x-t[0], dz=z-t[1]; if(dx*dx+dz*dz<5.5) return false; }
+        for(var i=0;i<trees.length;i++){ var t=trees[i], dx=x-t[0], dz=z-t[1]; if(dx*dx+dz*dz<12) return false; }
         return true;
       }
-      while(trees.length<1100 && tries<14000){ tries++;
+      while(trees.length<340 && tries<14000){ tries++;
         var x=-66+R()*132, z=-14+R()*350;
         var gh=GH(x,z); if(gh>9) continue;                          // 높은 곳은 눈 덮인 민둥산
         // 숲 밀도: 산자락·북쪽에서 짙게
-        if(z<172 && R()<0.65) continue;
+        if(z<172 && R()<0.8) continue;
         if(!okTree(x,z)) continue; trees.push([x,z,gh,0.8+R()*0.7,R()<0.3?1:0]); }
       var n=trees.length;
       var trunkG=new T.CylinderGeometry(0.12,0.17,1,6), c1=new T.ConeGeometry(0.85,1.5,7), c2=new T.ConeGeometry(0.62,1.2,7);

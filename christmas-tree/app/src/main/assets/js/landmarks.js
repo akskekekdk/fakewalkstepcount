@@ -227,6 +227,7 @@ function mkMats(){
 
 /* ───────────────────────── 소품 라이브러리 ───────────────────────── */
 function tree(B,x,z,kind,s){
+  if((((Math.floor(x*7.3)+Math.floor(z*3.7)*5)%11)+11)%11<5) return;   // 나무 솎기(약 45%)
   s=s||1; var S=B.s;
   if(kind==='ginkgo'){
     S.cyl(x,-0.05,z,0.2*s,0.14*s,1.5*s,0x8a6a44,7);
@@ -311,7 +312,7 @@ function buildGround(){
   for(var k=0;k<5;k++) B.s.disc(23+Math.cos(k*1.7)*2.8,148+Math.sin(k*1.7)*1.5,0.32,0.075,0x7fb87a,8);
   // 가로수/가로등
   var d;
-  for(z=77;z<=137;z+=6){ tree(B,-5.3,z+1.2,(z%12===5)?'ginkgo':'round',0.9); tree(B,5.3,z+3.2,(z%12===5)?'round':'cherry',0.9); }
+  for(z=77;z<=137;z+=12){ tree(B,-5.3,z+1.2,(z%12===5)?'ginkgo':'round',0.9); tree(B,5.3,z+3.2,(z%12===5)?'round':'cherry',0.9); }
   for(z=79;z<=140;z+=9){ lamp(B,-4.6,z); lamp(B,4.6,z+4.5); }
   S.cyl(0,-0.02,72.3,0.05,0.05,0.01,0xa6abb4);
   // 입구 표지

@@ -549,11 +549,11 @@
         anim.waves.push({mesh:gmesh(gridGeo(strips), wm, 3), mat:wm, ph:i/4});
       }
       // 해변 소품
-      for(zz = -5; zz < 82; zz += rr(4.5,7)){
+      for(zz = -5; zz < 82; zz += rr(9,14)){
         var px0 = xi(zz) + rr(0.5,1.6);
         if(!bfree(px0, zz, 1.2)) continue;
         palm(px0, zz, rr(0.95,1.2), rr(0,PI*2), rr(0.2,0.5)*pick([-1,1]));
-        if(R() < 0.5) palm(px0 + rr(0.6,1.2), zz + rr(0.8,1.6), rr(0.8,1.0), rr(0,PI*2), rr(0.1,0.4));
+        if(R() < 0.1) palm(px0 + rr(0.6,1.2), zz + rr(0.8,1.6), rr(0.8,1.0), rr(0,PI*2), rr(0.1,0.4));
         if(R() < 0.7) tuft(px0-0.8, zz+0.3);
       }
       var umbPal = [[0xe79ab0,0xf3e7d6],[0x7a9ccf,0xf3e7d6],[0xe8c06a,0xf3e7d6],[0x79b38a,0xf3e7d6],[0xd98b7a,0xf3e7d6]];
@@ -574,7 +574,7 @@
       for(i=0;i<buoys.length;i++){ S('solid', U.sph, J(0xd98b7a,0.02), buoys[i][0], 0.12, buoys[i][1], 0.2, 0.22, 0.2); S('solid', U.cone, J(0xf3e7d6,0.02), buoys[i][0], 0.34, buoys[i][1], 0.1, 0.22, 0.1); }
       // 먼 섬
       addHill(88, 22, 10, 7, 4); addHill(96, 64, 12, 8, 5); addHill(80, 110, 14, 9, 6);
-      for(i=0;i<3;i++){ var hh0 = hills[hills.length-1-i]; for(j=0;j<8;j++){ var a = rr(0,PI*2), d = rr(0,0.7);
+      for(i=0;i<3;i++){ var hh0 = hills[hills.length-1-i]; for(j=0;j<3;j++){ var a = rr(0,PI*2), d = rr(0,0.7);
         treeRound(hh0.x+Math.cos(a)*d*hh0.rx*0.7, hh0.z+Math.sin(a)*d*hh0.rz*0.7, rr(1.4,2.0), 0x8bbf86, gh(hh0.x+Math.cos(a)*d*hh0.rx*0.7, hh0.z+Math.sin(a)*d*hh0.rz*0.7)-0.05); } }
 
       // ═════════════ 호수 + 섬 ═════════════
@@ -785,7 +785,7 @@
       fenceRect(-21.8,21,-14.2,26);
       // E: 과수원(한 줄) z 33.3 + 건물 사이 빈 곳
       for(var ox2=-33; ox2<=-12; ox2+=2.5){ var xx = ox2 + rr(-0.15,0.15), zz2 = 33.3 + rr(-0.12,0.12);
-        if(!bfree(xx,zz2,1.2)) continue;
+        if(!bfree(xx,zz2,1.2)) continue; if(((ox2/2.5)|0)%2===0){ DS(J(0x86b974,0.04), xx, zz2, 0.9, 0.8, 0.007, 0); continue; }
         if(((ox2/2.5)|0)%3===0) treeCherry(xx, zz2, rr(0.85,1.0)); else treeApple(xx, zz2, rr(0.85,1.05));
         DS(J(0x86b974,0.04), xx, zz2, 0.9, 0.8, 0.007, 0); }
       // F: 채소 텃밭(코어 서쪽 빈 땅)
@@ -840,7 +840,7 @@
 
       // ═════════════ 숲 ═════════════
       function treeMix(x,z,mix_){
-        if(tnear(x,z,1.3)) return; tadd(x,z);
+        if(R()<0.5) return; if(tnear(x,z,2.2)) return; tadd(x,z);
         var y0 = gh(x,z) - 0.04, r = R(), s = rr(1.0,1.55);
         if(mix_ === 'north'){
           if(r < 0.30) treeFir(x,z,s*1.1,true,y0); else if(r < 0.48) treeFir(x,z,s*1.05,false,y0); else if(r < 0.68) treePine(x,z,s*0.95,y0);
@@ -860,15 +860,15 @@
         }
       }
       var clear1 = function(x,z){ return Math.hypot(x+13,z-76) > 5 && Math.hypot(x-13,z-76) > 5 && pathD(x,z) > 1.4; };
-      grove(-38, 70.5, 27, 83, 1.55, 'north', clear1, 0.92);
-      grove(-48, 83, 20, 96, 2.3, 'north', function(x,z){ return gh(x,z) > 0.4 && pathD(x,z) > 1; }, 0.8);
-      grove(-54, -14, -35, 96, 2.2, 'mix', function(x,z){ return true; }, 0.9);
-      grove(-35, 42, -29.5, 72, 2.7, 'mix', null, 0.8);
+      grove(-38, 70.5, 27, 83, 2.6, 'north', clear1, 0.9);
+      grove(-48, 83, 20, 96, 3.6, 'north', function(x,z){ return gh(x,z) > 0.4 && pathD(x,z) > 1; }, 0.8);
+      grove(-54, -14, -35, 96, 3.8, 'mix', function(x,z){ return true; }, 0.9);
+      grove(-35, 42, -29.5, 72, 3.6, 'mix', null, 0.7);
       grove(-35.5, 4, -33, 20, 3.0, 'mix', null, 0.7);
       // 호수 둘레
       for(i=0;i<56;i++){
         var ta = i/56*PI*2 + rr(-0.05,0.05), tr = RL(ta) + rr(1.6,4.5), txx = LAKE.x + Math.cos(ta)*tr, tzz = LAKE.z + Math.sin(ta)*tr;
-        if(Math.abs(txx) < 3.2 || txx > 9.6 || R() < 0.35) continue;
+        if(Math.abs(txx) < 3.2 || txx > 9.6 || R() < 0.7) continue;
         if(ok(txx,tzz,0.5)) treeMix(txx,tzz,'mix');
       }
       // 군데군데 작은 숲(건물 구역 사이 여백)

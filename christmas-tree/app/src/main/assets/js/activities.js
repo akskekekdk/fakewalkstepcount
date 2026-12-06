@@ -98,7 +98,7 @@ var LG={path:null,ready:false,top:{x:0,z:0},bot:{x:0,z:0}};
 function lugeInit(){ var M=(window.WORLD_EXT&&window.WORLD_EXT.mountains)||[], H=null; for(var i=0;i<M.length;i++) if(M[i].x===-34&&M[i].z===215){ H=M[i]; break; } if(!H) return false;
   var pts=[], N=64; for(var k=0;k<=N;k++){ var u=k/N, a=PI+u*PI*2.4, f=0.36+0.54*u; pts.push([H.x+Math.cos(a)*f*H.rx,H.z+Math.sin(a)*f*H.rz]); }
   LG.path=mkPath(pts); LG.top={x:pts[0][0],z:pts[0][1]}; LG.bot={x:pts[N][0],z:pts[N][1]}; LG.ready=true; return true; }
-DEF.luge={id:'luge',dur:0,ambient:false,label:'🛷 산악 루지 타기 (정상 → 아래로!)',end:null,
+DEF.luge={id:'luge',hide:true,dur:0,ambient:false,label:'🛷 산악 루지 타기 (정상 → 아래로!)',end:null,
   msgs:[[0.08,'🛷 출발! 핸들은 자동이에요, 꽉 잡아요!'],[0.4,'🌀 급커브 구간이에요!'],[0.75,'💨 속도가 붙었어요~!!'],[0.95,'🏁 곧 도착이에요']],
   pose:function(t){ var L=LG.path.tot, a=1.3, vmax=9, T1=vmax/a, s=t<T1?0.5*a*t*t:0.5*a*T1*T1+vmax*(t-T1); s=Math.min(s,L); var q=atS(LG.path,s), q2=atS(LG.path,s+1.2); var cur=wrap(q2.h-q.h);
     return {x:q.x,z:q.z,h:q.h,y:GHf(q.x,q.z)+0.1,roll:clamp(-cur*1.4,-0.35,0.35),s:s,moving:true}; }, seats:'luge'};
@@ -109,7 +109,7 @@ var PD={dock:{x:54.7,z:97.4}}; (function(){ var pts=[[54.7,99.5],[54.3,104]]; fo
   var zs=[], z; for(z=104;z<=152;z+=6) zs.push(z); var east=[], west=[]; zs.forEach(function(zz){ var cx=54+1.8*Math.pow((zz-128)/32,2); east.push([cx+3.4,zz]); west.push([cx-3.4,zz]); });
   pts.push([54.6,99.8]); east.forEach(function(p){ pts.push(p); }); pts.push([54+1.8*0.5+0.0,156]); west.slice().reverse().forEach(function(p){ pts.push(p); }); pts.push([54.2,100.6]); pts.push([54.7,99.6]); PD.pts=pts; })();
 PD.path=mkPath(PD.pts); PD.speed=3.1;
-DEF.swan={id:'swan',dur:PD.path.tot/PD.speed+2,ambient:false,label:'🦢 백조 오리배 타기 (호수 한 바퀴)',end:{x:54.7,z:96.6},
+DEF.swan={id:'swan',hide:true,dur:PD.path.tot/PD.speed+2,ambient:false,label:'🦢 백조 오리배 타기 (호수 한 바퀴)',end:{x:54.7,z:96.6},
   msgs:[[0.1,'🦢 페달을 밟아요! 호수가 반짝여요'],[0.4,'🌙 저 멀리 인공섬 "더 루나" 조형물이 보여요'],[0.7,'🦆 오리들이 같이 헤엄쳐요'],[0.93,'⚓ 선착장으로 돌아가요']],
   pose:function(t){ var s=Math.min(PD.path.tot,t*PD.speed), q=atS(PD.path,s), q2=atS(PD.path,s+0.8); return {x:q.x,z:q.z,h:smoothH(null,q.h,1),y:0.1+Math.sin(clock*2)*0.02,moving:true,s:s}; }, seats:'swan'};
 
@@ -131,20 +131,24 @@ function placeSeats(d,P,M3,D3,pz){ var veh=VEH[d.id]; var carObj=null, seats;
   for(var i=0;i<3;i++){ var s=seats[i]||seats[0]; v.set(s[0],s[1],s[2]); carObj.localToWorld(v); who[i].seat={x:v.x,y:v.y,z:v.z}; who[i].px=v.x; who[i].pz=v.z; } }
 RIDE.board=function(id,P,M3,D3){ if(RIDE.riding) return; var d=DEF[id]; if(!d) return;
   if(id==='luge'){ if(!LG.ready&&!lugeInit()) return; d.dur=LG.path.tot/9+4; }
-  RIDE.cur=d; RIDE.riding=true; RIDE.t=0; RIDE.done={}; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; RIDE._h=null;
-  if(window.CAM_Y!=null) window.CAM_Y=0; VEH[id].visible=true; RIDE.update(0.0,true); var lp=RIDE.lastPose; if(lp&&(id==='luge'||id==='swan')){ VEH[id].position.set(lp.x,lp.y,lp.z); VEH[id].rotation.y=lp.h; } placeSeats(d,P,M3,D3);
+  if(d.prep&&d.prep()===false) return;
+  if(d.start){ try{ d.start(); }catch(er){} } RIDE.cur=d; RIDE.riding=true; RIDE.t=0; RIDE.done={}; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false; RIDE._h=null;
+  if(window.CAM_Y!=null) window.CAM_Y=0; VEH[id].visible=true; RIDE.update(0.0,true); var lp=RIDE.lastPose; if(lp&&!d.ambient){ VEH[id].rotation.order='YXZ'; VEH[id].position.set(lp.x,lp.y,lp.z); VEH[id].rotation.y=lp.h; } placeSeats(d,P,M3,D3);
   toast(d.msgs&&d.msgs[0]&&d.msgs[0][0]<0.06?d.msgs[0][1]:'🎟️ 출발합니다!'); };
-RIDE.finish=function(P,M3,D3){ if(!RIDE.riding) return; var d=RIDE.cur; RIDE.riding=false; RIDE.cur=null; P.seat=M3.seat=D3.seat=null; window.CAM_Y=0;
-  var e=d.id==='luge'?{x:LG.bot.x,z:LG.bot.z-1.2}:d.end; P.px=e.x; P.pz=e.z; M3.px=e.x-.8; M3.pz=e.z-.3; D3.px=e.x+.7; D3.pz=e.z-.6; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false;
+RIDE.leave=function(P,M3,D3){ var d=RIDE.cur; if(d&&d.noExit){ toast(d.noExit); return; } RIDE.finish(P,M3,D3); };
+RIDE.finish=function(P,M3,D3){ if(!RIDE.riding) return; var d=RIDE.cur; RIDE.riding=false; RIDE.cur=null; P.seat=M3.seat=D3.seat=null; window.CAM_Y=0; try{ if(d.done) d.done(); }catch(er){ console.warn(er); }
+  var e=d.id==='luge'?{x:LG.bot.x,z:LG.bot.z-1.2}:(typeof d.end==='function'?d.end():d.end); P.px=e.x; P.pz=e.z; M3.px=e.x-.8; M3.pz=e.z-.3; D3.px=e.x+.7; D3.pz=e.z-.6; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false;
   try{ var q=COL.resolve(P.px,P.pz,0.3); P.px=q[0]; P.pz=q[1]; q=COL.resolve(M3.px,M3.pz,0.25); M3.px=q[0]; M3.pz=q[1]; q=COL.resolve(D3.px,D3.pz,0.2); D3.px=q[0]; D3.pz=q[1]; }catch(er){}
-  if(d.id==='luge'||d.id==='swan') VEH[d.id].visible=false; toast(d.id==='cruise'?'⚓ 하선했어요. 즐거운 바다 여행이었죠?':(d.id==='luge'?'🏁 도착! 한 번 더 탈까요?':'👋 즐거운 시간 보내셨나요?')); };
+  if(d.hide) VEH[d.id].visible=false; else if(d.idle&&VEH[d.id]){ var iv=VEH[d.id]; iv.position.set(d.idle.x,d.idle.y||0,d.idle.z); iv.rotation.set(0,d.idle.h||0,0); } toast(d.id==='cruise'?'⚓ 하선했어요. 즐거운 바다 여행이었죠?':(d.id==='luge'?'🏁 도착! 한 번 더 탈까요?':'👋 즐거운 시간 보내셨나요?')); };
 RIDE.drive=function(dt,joy,P,M3,D3){ if(!RIDE.riding) return; if(dt>0.1) dt=0.1; var d=RIDE.cur; RIDE.t+=dt; RIDE_HUD.show((d.id==='luge'?'🛷':d.id==='train'?'🚂':d.id==='swan'?'🦢':'🛳️')+' 남은 시간',d.dur-RIDE.t,RIDE.t/d.dur); RIDE.update(dt,false);
-  placeSeats(d,P,M3,D3); var pose=RIDE.lastPose||{}; P.vx=RIDE.vx; P.vz=RIDE.vz; P.moving=false; P.dir=RIDE.vx>0.3?-1:(RIDE.vx<-0.3?1:P.dir);
+  placeSeats(d,P,M3,D3); var pose=RIDE.lastPose||{}; if(d.cam){ window.CAM_Y=Math.max(0,(pose.y||0)-GHf(pose.x,pose.z)); } P.vx=RIDE.vx; P.vz=RIDE.vz; P.moving=false; P.dir=RIDE.vx>0.3?-1:(RIDE.vx<-0.3?1:P.dir);
   var u=RIDE.t/d.dur; (d.msgs||[]).forEach(function(m,i){ if(!RIDE.done[i]&&u>=m[0]){ RIDE.done[i]=1; if(i>0||m[0]>=0.06) toast(m[1]); } });
   if(RIDE.t>=d.dur){ RIDE.finish(P,M3,D3); try{ setCarUI(); }catch(e){} } };
+RIDE.def=function(id,def,veh){ def.id=id; DEF[id]=def; if(veh){ VEH[id]=veh; veh.rotation.order='YXZ'; if(def.idle){ veh.position.set(def.idle.x,def.idle.y||0,def.idle.z); veh.rotation.y=def.idle.h||0; } if(def.hide) veh.visible=false; } return def; };
+RIDE.DEF=DEF; RIDE.VEH=VEH;
 var _lx=0,_lz=0;
 RIDE.update=function(dt,force){ /* 현재 탑승 중인 탈것 포즈(tt)를 계산해 vx/vz 갱신 */
-  var d=RIDE.cur; if(!d) return; var tt=rideClock(d), p=d.pose(tt); RIDE.lastPose=p; if(dt>0){ RIDE.vx=(p.x-_lx)/dt; RIDE.vz=(p.z-_lz)/dt; } _lx=p.x; _lz=p.z; };
+  var d=RIDE.cur; if(!d) return; var tt=rideClock(d), p=d.pose(tt); if(!isFinite(p.x)||!isFinite(p.z)){ console.warn('[ride] bad pose',d.id); p={x:_lx,z:_lz,h:0,y:0}; RIDE.t=d.dur+1; } RIDE.lastPose=p; if(dt>0){ RIDE.vx=(p.x-_lx)/dt; RIDE.vz=(p.z-_lz)/dt; } _lx=p.x; _lz=p.z; };
 
 /* ═════════════ 구성 ═════════════ */
 function ensureLoco(){ }
@@ -201,7 +205,7 @@ G3.register('activities',{
     // 동백열차
     var tdef=DEF.train, tv=VEH.train; if(tv){ var s0=(clock*TR_SP)%TR_FW.tot; tv.userData.cars.forEach(function(c,i){ var q=atS(TR_FW,s0-i*2.0); c.position.set(q.x,GHf(q.x,q.z)+0.06,q.z); c.rotation.y=q.h; }); }
     // 루지/오리배(타고 있을 때)
-    if(RIDE.riding&&RIDE.cur){ var d=RIDE.cur, pp=RIDE.lastPose||d.pose(rideClock(d)), v=VEH[d.id]; if(d.id==='luge'||d.id==='swan'){ v.position.set(pp.x,pp.y,pp.z); v.rotation.y=pp.h; v.rotation.z=pp.roll||0; } }
+    if(RIDE.riding&&RIDE.cur){ var d=RIDE.cur, pp=RIDE.lastPose||d.pose(rideClock(d)), v=VEH[d.id]; if(!d.ambient){ v.rotation.order='YXZ'; v.position.set(pp.x,pp.y,pp.z); v.rotation.y=pp.h; v.rotation.z=pp.roll||0; v.rotation.x=pp.pitch||0; } }
     // 호수 오리배(보기)
     (window.__swanAmb||[]).forEach(function(a,i){ var s=((clock*PD.speed*0.8+a.off)%PD.path.tot), q=atS(PD.path,s); a.m.position.set(q.x+Math.sin(q.h+PI/2)*0,0.1+Math.sin(clock*2+i)*0.02,q.z); a.m.rotation.y=q.h; });
     // 요트·제트스키
@@ -215,4 +219,5 @@ G3.register('activities',{
     FW.mesh.instanceMatrix.needsUpdate=true;
   }
 });
+window.T2=window.T2||{}; Object.assign(window.T2,{mkShip:mkShip,mkYacht:mkYacht,mkSwan:mkSwan,mkJet:mkJet,T:T,PI:PI,COL:COL,GH:GHf,toast:toast,clamp:clamp,wrap:wrap,FONT:FONT,M:M,EM:EM,bx:bx,cy:cy,sp:sp,cn:cn,tr:tr,labelTex:labelTex,plate:plate,signPost:signPost,padRing:padRing,mkPath:mkPath,atS:atS,smoothH:smoothH,clock:function(){return clock;},stops:stops});
 })();

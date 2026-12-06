@@ -2096,7 +2096,7 @@ function updateNearest(){
   updateBldName();
   nearest=null; let bestD=1e9;
   if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
-  if(window.RIDE){ if(RIDE.riding) return; for(let ri=0;ri<RIDE.stops.length;ri++){ const sp=RIDE.stops[ri]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:sp.label,kind:'ride',rid:sp.id}; } } }
+  if(window.RIDE){ if(RIDE.riding) return; for(let ri=0;ri<RIDE.stops.length;ri++){ const sp=RIDE.stops[ri]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r && (!sp.when||sp.when())){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:(typeof sp.label==='function'?sp.label():sp.label),kind:'ride',rid:sp.id,stop:sp}; } } }
   if(window.CABLE){ if(CABLE.riding) return; for(let ci=0;ci<CABLE.stops.length;ci++){ const sp=CABLE.stops[ci]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:sp.label,kind:'cable',to:sp.to}; } } }
   if(window.BALLOON){ if(BALLOON.riding) return; const bp=BALLOON.pad; if(bp){ const d=Math.hypot(P.px-bp.x,P.pz-bp.z); if(d<(bp.r||2.8)){ bestD=-1; nearest={px:bp.x,pz:bp.z,verb:'🎈 열기구 타기',kind:'balloon'}; } } }
   if(window.BOAT){ if(BOAT.riding) return; const dk=BOAT.dock; if(dk){ const d=Math.hypot(P.px-dk.x,P.pz-dk.z); if(d<(dk.r||2.6)){ bestD=-1; nearest={px:dk.x,pz:dk.z,verb:'⛵ 배 타기',kind:'boat'}; } } }
@@ -2110,7 +2110,7 @@ function updateNearest(){
 }
 // 🚗 타다 / 내리기
 function boardCar(){ if(!window.CAR || CAR.driving || transitioning) return; joy.active=false; joy.dx=joy.dy=0; CAR.board(P,M3,D3); nearest=null; chipRect=null; setCarUI(); popBubble('🚗','hero'); }
-function leaveCar(){ if(window.RIDE && RIDE.riding){ joy.active=false; joy.dx=joy.dy=0; RIDE.finish(P,M3,D3); setCarUI(); return; }
+function leaveCar(){ if(window.RIDE && RIDE.riding){ joy.active=false; joy.dx=joy.dy=0; RIDE.leave(P,M3,D3); setCarUI(); return; }
   if(window.BALLOON && BALLOON.riding){ joy.active=false; joy.dx=joy.dy=0; BALLOON.land(); return; }
   if(window.BOAT && BOAT.riding){ joy.active=false; joy.dx=joy.dy=0; BOAT.park(P,M3,D3); setCarUI(); return; }
   if(!window.CAR || !CAR.driving) return; joy.active=false; joy.dx=joy.dy=0; CAR.park(P,M3,D3); setCarUI(); }
@@ -2133,7 +2133,7 @@ function triggerNearest(){
   if(!nearest) return;
   if(nearest.kind==='building'){ enterRoom(nearest.bid); return; }
   if(nearest.kind==='car'){ boardCar(); return; }
-  if(nearest.kind==='ride'){ joy.active=false; joy.dx=joy.dy=0; if(PIGGY.on) setPiggy(false); RIDE.board(nearest.rid,P,M3,D3); nearest=null; setCarUI(); popBubble('🎟️','hero'); return; }
+  if(nearest.kind==='ride'){ joy.active=false; joy.dx=joy.dy=0; if(PIGGY.on) setPiggy(false); if(nearest.stop&&nearest.stop.act){ const st=nearest.stop; nearest=null; st.act(); return; } RIDE.board(nearest.rid,P,M3,D3); nearest=null; setCarUI(); popBubble('🎟️','hero'); return; }
   if(nearest.kind==='cable'){ joy.active=false; joy.dx=joy.dy=0; if(PIGGY.on) setPiggy(false); CABLE.board(P,M3,D3,nearest.to); nearest=null; popBubble('🚠','hero'); return; }
   if(nearest.kind==='balloon'){ joy.active=false; joy.dx=joy.dy=0; BALLOON.board(P,M3,D3); nearest=null; setCarUI(); popBubble('🎈','hero'); return; }
   if(nearest.kind==='boat'){ joy.active=false; joy.dx=joy.dy=0; BOAT.board(P,M3,D3); nearest=null; setCarUI(); popBubble('⛵','hero'); return; }
@@ -2528,3 +2528,6 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/ktx.js"></script>
 <script src="js/detail.js"></script>
 <script src="js/activities.js"></script>
+<script src="js/town2.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/transit.js"></script>

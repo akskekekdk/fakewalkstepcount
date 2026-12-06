@@ -892,7 +892,7 @@ function updateNPC(dt,px,pz,t){
   for(i=0;i<H.length;i++){ var h=H[i], dx=h.x-px, dz=h.z-pz; if(dx*dx+dz*dz>3600) continue;
     if(!h.fixed) stepAgent(h,dt,h.sp);
     if(!h.fixed&&((frame+i)&7)===0){ var rr=COL.resolve(h.x,h.z,0.2); h.x=rr[0]; h.z=rr[1]; }
-    poseHuman(h,i,t); }
+    if(h.hidden){ var sc0=h.sc; h.sc=0; poseHuman(h,i,t); h.sc=sc0; } else poseHuman(h,i,t); }
   for(i=0;i<A.length;i++){ var a=A[i], ax=a.x-px, az=a.z-pz; if(ax*ax+az*az>3600) continue;
     stepAgent(a,dt,a.sp); poseAnimal(a,i,t); }
   P.body.instanceMatrix.needsUpdate=true; P.head.instanceMatrix.needsUpdate=true; P.hair.instanceMatrix.needsUpdate=true; P.leg.instanceMatrix.needsUpdate=true; P.arm.instanceMatrix.needsUpdate=true; P.eye.instanceMatrix.needsUpdate=true;
@@ -947,6 +947,7 @@ function spawnNPC(){
   addA({kind:'duck',x:23,z:147,route:[[23,147],[26,149,5],[21.6,148,3]],sp:0.18});
   addA({kind:'cat',x:29.4,z:154.4,sit:true});
   N.H.forEach(function(h,i){ if(h.fixed) h.moving=false; });
+  window.LM_NPC=N;
 }
 var i; // 공용 임시
 

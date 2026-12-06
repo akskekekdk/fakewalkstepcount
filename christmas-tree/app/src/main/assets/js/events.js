@@ -70,7 +70,7 @@
     e._hx=e.x; e._hz=e.z;
     e.g.rotation.order='YXZ'; e.hit=true; e.mode=0; e.timer=999; victims.push(v);
     say(e.isCop?'으윽! 공무집행 방해잖아요!!':lineOf(OUCH,e,1),function(){ return [e.g.position.x,e.g.position.y+1.5,e.g.position.z]; },1.6,'#c02020');
-    if(!e.isCop){ if(!police) callPolice(v); else pend.push(v); }
+    if(!e.isCop && Math.random()<0.2){ if(!police) callPolice(v); else pend.push(v); }   // 경찰은 20% 확률로만 출동
     CAR.speed*=0.55; if(window.showToast) try{ showToast('🚨 사람을 쳤어요!'); }catch(er){}
   }
   function updVictim(v,dt){
@@ -159,7 +159,7 @@
     if(!vend) initVendors(); if(!vend) return;
     if(Math.hypot(P.px-36,P.pz-239)>60){ return; }
     var spoken=0; vend.forEach(function(o){ if(o._sp>clock) spoken++; });
-    vend.forEach(function(o){ var dx=P.px-o.x, dz=P.pz-o.z, d=Math.hypot(dx,dz), u=o.g.userData; o.t+=dt;
+    vend.forEach(function(o){ if(o.hit) return; var dx=P.px-o.x, dz=P.pz-o.z, d=Math.hypot(dx,dz), u=o.g.userData; o.t+=dt;
       var call=!drive && d<11 && Math.hypot(P.px-36,P.pz-239)<20;
       var ang=(o.i/vend.length)*PI*2, tx=call?P.px+Math.sin(ang)*1.7:o.hx, tz=call?P.pz+Math.cos(ang)*1.7:o.hz, mx=tx-o.x, mz=tz-o.z, md=Math.hypot(mx,mz);
       if(md>0.25){ var sp=call?Math.min(3.4,1.5+md*0.5):1.6, nx=o.x+mx/md*sp*dt, nz=o.z+mz/md*sp*dt, q=COL.resolve(nx,nz,0.25); o.x=q[0]; o.z=q[1];
@@ -221,6 +221,10 @@
       if(drive && CAR.speed>0.6){ var s3=Math.sin(CAR.h), c3=Math.cos(CAR.h);
         var tryHit=function(o,ox,oz){ var ddx=ox-CAR.x, ddz=oz-CAR.z; if(ddx*ddx+ddz*ddz>9) return false; var lx=ddx*c3-ddz*s3, lz=ddx*s3+ddz*c3; if(Math.abs(lx)<CAR.HW+0.3 && lz>-CAR.HD-0.2 && lz<CAR.HD+0.5){ startHit(o,lx); return true; } return false; };
         if(police){ [police.officerA,police.officerB].forEach(function(o){ if(o&&!o.gone&&!o.hit&&police.ph>=3&&police.ph<5) tryHit(o,o.x,o.z); }); }
+        if(vend){ for(var vk=0;vk<vend.length;vk++){ var vo=vend[vk]; if(vo.hit) continue; if(tryHit(vo,vo.x,vo.z)) break; } }
+        var LMN=window.LM_NPC; if(LMN){ for(var lk=0;lk<LMN.H.length;lk++){ var lh=LMN.H[lk]; if(lh.hidden) continue; var ldx=lh.x-CAR.x, ldz=lh.z-CAR.z; if(ldx*ldx+ldz*ldz>9) continue;
+            var lpx=ldx*c3-ldz*s3, lpz=ldx*s3+ldz*c3; if(Math.abs(lpx)<CAR.HW+0.3 && lpz>-CAR.HD-0.2 && lpz<CAR.HD+0.5){ var lg=mkOfficer(lh.body!=null?lh.body:0x6f9ccf,true); lg.position.set(lh.x,gy(lh.x,lh.z),lh.z); grp.add(lg); var lu=lg.userData;
+              var le={g:lg,rig:lu.rig,legL:lu.legL,legR:lu.legR,armL:lu.armL,armR:lu.armR,x:lh.x,z:lh.z,mode:0,timer:0,dt:lh,_pid:(PID++)}; lh.hidden=true; startHit(le,lpx); } } }
         if(DP&&DP.E){ for(var hk=0;hk<DP.E.length;hk++){ var q=DP.E[hk]; if(q.hidden||(q.k==='bike'&&false)) continue; var ddx2=q.x-CAR.x, ddz2=q.z-CAR.z; if(ddx2*ddx2+ddz2*ddz2>9) continue;
             var px2=ddx2*c3-ddz2*s3, pz2=ddx2*s3+ddz2*c3; if(Math.abs(px2)<CAR.HW+0.3 && pz2>-CAR.HD-0.2 && pz2<CAR.HD+0.5){ var cg=mkOfficer([0xe85a5a,0x5a9ae8,0xf0c040,0x6ac07a,0xf08ab0,0xa070d0,0xf09a4a,0x4ac0c0][(Math.random()*8)|0],true); cg.position.set(q.x,gy(q.x,q.z),q.z); grp.add(cg); var cu=cg.userData;
               var pe={g:cg,rig:cu.rig,legL:cu.legL,legR:cu.legR,armL:cu.armL,armR:cu.armR,x:q.x,z:q.z,mode:0,timer:0,dt:q,_pid:(PID++)}; q.hidden=true; startHit(pe,px2); } } } }

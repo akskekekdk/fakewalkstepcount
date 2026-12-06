@@ -63,10 +63,14 @@ function mark(x,z,r){ var k=tk(x,z); (taken[k]||(taken[k]=[])).push([x,z,r]); }
 function roadD(x,z){ var best=99; for(var r=0;r<ROADS.length;r++){ var P=ROADS[r].pts, hw=ROADS[r].w/2;
   for(var i=0;i<P.length-1;i++){ var ax=P[i][0], az=P[i][1], bx=P[i+1][0]-ax, bz=P[i+1][1]-az, L2=bx*bx+bz*bz||1e-6, t=Math.max(0,Math.min(1,((x-ax)*bx+(z-az)*bz)/L2)), d=Math.hypot(x-ax-bx*t,z-az-bz*t)-hw; if(d<best) best=d; } } return best; }
 function nearDoor(x,z,r){ for(var i=0;i<doors.length;i++){ var d=doors[i]; if(Math.hypot(d.x-x,d.z-z)<r+(d.r||1)) return true; } return false; }
+var NPCSEG=[];
+function lmSegs(){ NPCSEG=[]; var N=window.LM_NPC; if(!N) return; N.H.concat(N.A).forEach(function(h){ var r=h.route; if(r&&r.length>1){ for(var i=0;i<r.length;i++){ var a=r[i], b=r[(i+1)%r.length]; NPCSEG.push([a[0],a[1],b[0],b[1]]); } } else NPCSEG.push([h.x,h.z,h.x,h.z]); }); }
+function nearNpc(x,z,d){ for(var i=0;i<NPCSEG.length;i++){ var s=NPCSEG[i], bx=s[2]-s[0], bz=s[3]-s[1], L2=bx*bx+bz*bz||1e-6, t=Math.max(0,Math.min(1,((x-s[0])*bx+(z-s[1])*bz)/L2)); if(Math.hypot(x-s[0]-bx*t,z-s[1]-bz*t)<d) return true; } return false; }
 function free(x,z,r,o){ o=o||{}; r=r||0.35;
   if(COL.inWater(x,z)) return false;
   var q=COL.resolve(x,z,r); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.02) return false;
   if(!o.door && nearDoor(x,z,1.5)) return false;
+  if(NPCSEG.length && nearNpc(x,z,1.4+r)) return false;
   if(!o.road && roadD(x,z)<(o.rm||2.4)) return false;
   if(!o.hill && GHf(x,z)>9) return false;
   if(!o.over && isTaken(x,z,r)) return false;
@@ -81,7 +85,7 @@ function scatter(rect,n,fn,o){ o=o||{}; if(!fn.name) n=Math.max(1,Math.round(n*0
 /* ═════════════ 프롭 라이브러리 ═════════════ */
 var FL_PALS={ meadow:[0xe85d75,0xf7d44c,0xf5a3c7,0xffffff,0xb99be0], warm:[0xf0d86a,0xf2b48a,0xf3e7d6,0xe79ab0], cool:[0xb9a4e0,0x9ec1e8,0xf3e7d6,0xc9a8f0], alpine:[0xffffff,0x9ec1e8,0xd8e6f8], sea:[0xf5a3c7,0xf3e7d6,0xffd27a], red:[0xe85d75,0xff8a6a,0xffd27a] };
 function pFlower(pal){ return function(){ var sd=(rnd()*10)|0;
-  sph(0x78b866,0,0.05,0,0.42,0.09,0.38);
+  sph(0x78b866,0,0.03,0,0.36,0.06,0.32);
   for(var k=0;k<5;k++){ var a=k*2.4+sd, r=0.08+((k*37+sd*13)%10)/10*0.28, x=Math.cos(a)*r, z=Math.sin(a)*r, h=0.14+((k*13)%5)*0.035;
     if(k%3===0) cyl5(0x5f9e50,x,h/2,z,0.012,h); oct(pal[k%pal.length],x,h+0.02,z,0.065,0.05,0.065); } }; }
 function pTuft(){ for(var k=0;k<4;k++){ var a=k*1.6; cone(k%2?0x7fb86a:0x6aa65a,Math.cos(a)*0.07,0.1,Math.sin(a)*0.07,0.035,0.22,Math.sin(a)*0.25,0,Math.cos(a)*0.25); } }
@@ -400,6 +404,7 @@ var GR=null, GMATS={}, solidMat=null, tAcc=0, wrapT=0;
 G3.register('detail',{
   build:function(G3){
     GR=new T.Group(); GR.name='life'; G3.scene.add(GR);
+    lmSegs();
     (COL.doors?COL.doors():[]).forEach(function(d){ doors.push({x:d.x,z:d.z,r:d.r||1}); });
     var steps=[buildDoorDetails,buildRoadProps,buildRegions,buildMountains,buildWater,function(){ buildSigns(GR); }];
     steps.forEach(function(f){ try{ f(); }catch(e){ console.warn('[detail] '+(f.name||'step'),e); } });

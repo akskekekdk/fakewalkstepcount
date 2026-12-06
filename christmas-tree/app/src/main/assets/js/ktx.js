@@ -75,7 +75,7 @@
         .map(function(n,k){ return {g:Xk.person(Object.assign({},Xk.PRE[n[3]]||Xk.PRE.student)),label:n[0],sub:n[1],lines:n[4],sp:.3,x:-.7+k*.7,z:1.2+(k%2)*.4,col:n[2]}; });
       var cr=Xk.crowd(g,acts,{x0:-.8,x1:.8,z0:.3,z1:2.2}), t=0, t0=performance.now(), last=performance.now(), seen={}, arrived=false;
       g.userData.update=function(dt){ var now=performance.now(); if(now-last>600){ t0=now; seen={}; arrived=false; } last=now; dt=Math.min(dt||.016,.1); t=(now-t0)/1000; cr(dt); tex.offset.x-=dt*.35;
-        var u=t/DUR; for(var k=0;k<STOPS.length;k++){ if(!seen[k]&&u>=STOPS[k][0]){ seen[k]=1; toast(STOPS[k][1]); } }
+        var u=t/DUR; if(window.RIDE_HUD) RIDE_HUD.show('🚄 도착까지',DUR-t,u); for(var k=0;k<STOPS.length;k++){ if(!seen[k]&&u>=STOPS[k][0]){ seen[k]=1; toast(STOPS[k][1]); } }
         if(!arrived&&t>=DUR){ arrived=true; toast('🚉 '+(dest==='yeosu_expo'?'여수EXPO역':'동탄역')+'에 도착했어요!'); window.ktxArrive(dest,hubId); } };
       return g; };
     R[id]._xw=1; window.STORIES[id]={t:title,s:'창밖으로 평야와 산이 스쳐 지나가요. 곧 도착! 가만히 앉아 있으면 자동으로 내려요. (돌아가려면 나가기 버튼)'};

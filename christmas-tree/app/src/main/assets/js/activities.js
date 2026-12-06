@@ -113,6 +113,13 @@ DEF.swan={id:'swan',dur:PD.path.tot/PD.speed+2,ambient:false,label:'🦢 백조 
   msgs:[[0.1,'🦢 페달을 밟아요! 호수가 반짝여요'],[0.4,'🌙 저 멀리 인공섬 "더 루나" 조형물이 보여요'],[0.7,'🦆 오리들이 같이 헤엄쳐요'],[0.93,'⚓ 선착장으로 돌아가요']],
   pose:function(t){ var s=Math.min(PD.path.tot,t*PD.speed), q=atS(PD.path,s), q2=atS(PD.path,s+0.8); return {x:q.x,z:q.z,h:smoothH(null,q.h,1),y:0.1+Math.sin(clock*2)*0.02,moving:true,s:s}; }, seats:'swan'};
 
+/* ═════════════ 남은 시간 HUD (모든 탈것 공용) ═════════════ */
+var HUD=window.RIDE_HUD=(function(){ var el=null, bar=null, tx=null, last=0;
+  function mk(){ el=document.createElement('div'); el.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;background:rgba(20,30,50,.78);color:#fff;border-radius:16px;padding:7px 16px 9px;font:700 14px '+FONT+';text-align:center;pointer-events:none;display:none;min-width:150px;box-shadow:0 2px 10px rgba(0,0,0,.3)';
+    tx=document.createElement('div'); el.appendChild(tx); var tr0=document.createElement('div'); tr0.style.cssText='height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden'; bar=document.createElement('div'); bar.style.cssText='height:100%;width:0;background:#ffd24a;border-radius:3px'; tr0.appendChild(bar); el.appendChild(tr0); document.body.appendChild(el);
+    setInterval(function(){ if(el&&el.style.display!=='none'&&performance.now()-last>500) el.style.display='none'; },250); }
+  return {show:function(label,sec,frac){ if(!el){ if(!document.body) return; mk(); } last=performance.now(); sec=Math.max(0,Math.ceil(sec)); var m=Math.floor(sec/60), s=sec%60; tx.textContent=label+'  '+(m>0?m+'분 ':'')+(s<10&&m>0?'0':'')+s+'초'; bar.style.width=Math.round(clamp(frac,0,1)*100)+'%'; el.style.display='block'; }}; })();
+
 /* ═════════════ RIDE 런타임 ═════════════ */
 var RIDE=window.RIDE={riding:false,cur:null,t:0,vx:0,vz:0,stops:stops,_h:0};
 function vehPose(d,t){ return d.pose(t); }
@@ -131,7 +138,7 @@ RIDE.finish=function(P,M3,D3){ if(!RIDE.riding) return; var d=RIDE.cur; RIDE.rid
   var e=d.id==='luge'?{x:LG.bot.x,z:LG.bot.z-1.2}:d.end; P.px=e.x; P.pz=e.z; M3.px=e.x-.8; M3.pz=e.z-.3; D3.px=e.x+.7; D3.pz=e.z-.6; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false;
   try{ var q=COL.resolve(P.px,P.pz,0.3); P.px=q[0]; P.pz=q[1]; q=COL.resolve(M3.px,M3.pz,0.25); M3.px=q[0]; M3.pz=q[1]; q=COL.resolve(D3.px,D3.pz,0.2); D3.px=q[0]; D3.pz=q[1]; }catch(er){}
   if(d.id==='luge'||d.id==='swan') VEH[d.id].visible=false; toast(d.id==='cruise'?'⚓ 하선했어요. 즐거운 바다 여행이었죠?':(d.id==='luge'?'🏁 도착! 한 번 더 탈까요?':'👋 즐거운 시간 보내셨나요?')); };
-RIDE.drive=function(dt,joy,P,M3,D3){ if(!RIDE.riding) return; if(dt>0.1) dt=0.1; var d=RIDE.cur; RIDE.t+=dt; RIDE.update(dt,false);
+RIDE.drive=function(dt,joy,P,M3,D3){ if(!RIDE.riding) return; if(dt>0.1) dt=0.1; var d=RIDE.cur; RIDE.t+=dt; RIDE_HUD.show((d.id==='luge'?'🛷':d.id==='train'?'🚂':d.id==='swan'?'🦢':'🛳️')+' 남은 시간',d.dur-RIDE.t,RIDE.t/d.dur); RIDE.update(dt,false);
   placeSeats(d,P,M3,D3); var pose=RIDE.lastPose||{}; P.vx=RIDE.vx; P.vz=RIDE.vz; P.moving=false; P.dir=RIDE.vx>0.3?-1:(RIDE.vx<-0.3?1:P.dir);
   var u=RIDE.t/d.dur; (d.msgs||[]).forEach(function(m,i){ if(!RIDE.done[i]&&u>=m[0]){ RIDE.done[i]=1; if(i>0||m[0]>=0.06) toast(m[1]); } });
   if(RIDE.t>=d.dur){ RIDE.finish(P,M3,D3); try{ setCarUI(); }catch(e){} } };

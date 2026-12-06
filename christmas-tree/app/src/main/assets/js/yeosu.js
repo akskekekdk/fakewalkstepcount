@@ -342,7 +342,7 @@ CABLE.board=function(P,M3,D3,toIdx){ if(CABLE.riding) return; CABLE.riding=true;
 CABLE.drive=function(dt,P,M3,D3){ if(dt>.1) dt=.1; CABLE.t+=dt; CABLE.u+=CABLE.dir*dt/17; var done=(CABLE.dir>0&&CABLE.u>=1)||(CABLE.dir<0&&CABLE.u<=0);
   if(done){ CABLE.u=CABLE.dir>0?1:0; CABLE.riding=false; P.seat=M3.seat=D3.seat=null; window.CAM_Y=0; var st=CABLE.stops[CABLE.dest]; P.px=st.x; P.pz=st.z+(CABLE.dest===1?0:0); M3.px=st.x-.8; M3.pz=st.z-.2; D3.px=st.x+.7; D3.pz=st.z-.6; P.vx=P.vz=0; P.moving=M3.moving=D3.moving=false;
     if(window.showToast) try{ showToast(CABLE.dest===1?'🌺 오동도 승강장에 도착했어요!':'🏙️ 돌산 승강장에 도착했어요!'); }catch(e){} return; }
-  var cp=cabPos(CABLE.u); window.CAM_Y=cp[1]; cabSeats(P,M3,D3); P.vx=(CABLE.B.x-CABLE.A.x)*CABLE.dir/17; P.vz=(CABLE.B.z-CABLE.A.z)*CABLE.dir/17; P.moving=false;
+  var cp=cabPos(CABLE.u); if(window.RIDE_HUD) RIDE_HUD.show('🚠 도착까지',(CABLE.dir>0?1-CABLE.u:CABLE.u)*17,CABLE.dir>0?CABLE.u:1-CABLE.u); window.CAM_Y=cp[1]; cabSeats(P,M3,D3); P.vx=(CABLE.B.x-CABLE.A.x)*CABLE.dir/17; P.vz=(CABLE.B.z-CABLE.A.z)*CABLE.dir/17; P.moving=false;
   if(CABLE.t>3&&CABLE.t<3.2&&window.showToast) try{ showToast('🌉 아래로 돌산대교와 오동도가 보여요'); }catch(e){} };
 
 /* ═════════════ 모듈 ═════════════ */

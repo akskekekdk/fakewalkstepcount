@@ -74,7 +74,12 @@
     return { x:(v.x*0.5+0.5)*window.innerWidth, y:(-v.y*0.5+0.5)*window.innerHeight, vis:v.z<1 }; }
 
   function resize(){ var w=window.innerWidth, h=window.innerHeight;
-    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+    renderer.setSize(w,h,false); camera.aspect=w/h; if(mode==='room') camera.fov=roomFov(); camera.updateProjectionMatrix(); }
+  // 방 안 전체가 잘리지 않도록 화면 비율에 맞춰 시야각 보정 (가로가 넓은 화면은 위아래, 세로 화면은 좌우)
+  function roomFov(){ var a=window.innerWidth/Math.max(1,window.innerHeight), f=52;
+    if(a>1.25) f=52+Math.min(26,(a-1.25)*22);
+    else if(a<0.9) f=52+Math.min(30,(0.9-a)*60);
+    return f; }
   window.addEventListener('resize',resize); resize();
 
   // ── 모듈 API ──
@@ -106,7 +111,7 @@
   // 마을(지형/건물/지면/길) 표시 토글. 캐릭터(charactersRoot)와 조명은 유지.
   var HIDE=['terrain','buildings','life','_ground','_path'];
   function townVisible(v){ scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=v; }); }
-  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=52; camera.updateProjectionMatrix();
+  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=roomFov(); camera.updateProjectionMatrix();
     camera.position.set(0,3.6,-5.9);
     if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }
   function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE; camera.fov=FOV; camera.updateProjectionMatrix();

@@ -76,6 +76,7 @@ function hourIn(h,r){ return r[0]<=r[1]?(h>=r[0]&&h<r[1]):(h>=r[0]||h<r[1]); }
 
 /* ═══════════ 모델 ═══════════ */
 function modelFurn(g,t){
+  var xa=T2.ac&&T2.ac.api; if(xa&&xa.MODELS&&xa.MODELS[t]){ xa.MODELS[t](g,t); return; }
   if(t==='chair'){ bx(g,0x9c7a4e,0,0.42,0,0.6,0.08,0.6); bx(g,0x9c7a4e,0,0.78,-0.27,0.6,0.7,0.07); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(s){ bx(g,0x7a5a38,s[0]*0.26,0.2,s[1]*0.26,0.06,0.4,0.06); }); }
   else if(t==='bench'){ bx(g,0xa8824e,0,0.45,0,1.7,0.1,0.55); bx(g,0xa8824e,0,0.85,-0.25,1.7,0.5,0.07); [-0.75,0.75].forEach(function(x){ bx(g,0x5a4a3a,x,0.22,0,0.08,0.44,0.5); }); }
   else if(t==='table'){ cy(g,M(0xc89a62),0,0.7,0,0.7,0.09); cy(g,M(0x8a6a42),0,0.35,0,0.1,0.7); cy(g,M(0x8a6a42),0,0.03,0,0.4,0.06); sp(g,M(0xe8e0d0),0.1,0.86,0.05,0.16,0.1,0.16); }
@@ -206,6 +207,7 @@ function placedAct(o){
     var info=document.createElement('div'); info.style.cssText='text-align:center;margin-bottom:8px;font-weight:700'; el.appendChild(info);
     function add(txt,cls,fn){ var b=T2.btn(txt,cls,function(){ fn(); api.close(); }); el.appendChild(b); }
     if(o.k==='furn'){ var sit=o.t==='chair'||o.t==='bench', fire=o.t==='campfire'; info.textContent=sit?'앉아서 쉬어 볼까요?':fire?'따뜻한 불이 타닥타닥…':'마을을 꾸미는 가구예요.';
+      var xa2=T2.ac.api; if(xa2.FACT&&xa2.FACT[o.t]) xa2.FACT[o.t](o,add,info,api);
       if(sit) add('🪑 앉아서 쉬기','g',function(){ toast('😌 편안하다… 잠시 쉬었다 갑니다'); T2.confetti(6); });
       if(fire) add('🔥 불 쬐기','g',function(){ toast('🔥 몸이 따끈따끈해졌어요'); T2.stamp&&T2.stamp('camp'); });
       var rb=T2.btn('↻ 회전 (45°)','b',function(){ o.r=(o.r||0)+PI/4; if(rt(o).g) rt(o).g.rotation.y=o.r; save(); T2.beep&&T2.beep(500,0.06,'triangle',0.04); }); el.appendChild(rb);
@@ -381,5 +383,5 @@ G3.register('acnh',{
     if(set&&!MOVING&&!(T2.anyModal())){ DYN.x=set.x; DYN.z=set.z; DYN._label=set.l; DYN._act=set.a; } else { DYN.x=DYN.z=1e6; DYN._act=null; }
   }
 });
-T2.ac={api:{A:A,item:item,HOOKS:HOOKS,dynHooks:dynHooks,bag:bag,addBag:addBag,st:st,gain:gain,save:save,h:h,row:row,sb:sb,comma:comma,tabsModal:tabsModal,Tabs:Tabs,FLOW:FLOW,FCOL:FCOL,FDEF:FDEF,MATS:MATS,FURN:FURN,BUGS:BUGS,FOSS:FOSS,GUIDE:GUIDE,buffOn:buffOn,setBuff:setBuff,BUFFN:BUFFN,ymd:ymd,fishList:fishList,kindOrder:kindOrder,rt:rt,plantStage:plantStage,fruitReady:fruitReady,house:house,root:function(){ return root; },shop:function(){ return SHOP; },museum:function(){ return MUSE; },bellBar:bellBar,hourIn:hourIn,water:water,solid:solid,canPlace:canPlace,syncFish:syncFish,buy:buy,pcol:pcol},digGame:digGame,A:A,item:item,openPhone:openPhone,addBag:addBag,spawnBug:function(){ spawnBug(T2.player()); },bugs:function(){ return bugs; },nodes:function(){ return nodes; },placeItem:placeItem,tnSlots:tnSlots,openShop:openShop,openMuseum:openMuseum,openBench:openBench,gain:gain};
+T2.ac={api:{MODELS:{},FACT:{},A:A,item:item,HOOKS:HOOKS,dynHooks:dynHooks,bag:bag,addBag:addBag,st:st,gain:gain,save:save,h:h,row:row,sb:sb,comma:comma,tabsModal:tabsModal,Tabs:Tabs,FLOW:FLOW,FCOL:FCOL,FDEF:FDEF,MATS:MATS,FURN:FURN,BUGS:BUGS,FOSS:FOSS,GUIDE:GUIDE,buffOn:buffOn,setBuff:setBuff,BUFFN:BUFFN,ymd:ymd,fishList:fishList,kindOrder:kindOrder,rt:rt,plantStage:plantStage,fruitReady:fruitReady,house:house,root:function(){ return root; },shop:function(){ return SHOP; },museum:function(){ return MUSE; },bellBar:bellBar,hourIn:hourIn,water:water,solid:solid,canPlace:canPlace,syncFish:syncFish,buy:buy,pcol:pcol},digGame:digGame,A:A,item:item,openPhone:openPhone,addBag:addBag,spawnBug:function(){ spawnBug(T2.player()); },bugs:function(){ return bugs; },nodes:function(){ return nodes; },placeItem:placeItem,tnSlots:tnSlots,openShop:openShop,openMuseum:openMuseum,openBench:openBench,gain:gain};
 })();

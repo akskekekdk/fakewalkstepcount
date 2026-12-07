@@ -184,7 +184,7 @@ G3.register('characters', {
     G3.scene.add(root);
 
     this._root=root;
-    this._chars={ P:woman, M3:man, D3:dog };
+    this._chars={ P:woman, M3:man, D3:dog }; G3.chars=this._chars;
     this._faceKey={ P:'woman', M3:'man', D3:'dog' };
     this._yaw={ P:0, M3:0, D3:0 };
 

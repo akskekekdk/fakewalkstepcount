@@ -28,6 +28,7 @@ var BUGS=[ // id,이름,이모지,가격,시간[시작,끝],계절(sp su au wi),
  ['cricket','귀뚜라미','🦗',130,[17,8],'au',8,'ground'],['snail','달팽이','🐌',250,[0,24],'sp su au wi',5,'ground','rain'],['caterpillar','배추벌레','🐛',100,[0,24],'sp',8,'ground'],
  ['beetle','장수풍뎅이','🪲',8000,[23,8],'su',1,'ground'],['scorpion','전갈','🦂',8000,[19,4],'su',1,'ground'],['spider','거미','🕷️',600,[19,8],'sp su au wi',5,'ground'],
  ['mosquito','모기','🦟',130,[17,4],'su',7,'air'],['fly','파리','🪰',60,[0,24],'sp su au wi',8,'air'],['ant','개미','🐜',80,[0,24],'sp su au',8,'ground'],['roach','바퀴벌레','🪳',1,[19,4],'sp su au wi',3,'ground']];
+var FOSS=[['trilo','삼엽충 화석','🦐',1000],['ammo','암모나이트 화석','🐚',1100],['amber','호박','🟠',1200],['dino','공룡 뼈 화석','🦴',3000],['shark','상어 이빨 화석','🦷',1000],['fern','고사리 화석','🌿',700]], FOSSM={}; FOSS.forEach(function(f){ FOSSM[f[0]]=f; });
 var BUGM={}; BUGS.forEach(function(b){ BUGM[b[0]]=b; });
 var FISHM={}; function fishList(){ return T2.FISH||[]; }
 var RPRICE={c:150,u:400,r:1500,l:6000,x:5};
@@ -37,15 +38,17 @@ function item(id){
   if(id.indexOf('flow_')===0){ f=FLOW[id.slice(5)]; return {n:f[0],e:f[1],p:80,k:'flower'}; }
   if(id==='sapling') return {n:'묘목',e:'🌳',p:150,k:'seed',buy:350};
   if(id.indexOf('furn_')===0){ var q=FURN[id.slice(5)]; return {n:q[0],e:q[1],p:q[3]/2,k:'furn'}; }
+  if(id.indexOf('fossil_')===0){ var fo=FOSSM[id.slice(7)]; return {n:fo[1],e:fo[2],p:fo[3],k:'fossil'}; }
   if(id.indexOf('bug_')===0){ var b=BUGM[id.slice(4)]; return {n:b[1],e:b[2],p:b[3],k:'bug'}; }
   if(id.indexOf('fish_')===0){ var fl=fishList(), fi=null; for(var i=0;i<fl.length;i++) if(fl[i][0]===id.slice(5)) fi=fl[i]; return fi?{n:fi[1],e:fi[2],p:RPRICE[fi[4]]||50,k:'fish',x:fi[4]==='x'}:{n:id,e:'🐟',p:50,k:'fish'}; }
   return {n:id,e:'❔',p:0,k:'?'}; }
 function bag(id){ return A().bag[id]||0; }
 function addBag(id,n){ var a=A(); a.bag[id]=(a.bag[id]||0)+(n==null?1:n); if(a.bag[id]<=0) delete a.bag[id]; }
 function syncFish(){ var a=A(), D=T2.data(); fishList().forEach(function(f){ var n=D.fish[f[0]]&&D.fish[f[0]].n||0, s=a.fseen[f[0]]||0; if(n>s){ addBag('fish_'+f[0],n-s); a.fseen[f[0]]=n; } }); }
-function kindOrder(k){ return {bug:0,fish:1,flower:2,mat:3,seed:4,furn:5}[k]==null?9:{bug:0,fish:1,flower:2,mat:3,seed:4,furn:5}[k]; }
+function kindOrder(k){ var o={bug:0,fish:1,fossil:2,flower:3,mat:4,seed:5,furn:6}[k]; return o==null?9:o; }
 
 /* ═══════════ 월드 상태 ═══════════ */
+var RT={}; function rt(o){ return RT[o.id]||(RT[o.id]={g:null,sig:''}); }
 var root=null, SHOP=null, MUSE=null, BENCH=null, DYN=null, nodes={}, bugs=[], placed={}, lastDir=[0,1], playerRef=null, tmr={bug:2,node:0,place:0,vis:0};
 function season2(){ return {spring:'sp',summer:'su',autumn:'au',winter:'wi'}[T2.season()]; }
 function hubNow(){ return T2.hub()&&!T2.anyModal(); }
@@ -85,6 +88,7 @@ function nodeMesh(t){
   else if(t==='iron'){ sp(g,M(0x6a6a76),0,0.2,0,0.34,0.26,0.3); sp(g,EM(0xe8a02a,0.4),0.15,0.3,0.05,0.1); }
   else if(t==='clay'){ sp(g,M(0xa8683a),0,0.14,0,0.26,0.2,0.26); }
   else if(t==='shell'){ cn(g,M(0xffd0d8),0,0.1,0,0.14,0.2,PI/2.6); sp(g,M(0xfff0f4),0.15,0.05,0,0.08,0.05,0.1); }
+  else if(t==='dig'){ cy(g,M(0x5a4030),0,0.02,0,0.34,0.04); bx(g,0x2a1a10,0,0.05,0,0.6,0.02,0.07,0.6); bx(g,0x2a1a10,0,0.05,0,0.6,0.02,0.07,-0.6); bx(g,0x2a1a10,0,0.05,0,0.07,0.02,0.6); }
   else if(t==='mush'){ cy(g,M(0xf4ecd8),0,0.12,0,0.06,0.24); sp(g,M(0xd8443a),0,0.28,0,0.2,0.12,0.2); sp(g,M(0xffffff),0.07,0.34,0.05,0.04); }
   var gl=sp(g,EM(0xfff3a0,0.6),0,0.95,0,0.06); gl.userData.bob=1; return g; }
 function bugMesh(b){
@@ -102,9 +106,10 @@ function cellInfo(cx,cz){
   var x=cx*CELL+2+h2*(CELL-4), z=cz*CELL+2+h3*(CELL-4); if(water(x,z)||solid(x,z,0.5)||GH(x,z)>3.4&&!(x<8&&z>170)) return null;
   var nearW=water(x+3,z)||water(x-3,z)||water(x,z+3)||water(x,z-3), mtn=(x<8&&z>170)||GH(x,z)>1.4, au=season2()==='au', t;
   if(nearW&&h4<0.7) t='shell'; else if(mtn) t=h4<0.4?'stone':h4<0.55?'iron':h4<0.75?'wood':'weed'; else if(au&&h4<0.2) t='mush'; else t=h4<0.35?'weed':h4<0.7?'wood':h4<0.82?'stone':h4<0.9?'clay':'weed';
+  if(h1<0.07&&!nearW) t='dig';
   return {k:cx+','+cz,x:x,z:z,t:t}; }
 function updateNodes(P){
-  var a=A(), day=ymd(), got=a.got; if(got.d!==day){ a.got=got={d:day,k:{}}; save(); }
+  var a=A(), day=ymd(), got=a.got; if(got.d!==day){ a.got=got={d:day,k:{}}; save(); Object.keys(nodes).forEach(function(k){ root.remove(nodes[k].m); delete nodes[k]; }); }
   var cx0=Math.floor(P.px/CELL), cz0=Math.floor(P.pz/CELL), want={};
   for(var i=-2;i<=2;i++) for(var j=-2;j<=2;j++){ var info=cellInfo(cx0+i,cz0+j); if(!info||got.k[info.k]) continue; if(Math.hypot(info.x-P.px,info.z-P.pz)>34) continue; want[info.k]=info; if(!nodes[info.k]){ var m=nodeMesh(info.t); m.position.set(info.x,GH(info.x,info.z),info.z); m.rotation.y=info.x*3.1; root.add(m); nodes[info.k]={info:info,m:m}; } }
   Object.keys(nodes).forEach(function(k){ if(!want[k]){ root.remove(nodes[k].m); delete nodes[k]; } }); }
@@ -138,7 +143,7 @@ function catchBug(o){
 function frontPos(){ var P=T2.player(); return [P.px+lastDir[0]*1.3,P.pz+lastDir[1]*1.3]; }
 function canPlace(x,z){ if(water(x,z)||solid(x,z,0.45)) return false; var a=A(); for(var i=0;i<a.placed.length;i++) if(Math.hypot(a.placed[i].x-x,a.placed[i].z-z)<0.9) return false; return Math.hypot(x-(SHOP?SHOP.x:-999),z-(SHOP?SHOP.z:-999))>3.5; }
 function placeItem(id){
-  if(!hubNow()&&!T2.hub()) return false; var a=A(); if(a.placed.length>=80){ toast('이 마을엔 더 놓을 수 없어요 (최대 80개)'); return false; } var p=frontPos(); if(!canPlace(p[0],p[1])){ toast('여기엔 놓을 수 없어요. 조금 비켜서 다시!'); return false; }
+  if(!T2.hub()||(window.RIDE&&RIDE.riding)||(window.CAR&&CAR.driving)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)){ toast('지금은 놓을 수 없어요'); return false; } var a=A(); if(a.placed.length>=80){ toast('이 마을엔 더 놓을 수 없어요 (최대 80개)'); return false; } var p=frontPos(); if(!canPlace(p[0],p[1])){ toast('여기엔 놓을 수 없어요. 조금 비켜서 다시!'); return false; }
   var o={id:Date.now()+Math.floor(RND()*1000),x:+p[0].toFixed(2),z:+p[1].toFixed(2),r:RND()*PI*2};
   if(id.indexOf('seed_')===0){ o.k='plant'; o.t=id.slice(5); o.born=Date.now(); o.w=0; o.wt=0; st('planted'); T2.stamp&&T2.stamp('garden'); }
   else if(id==='sapling'){ o.k='tree'; o.t='sapling'; o.born=Date.now(); o.w=0; o.wt=0; o.pick=Date.now(); st('planted'); T2.stamp&&T2.stamp('garden'); }
@@ -148,13 +153,13 @@ function placeItem(id){
 function plantStage(o){ var g=(Date.now()-o.born)/60000+o.w*12; var th=o.k==='tree'?[0,4,25,80]:[0,3,18,45]; var s=0; for(var i=0;i<th.length;i++) if(g>=th[i]) s=i; return s; }
 function fruitReady(o){ if(o.k!=='tree'||plantStage(o)<3) return 0; return Math.min(3,Math.floor((Date.now()-(o.pick||0))/(15*60000))); }
 function buildPlaced(o){
-  var g=new T.Group(); g.position.set(o.x,GH(o.x,o.z),o.z); g.rotation.y=o.r||0; root.add(g); o._g=g; o._sig=''; refreshPlaced(o); placed[o.id]=o; }
+  var g=new T.Group(); g.position.set(o.x,GH(o.x,o.z),o.z); g.rotation.y=o.r||0; root.add(g); rt(o).g=g; rt(o).sig=''; refreshPlaced(o); placed[o.id]=o; }
 function refreshPlaced(o){
-  var sig; if(o.k==='furn') sig='f'; else sig=plantStage(o)+':'+fruitReady(o)+(o.wt&&Date.now()-o.wt<600000?'w':''); if(o._sig===sig) return; o._sig=sig;
-  var g=o._g; while(g.children.length) g.remove(g.children[0]);
+  var sig; if(o.k==='furn') sig='f'; else sig=plantStage(o)+':'+fruitReady(o)+(o.wt&&Date.now()-o.wt<600000?'w':''); var R=rt(o); if(R.sig===sig) return; R.sig=sig;
+  var g=R.g; while(g.children.length) g.remove(g.children[0]);
   if(o.k==='furn') modelFurn(g,o.t); else { var s=plantStage(o); modelPlant(g,o.t,s); if(o.k==='tree') treeFruit(g,fruitReady(o)); if(o.wt&&Date.now()-o.wt<600000) sp(g,EM(0x6ac8ff,0.5),0,0.02,0,0.5,0.03,0.5); } }
 function nearestPlaced(P){ var best=null, bd=1.9; A().placed.forEach(function(o){ var d=Math.hypot(o.x-P.px,o.z-P.pz); if(d<bd){ bd=d; best=o; } }); return best; }
-function pickUp(o){ var a=A(), i=a.placed.indexOf(o); if(i<0) return; a.placed.splice(i,1); if(o._g){ root.remove(o._g); } delete placed[o.id];
+function pickUp(o){ var a=A(), i=a.placed.indexOf(o); if(i<0) return; a.placed.splice(i,1); if(rt(o).g){ root.remove(rt(o).g); } delete RT[o.id]; delete placed[o.id];
   if(o.k==='furn') addBag('furn_'+o.t); else if(o.k==='tree'){ addBag('sapling'); } else addBag('seed_'+o.t); save(); toast('🎒 주머니에 넣었어요'); }
 function placedAct(o){
   if(T2.anyModal()) return; var nm=o.k==='furn'?FURN[o.t][0]:o.t==='sapling'?'나무':FLOW[o.t][0], stg=o.k==='furn'?3:plantStage(o);
@@ -167,7 +172,7 @@ function placedAct(o){
     else { var ready=fruitReady(o), canW=!o.wt||Date.now()-o.wt>20*60000; var names=['씨앗','새싹','꽃봉오리',o.k==='tree'?'다 자랐어요':'활짝 폈어요']; info.textContent='성장: '+names[stg]+(o.k==='tree'&&ready?' · 🍎 과일 '+ready+'개':'');
       if(stg<3||o.k==='tree'&&stg<3) {}
       add(canW?'💧 물 주기':'💧 (조금 전에 줬어요)','b',function(){ if(!canW){ toast('조금 전에 물을 줬어요. 20분 뒤에 다시!'); return; } o.w++; o.wt=Date.now(); st('watered'); save(); refreshPlaced(o); toast('💧 쑥쑥 자라라~'); });
-      if(o.k==='plant'&&stg===3) add('✂️ 꽃 따기','g',function(){ addBag('flow_'+o.t); var a=A(), i=a.placed.indexOf(o); a.placed.splice(i,1); root.remove(o._g); delete placed[o.id]; st('bloom'); save(); toast('💐 '+FLOW[o.t][0]+'을(를) 땄어요!'); T2.stamp&&T2.stamp('flower'); });
+      if(o.k==='plant'&&stg===3) add('✂️ 꽃 따기','g',function(){ addBag('flow_'+o.t); var a=A(), i=a.placed.indexOf(o); a.placed.splice(i,1); root.remove(rt(o).g); delete RT[o.id]; delete placed[o.id]; st('bloom'); save(); toast('💐 '+FLOW[o.t][0]+'을(를) 땄어요!'); T2.stamp&&T2.stamp('flower'); });
       if(o.k==='tree'&&ready) add('🍎 과일 따기 ('+ready+')','g',function(){ addBag('fruit',ready); o.pick=Date.now(); st('fruit',ready); save(); refreshPlaced(o); toast('🍎 과일 '+ready+'개 수확!'); }); }
     add('↩ 줍기(주머니에 넣기)','k',function(){ pickUp(o); }); },{}); }
 
@@ -184,9 +189,9 @@ Tabs.bag={label:'🎒 주머니',render:function(el,re){ syncFish(); var a=A(); 
   ids.sort(function(x,y){ return kindOrder(item(x).k)-kindOrder(item(y).k); }); ids.forEach(function(id){ var it=item(id), btn=[];
     if(it.k==='seed'||it.k==='furn') btn.push(sb(it.k==='furn'?'📦 놓기':'🌱 심기','g',function(){ var api2=T2._lastModal; if(placeItem(id)){ re(); } }));
     if(it.k==='mat'&&id==='fruit') btn.push(sb('😋 먹기','b',function(){ addBag(id,-1); save(); toast('😋 맛있다! 힘이 솟아요'); re(); }));
-    row(el,it.e,it.n+' ×'+a.bag[id]+'<br><span style="font-weight:400;color:#8a7a64;font-size:11px">판매가 '+comma(it.p)+'벨'+(it.k==='bug'||it.k==='fish'?(a.don[id]?' · 기증함':' · 도감 기증 가능'):'')+'</span>',btn); }); }};
+    row(el,it.e,it.n+' ×'+a.bag[id]+'<br><span style="font-weight:400;color:#8a7a64;font-size:11px">판매가 '+comma(it.p)+'벨'+(it.k==='bug'||it.k==='fish'||it.k==='fossil'?(a.don[id]?' · 기증함':' · 도감 기증 가능'):'')+'</span>',btn); }); }};
 Tabs.dex={label:'📖 도감',render:function(el){ syncFish(); var a=A(); var bn=Object.keys(a.bugs).length, don=Object.keys(a.don).length; el.appendChild(h('div','font-weight:900;margin-bottom:6px','🦋 곤충 '+bn+' / '+BUGS.length+' · 🦉 박물관 기증 '+don+'점')); var g=h('div'); g.className='t2grid';
-  BUGS.forEach(function(b){ var got=a.bugs[b[0]]; var c=h('div'); c.className='t2card'+(got?'':' off'); c.innerHTML='<b>'+b[2]+'</b><span style="font-weight:800">'+(got?b[1]:'???')+'</span><br><span style="color:#8a7a64;font-size:10px">'+(got?comma(b[3])+'벨 · '+b[4][0]+'~'+b[4][1]+'시':'아직 못 잡았어요')+(a.don['bug_'+b[0]]?'<br>🦉 기증':'')+'</span>'; g.appendChild(c); }); el.appendChild(g); el.appendChild(h('div','font-size:11px;color:#a89878;margin-top:8px;text-align:center','🐟 물고기는 📒 마을 수첩 > 도감에서 확인해요')); }};
+  BUGS.forEach(function(b){ var got=a.bugs[b[0]]; var c=h('div'); c.className='t2card'+(got?'':' off'); c.innerHTML='<b>'+b[2]+'</b><span style="font-weight:800">'+(got?b[1]:'???')+'</span><br><span style="color:#8a7a64;font-size:10px">'+(got?comma(b[3])+'벨 · '+b[4][0]+'~'+b[4][1]+'시':'아직 못 잡았어요')+(a.don['bug_'+b[0]]?'<br>🦉 기증':'')+'</span>'; g.appendChild(c); }); el.appendChild(g); el.appendChild(h('div','font-size:11px;color:#a89878;margin-top:8px;text-align:center','🦴 화석 발견 '+['trilo','ammo','amber','dino','shark','fern'].filter(function(k){ return a.don['fossil_'+k]||bag('fossil_'+k)>0; }).length+' / '+FOSS.length+' · 🐟 물고기는 📒 마을 수첩 > 도감에서 확인해요')); }};
 Tabs.diy={label:'🔨 DIY',render:function(el,re){ el.appendChild(h('div','font-size:12px;color:#8a7a64;margin-bottom:8px','재료를 모아 가구를 만들어요. 레시피는 🏪 너굴 상점에서 살 수 있어요. (제작은 어디서든 가능! 작업대에서는 재료비 10% 할인)')); var a=A(); var nearB=BENCH&&Math.hypot(T2.player().px-BENCH.x,T2.player().pz-BENCH.z)<5;
   Object.keys(FURN).forEach(function(k){ var f=FURN[k], known=a.rec[k], need=Object.keys(f[2]), ok=known; var txt=need.map(function(m){ var n=f[2][m]-(nearB&&f[2][m]>3?1:0); if(bag(m)<n) ok=false; return MATS[m][1]+n+'<span style="color:'+(bag(m)>=n?'#5aa66a':'#d04040')+'">('+bag(m)+')</span>'; }).join(' '); var b=sb(known?(ok?'🔨 만들기':'재료 부족'):'🔒 잠김','g',function(){ if(!known||!ok) return; need.forEach(function(m){ addBag(m,-(f[2][m]-(nearB&&f[2][m]>3?1:0))); }); addBag('furn_'+k); st('crafted'); save(); T2.stamp&&T2.stamp('diy'); toast('🔨 '+f[1]+' '+f[0]+' 완성!'); T2.beep&&T2.beep(740,0.15,'triangle',0.05); re(); }); if(!known||!ok) b.style.opacity='0.5'; row(el,f[1],f[0]+' <span style="color:#8a7a64;font-weight:400;font-size:11px">('+f[3]+'벨)</span><br><span style="font-weight:600;font-size:12px">'+txt+'</span>',[b]); }); }};
 var MIL=[['bug5','🦋 곤충 5종 잡기',function(){ return Object.keys(A().bugs).length; },5,500],['bug12','🦋 곤충 12종 잡기',function(){ return Object.keys(A().bugs).length; },12,3000],['fish5','🎣 물고기 5종 낚기',function(){ var D=T2.data(); return fishList().filter(function(f){ return f[4]!=='x'&&D.fish[f[0]]&&D.fish[f[0]].n>0; }).length; },5,600],
@@ -198,6 +203,14 @@ Tabs.music={label:'🎵 음악',render:function(el,re){ var s=T2.bgm.state(); el
   var ch=h('label','display:block;margin-bottom:8px;font-weight:700','<input type="checkbox" '+(s.chime?'checked':'')+'> 🔔 정시 종소리'); ch.querySelector('input').onchange=function(){ s.chime=this.checked?1:0; save(); }; el.appendChild(ch);
   function pick(id,lab){ var on=s.mode===id; var b=T2.btn((on?'▶ ':'')+lab,on?'g':'k',function(){ s.mode=id; save(); T2.bgm.play(id==='auto'?(T2.bgmNow||'day'):id); re(); }); b.style.cssText+=';display:block;width:100%;text-align:left;margin:3px 0'; el.appendChild(b); }
   pick('auto','🧭 자동 (장소·시간·날씨)'); Object.keys(T2.BGM_TRACKS).forEach(function(k){ pick(k,T2.BGM_TRACKS[k].n); }); if(T2.bgm.chime) el.appendChild(sb('🔔 종소리 미리듣기','b',T2.bgm.chime)); }};
+var MAILS=['오늘도 마을을 찾아줘서 고맙네요! 작은 선물을 보내요.','곤충도 잡고 꽃도 가꾸다 보면 어느새 마을이 확 달라질 거예요.','부엉이 관장님이 화석 이야기만 나오면 눈이 반짝여요. 땅의 금 간 곳을 찾아봐요!','무 값은 오르락내리락… 일요일에 사서 평일에 팔아요. 부지런한 사람이 이득이죠!','캠핑장 모닥불 앞에서 쉬는 것도 좋아요. 천천히 즐기세요.'];
+Tabs.mail={label:'✉️ 편지',render:function(el,re){ var a=A(), d=ymd(), got=a.mail===d, hh=T2.hash(d*7+3); el.appendChild(h('div','background:#fff;border:2px dashed #e8c88a;border-radius:14px;padding:14px;line-height:1.6;font-weight:700','<div style="font-size:30px;text-align:center">✉️</div>'+MAILS[Math.floor(hh*MAILS.length)]+'<br><span style="color:#8a7a64;font-size:12px">- 너굴 -</span>'));
+  var g=mailGift(d); el.appendChild(h('div','text-align:center;margin:12px 0;font-weight:800','오늘의 선물: '+g.t)); var b=T2.btn(got?'✔ 오늘 선물 받음':'🎁 선물 받기',got?'k':'g',function(){ if(a.mail===d) return; a.mail=d; g.f(); save(); toast('🎁 '+g.t+' 을(를) 받았어요!'); T2.confetti(14); re(); }); el.appendChild(b); }};
+function mailGift(d){ var r=T2.hash(d*13+5), r2=T2.hash(d*13+6), seeds=Object.keys(FLOW), mats=['wood','stone','clay','iron','shell'];
+  if(r<0.3){ var n=200+Math.floor(r2*7)*50; return {t:'🔔 '+comma(n)+'벨',f:function(){ gain(n); }}; }
+  if(r<0.6){ var sd=seeds[Math.floor(r2*seeds.length)]; return {t:'🌱 '+FLOW[sd][0]+' 씨앗 ×3',f:function(){ addBag('seed_'+sd,3); }}; }
+  if(r<0.9){ var m=mats[Math.floor(r2*mats.length)]; return {t:MATS[m][1]+' '+MATS[m][0]+' ×5',f:function(){ addBag(m,5); }}; }
+  var fk=Object.keys(FURN)[Math.floor(r2*Object.keys(FURN).length)]; return {t:FURN[fk][1]+' '+FURN[fk][0],f:function(){ addBag('furn_'+fk); }}; }
 function openPhone(tab){ if(T2.anyModal()) return; syncFish(); tabsModal('📱 너굴폰',Tabs,tab||'bag'); }
 
 /* ── 무 주가 ── */
@@ -216,10 +229,10 @@ Tabs.s_buy={label:'🛒 사기',render:function(el,re){ el.appendChild(bellBar()
   Object.keys(RECIPE_PRICE).forEach(function(k){ var f=FURN[k]; row(el,'📜',f[0]+' DIY 레시피<br><span style="font-weight:400;color:#8a7a64;font-size:11px">'+comma(RECIPE_PRICE[k])+'벨</span>',[sb(a.rec[k]?'✔ 보유':'구매','g',function(){ if(a.rec[k]) return; if(a.bells<RECIPE_PRICE[k]){ toast('벨이 부족해요'); return; } gain(-RECIPE_PRICE[k]); a.rec[k]=1; save(); toast('📜 '+f[0]+' 레시피를 배웠어요!'); re(); })]); }); }};
 function buy(id,n,price,re){ var a=A(); if(a.bells<price*n){ toast('벨이 부족해요 🔔'); return; } gain(-price*n); addBag(id,n); save(); T2.beep&&T2.beep(660,0.08,'triangle',0.04); re(); }
 function sell(id,n,re){ var it=item(id), c=Math.min(n,bag(id)); if(c<=0) return; addBag(id,-c); gain(it.p*c); T2.beep&&T2.beep(1046,0.1,'triangle',0.05); toast('🔔 '+it.e+it.n+' ×'+c+' 판매 +'+comma(it.p*c)+'벨'); re(); }
-Tabs.s_sell={label:'💰 팔기',render:function(el,re){ syncFish(); var a=A(); el.appendChild(bellBar()); var ids=Object.keys(a.bag).filter(function(k){ var it=item(k); return a.bag[k]>0&&(it.k==='bug'||it.k==='fish'||it.k==='mat'||it.k==='flower'||it.k==='furn'||it.k==='seed'); }); if(!ids.length){ el.appendChild(h('div','text-align:center;padding:26px;color:#8a7a64','팔 물건이 없어요.')); return; }
+Tabs.s_sell={label:'💰 팔기',render:function(el,re){ syncFish(); var a=A(); el.appendChild(bellBar()); var ids=Object.keys(a.bag).filter(function(k){ var it=item(k); return a.bag[k]>0&&(it.k==='bug'||it.k==='fish'||it.k==='mat'||it.k==='flower'||it.k==='furn'||it.k==='seed'||it.k==='fossil'); }); if(!ids.length){ el.appendChild(h('div','text-align:center;padding:26px;color:#8a7a64','팔 물건이 없어요.')); return; }
   var tot=0; ids.forEach(function(k){ var it=item(k); if(it.k!=='furn'&&it.k!=='seed') tot+=it.p*a.bag[k]; });
   el.appendChild(sb('💰 가구·씨앗 빼고 전부 팔기 (+'+comma(tot)+'벨)','b',function(){ ids.forEach(function(k){ var it=item(k); if(it.k!=='furn'&&it.k!=='seed') sell(k,999,function(){}); }); re(); })); el.appendChild(h('div','height:8px'));
-  ids.sort(function(x,y){ return kindOrder(item(x).k)-kindOrder(item(y).k); }).forEach(function(k){ var it=item(k); row(el,it.e,it.n+' ×'+a.bag[k]+'<br><span style="font-weight:400;color:#8a7a64;font-size:11px">개당 '+comma(it.p)+'벨'+((it.k==='bug'||it.k==='fish')&&!a.don[k]&&!it.x?' · ⚠️ 도감 기증 전':'')+'</span>',[sb('1개','g',function(){ sell(k,1,re); }),sb('전부','g',function(){ sell(k,999,re); })]); }); }};
+  ids.sort(function(x,y){ return kindOrder(item(x).k)-kindOrder(item(y).k); }).forEach(function(k){ var it=item(k); row(el,it.e,it.n+' ×'+a.bag[k]+'<br><span style="font-weight:400;color:#8a7a64;font-size:11px">개당 '+comma(it.p)+'벨'+((it.k==='bug'||it.k==='fish'||it.k==='fossil')&&!a.don[k]&&!it.x?' · ⚠️ 도감 기증 전':'')+'</span>',[sb('1개','g',function(){ sell(k,1,re); }),sb('전부','g',function(){ sell(k,999,re); })]); }); }};
 Tabs.s_tn={label:'📈 무 주가',render:function(el,re){ tnCheck(); var a=A(), wk=tnWeek(), sl=tnSlots(wk), now=tnNow(), dow=new Date().getDay(); el.appendChild(bellBar());
   var buyP=tnBuy(wk); el.appendChild(h('div','background:#fff;border-radius:12px;padding:10px;margin-bottom:8px;font-size:13px;line-height:1.5','🥬 <b>무 도매</b> (이번 주 매입가 <b>'+buyP+'벨</b>/개)<br>보유 <b>'+a.tn.qty+'개</b>'+(a.tn.qty?' · 산 값 평균 '+Math.round(a.tn.paid/a.tn.qty)+'벨':'')+'<br><span style="color:#8a7a64;font-size:11px">일요일엔 무를 사기만 하고, 월~토 오전/오후마다 바뀌는 값에 팔 수 있어요. 다음 일요일이 되면 썩어요!</span>'));
   var bb=h('div'); [10,50,100].forEach(function(n){ bb.appendChild(sb('무 '+n+'개 사기','g',function(){ if(dow!==0){ toast('무는 일요일에만 살 수 있어요 (오늘은 안 팔아요)'); return; } if(a.bells<buyP*n){ toast('벨이 부족해요'); return; } gain(-buyP*n); a.tn.qty+=n; a.tn.paid+=buyP*n; save(); re(); })); }); el.appendChild(bb);
@@ -228,9 +241,9 @@ Tabs.s_tn={label:'📈 무 주가',render:function(el,re){ tnCheck(); var a=A(),
   var sb2=sb(cur==null?'일요일엔 팔 수 없어요':'무 전부 팔기 (+'+comma((cur||0)*a.tn.qty)+'벨)','b',function(){ if(cur==null||!a.tn.qty){ toast(a.tn.qty?'오늘은 팔 수 없어요':'팔 무가 없어요'); return; } var inc=cur*a.tn.qty, profit=inc-a.tn.paid; gain(inc); if(profit>0) st('tnProfit',profit); toast('🥬 무 '+a.tn.qty+'개 판매! '+(profit>=0?'이익 +':'손해 ')+comma(Math.abs(profit))+'벨'); a.tn.qty=0; a.tn.paid=0; save(); re(); }); el.appendChild(sb2); }};
 function openShop(){ if(T2.anyModal()) return; if(!shopOpen()){ toast('🔒 너굴 상점은 08시~22시에 열어요 (지금 '+Math.floor(T2.hour())+'시)'); return; } tnCheck(); T2.stamp&&T2.stamp('shop'); tabsModal('🏪 너굴 상점',{buy:Tabs.s_buy,sell:Tabs.s_sell,tn:Tabs.s_tn},'buy'); }
 function openMuseum(){ if(T2.anyModal()) return; syncFish(); var hr=T2.hour(); if(hr<9||hr>=21){ toast('🦉 부엉이 관장님은 쿨쿨 주무세요… (09시~21시)'); return; }
-  T2.modal('🦉 부엉 박물관',function(el,api){ function render(){ el.innerHTML=''; var a=A(), don=Object.keys(a.don).length, fl=fishList().filter(function(f){ return f[4]!=='x'; }), total=BUGS.length+fl.length; el.appendChild(h('div','text-align:center;font-weight:700;margin-bottom:8px','"호오… 어서 오게. 곤충과 물고기를 기증해 주게나."<br><span style="color:#8a7a64;font-size:12px">전시 '+don+' / '+total+'</span>')); el.appendChild(h('div','height:10px')); el.lastChild.className='t2bar'; el.lastChild.innerHTML='<i style="width:'+Math.round(don/total*100)+'%;display:block;height:100%;background:#ff8a4c"></i>';
+  T2.modal('🦉 부엉 박물관',function(el,api){ function render(){ el.innerHTML=''; var a=A(), don=Object.keys(a.don).length, fl=fishList().filter(function(f){ return f[4]!=='x'; }), total=BUGS.length+fl.length+FOSS.length; el.appendChild(h('div','text-align:center;font-weight:700;margin-bottom:8px','"호오… 어서 오게. 곤충과 물고기를 기증해 주게나."<br><span style="color:#8a7a64;font-size:12px">전시 '+don+' / '+total+'</span>')); el.appendChild(h('div','height:10px')); el.lastChild.className='t2bar'; el.lastChild.innerHTML='<i style="width:'+Math.round(don/total*100)+'%;display:block;height:100%;background:#ff8a4c"></i>';
     function sec(title,ids){ el.appendChild(h('div','font-weight:900;margin:10px 0 4px',title)); var g=h('div'); g.className='t2grid'; ids.forEach(function(id){ var it=item(id), dn=a.don[id], have=bag(id)>0; var c=h('div'); c.className='t2card'+(dn||have?'':' off'); c.innerHTML='<b>'+it.e+'</b><span style="font-weight:800">'+(dn||have?it.n:'???')+'</span><br>'; if(dn) c.appendChild(h('span','color:#5aa66a;font-size:11px;font-weight:800','🦉 전시 중')); else if(have){ var b=sb('기증하기','g',function(){ addBag(id,-1); a.don[id]=Date.now(); st('donated'); save(); T2.stamp&&T2.stamp('museum'); toast('🦉 "고맙네! '+it.n+'을(를) 멋지게 전시하겠네."'); T2.beep&&T2.beep(880,0.2,'sine',0.05); render(); }); b.style.margin='4px 0 0'; c.appendChild(b); } else c.appendChild(h('span','color:#a89878;font-size:10px','아직 없어요')); g.appendChild(c); }); el.appendChild(g); }
-    sec('🦋 곤충',BUGS.map(function(b){ return 'bug_'+b[0]; })); sec('🐟 물고기',fl.map(function(f){ return 'fish_'+f[0]; })); } render(); },{wide:true}); }
+    sec('🦋 곤충',BUGS.map(function(b){ return 'bug_'+b[0]; })); sec('🐟 물고기',fl.map(function(f){ return 'fish_'+f[0]; })); sec('🦴 화석',FOSS.map(function(f){ return 'fossil_'+f[0]; })); } render(); },{wide:true}); }
 function openBench(){ if(T2.anyModal()) return; syncFish(); tabsModal('🔨 DIY 작업대',{diy:Tabs.diy,bag:Tabs.bag},'diy'); }
 
 /* ═══════════ 건물 · 동적 스팟 · HUD ═══════════ */
@@ -238,7 +251,7 @@ function house(g,x,z,gy,wall,roof,w,d){ bx(g,wall,x,gy+1.1,z,w,2.2,d); bx(g,roof
 var hudFab=null, hudChip=null;
 function mkHud(){ if(!document.body) return setTimeout(mkHud,200); hudFab=h('button','position:fixed;left:12px;top:238px;z-index:55;width:46px;height:46px;border-radius:50%;border:0;background:#fffdf7;box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:23px;cursor:pointer;display:none','📱'); hudFab.title='너굴폰'; hudFab.onclick=function(e){ e.stopPropagation(); openPhone(); }; ['pointerdown','touchstart','mousedown'].forEach(function(ev){ hudFab.addEventListener(ev,function(e){ e.stopPropagation(); }); });
   hudChip=h('div','position:fixed;left:12px;top:290px;z-index:55;background:rgba(255,253,247,.92);color:#45372a;border-radius:14px;padding:4px 10px;font:800 12px "Noto Sans KR",system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.2);display:none;pointer-events:none'); document.body.appendChild(hudFab); document.body.appendChild(hudChip);
-  setInterval(function(){ var g=document.getElementById('gate'), ok=T2.hub()&&!(g&&getComputedStyle(g).display!=='none'); hudFab.style.display=ok?'block':'none'; hudChip.style.display=ok?'block':'none'; if(ok){ var t='🔔 '+comma(A().bells); var P=T2.player(); hudChip.textContent=t; } },400); }
+  setInterval(function(){ var g=document.getElementById('gate'), ok=T2.hub()&&!(g&&getComputedStyle(g).display!=='none'); hudFab.style.display=ok?'block':'none'; hudChip.style.display=ok?'block':'none'; if(ok){ hudChip.textContent='🔔 '+comma(A().bells)+(A().mail!==ymd()?'  ✉️':''); } },400); }
 mkHud();
 T2.STAMPS.push(['bug','🦋','곤충 채집가','곤충을 처음 잡기'],['museum','🦉','박물관 기증','박물관에 첫 기증'],['garden','🌱','가드닝','씨앗·묘목 처음 심기'],['flower','💐','꽃 수확','꽃을 피워 따기'],['diy','🔨','DIY 장인','DIY 첫 제작'],['shop','🔔','너굴 단골','너굴 상점 방문']);
 
@@ -251,22 +264,24 @@ G3.register('acnh',{
     (function(){ var p=T2.freeSpot(0,16,2.4,30), gy=GH(p[0],p[1]); T2.reserve(p[0],p[1],3.5); bx(root,0xb88a58,p[0],gy+0.55,p[1],2.2,0.18,1.1); [-0.9,0.9].forEach(function(s){ bx(root,0x7a5a38,p[0]+s,gy+0.28,p[1],0.12,0.56,0.9); }); bx(root,0xcfcfcf,p[0]-0.5,gy+0.7,p[1],0.12,0.5,0.06,0.5); cy(root,M(0xe8453f),p[0]+0.5,gy+0.72,p[1],0.12,0.1); bx(root,0x6a4a30,p[0],gy+1.8,p[1]+0.5,0.08,2.2,0.08); plate(root,'DIY 작업대','🔨 재료로 가구 만들기','#c07a2a',2.6,0.6,p[0],gy+2.2,p[1]+0.45,PI); BENCH={x:p[0],z:p[1]-1.3}; padRing(root,BENCH.x,BENCH.z,0xe8a02a,GH(BENCH.x,BENCH.z)); T2.spot({id:'acnh_bench',x:BENCH.x,z:BENCH.z,r:2.0,label:'🔨 DIY 작업대 쓰기',act:openBench}); })();
     DYN=T2.spot({id:'acnh_dyn',x:1e6,z:1e6,r:1.7,label:function(){ return DYN._label||''; },act:function(){ if(DYN._act) DYN._act(); },when:function(){ return !!DYN._act; }});
     T2.bgmPlaces&&T2.bgmPlaces({shop:SHOP,museum:MUSE});
-    A().placed.forEach(function(o){ buildPlaced(o); });
+    A().placed.forEach(function(o){ delete o._g; delete o._sig; buildPlaced(o); });
   },
   update:function(dt,G){
     if(!root) return; var S=G.state(), P=S.P, hub=S.MODE==='hub', t=performance.now()/1000; dt=Math.min(dt||0.016,0.1); root.visible=hub;
     if(!hub){ DYN.x=DYN.z=1e6; DYN._act=null; return; }
     if(Math.abs(P.vx||0)+Math.abs(P.vz||0)>0.05){ var l=Math.hypot(P.vx,P.vz); lastDir=[P.vx/l,P.vz/l]; }
+    if(!A().st.tut){ A().st.tut=1; save(); setTimeout(function(){ toast('📱 왼쪽 폰 버튼에서 주머니·도감·DIY·편지를 열어요! 곤충을 잡고 땅의 재료를 주워 보세요'); },5000); }
     tmr.node-=dt; if(tmr.node<=0){ tmr.node=0.6; try{ updateNodes(P); }catch(e){} }
     tmr.bug-=dt; if(tmr.bug<=0){ tmr.bug=1.8+RND()*2; if(bugs.length<4&&!T2.anyModal()&&!(window.RIDE&&RIDE.riding)&&!(window.CAR&&CAR.driving)) spawnBug(P); }
     updateBugs(dt,P,t);
     Object.keys(nodes).forEach(function(k){ var m=nodes[k].m; m.children.forEach(function(c){ if(c.userData.bob) c.position.y=0.9+Math.sin(t*2+nodes[k].info.x)*0.08; }); });
-    tmr.place-=dt; if(tmr.place<=0){ tmr.place=1.0; A().placed.forEach(function(o){ if(!o._g) buildPlaced(o); else refreshPlaced(o); o._g.visible=Math.hypot(o.x-P.px,o.z-P.pz)<80; }); }
-    var night=T2.night(); Object.keys(placed).forEach(function(k){ var o=placed[k]; if(o._g&&o._g.visible&&o.t==='campfire') o._g.children.forEach(function(c){ if(c.userData.flame) c.scale.y=0.8+0.3*Math.sin(t*11+o.x); }); });
+    tmr.place-=dt; if(tmr.place<=0){ tmr.place=1.0; A().placed.forEach(function(o){ if(!rt(o).g) buildPlaced(o); else refreshPlaced(o); rt(o).g.visible=Math.hypot(o.x-P.px,o.z-P.pz)<80; }); }
+    var night=T2.night(); Object.keys(placed).forEach(function(k){ var o=placed[k]; var gg=rt(o).g; if(gg&&gg.visible&&o.t==='campfire') gg.children.forEach(function(c){ if(c.userData.flame) c.scale.y=0.8+0.3*Math.sin(t*11+o.x); }); });
     // 동적 스팟: 곤충 > 재료 > 설치물
     var bug=nearestBug(P), nd=null, bd=1.6; Object.keys(nodes).forEach(function(k){ var n=nodes[k].info, d=Math.hypot(n.x-P.px,n.z-P.pz); if(d<bd){ bd=d; nd=nodes[k]; } });
     var pl=nearestPlaced(P), set=null;
     if(bug) set={x:bug.x,z:bug.z,l:'🕸️ '+bug.b[1]+' 잡기!',a:function(){ catchBug(bug); }};
+    else if(nd&&nd.info.t==='dig') set={x:nd.info.x,z:nd.info.z,l:'⭐ 금 간 땅 파기',a:function(){ var i=nd.info; if(!nodes[i.k]) return; A().got.k[i.k]=1; root.remove(nd.m); delete nodes[i.k]; var f=FOSS[Math.floor(RND()*FOSS.length)], a=A(); addBag('fossil_'+f[0]); st('dug'); save(); T2.beep&&T2.beep(300,0.2,'square',0.04); toast('⛏️ 땅속에서 '+f[2]+' '+f[1]+' 발견!'+(a.don['fossil_'+f[0]]?'':'  🦉 박물관에 기증해 보세요')); }};
     else if(nd) set={x:nd.info.x,z:nd.info.z,l:(MATS[nd.info.t][1])+' '+MATS[nd.info.t][0]+' 줍기',a:function(){ var i=nd.info; if(!nodes[i.k]) return; A().got.k[i.k]=1; root.remove(nd.m); delete nodes[i.k]; var n=1+(RND()<0.25?1:0); addBag(i.t,n); st('picked',n); save(); toast('+'+MATS[i.t][1]+' '+MATS[i.t][0]+(n>1?' ×'+n:'')); T2.beep&&T2.beep(780,0.07,'triangle',0.04); }};
     else if(pl){ var nm=pl.k==='furn'?FURN[pl.t][1]+' '+FURN[pl.t][0]:(pl.k==='tree'?'🌳 나무':FLOW[pl.t][1]+' '+FLOW[pl.t][0]); set={x:pl.x,z:pl.z,l:nm+' 살펴보기'+(fruitReady(pl)?' 🍎':(pl.k==='plant'&&plantStage(pl)===3?' 💐':'')),a:function(){ placedAct(pl); }}; }
     if(set&&!(T2.anyModal())){ DYN.x=set.x; DYN.z=set.z; DYN._label=set.l; DYN._act=set.a; } else { DYN.x=DYN.z=1e6; DYN._act=null; }

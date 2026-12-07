@@ -92,7 +92,8 @@ function Player(id){ var sp=TR[id], c=compose(sp); this.id=id; this.ev=c.ev; thi
 Player.prototype.tick=function(){ if(this.dead) return; var now=AC.currentTime, sp=this.sp; for(var guard=0;guard<80;guard++){ var e=this.ev[this.i]; var sw=(sp.swing&&(e.s%4===2))?this.sd*0.35:0; var t=this.t0+(this.loop*this.total+e.s)*this.sd+sw; if(t>now+0.4) break; if(t>=now-0.03){ var f=mtof(e.m); if(e.i==='shk') f=0; try{ VOICE[e.i](null,t,f,e.d*this.sd,e.v,this.g,sp.dull); }catch(x){} } this.i++; if(this.i>=this.ev.length){ this.i=0; this.loop++; } }
   if(sp.crackle&&now>this.crk){ this.crk=now+0.12+Math.random()*0.35; try{ var s=AC.createBufferSource(); s.buffer=noise(); var hp=AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=3000; var gg=AC.createGain(); s.connect(hp); hp.connect(gg); gg.connect(this.g); env(gg,now,0.002,0.03+Math.random()*0.05,0.02,0.02); s.start(now,Math.random()*0.3); s.stop(now+0.1); }catch(x){} } };
 Player.prototype.stop=function(){ var me=this; this.g.gain.setTargetAtTime(0.0001,AC.currentTime,0.35); setTimeout(function(){ me.dead=true; try{ me.g.disconnect(); }catch(e){} },2200); };
-function play(id){ if(!ensure()) return; if(cur&&cur.id===id) return; if(cur) cur.stop(); cur=TR[id]?new Player(id):null; T2.bgmNow=id; }
+var lastNote=0;
+function play(id){ if(!ensure()) return; if(cur&&cur.id===id) return; if(cur) cur.stop(); cur=TR[id]?new Player(id):null; T2.bgmNow=id; var nw=Date.now(); if(cur&&nw-lastNote>8000&&T2.hub()&&AC.state==='running'){ lastNote=nw; T2.toast('♪ '+TR[id].n); } }
 T2.bgm={play:play,tracks:TR,state:S,chime:function(){ chime(true); }};
 
 /* 정시 종소리(웨스트민스터 풍 4음 + 시 수만큼 땡) */

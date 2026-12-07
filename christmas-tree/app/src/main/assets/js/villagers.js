@@ -160,18 +160,21 @@ function nearVil(P){ var best=null, bd=2.4; VIL.forEach(function(v){ var r=RT[v.
 dynHook();
 function dynHook(){ X.dynHooks.push(function(P){ var v=nearVil(P); if(!v) return null; var r=RT[v.id]; return {x:r.x,z:r.z,l:'💬 '+v.n+'와(과) 이야기하기',a:function(){ openVil(v); }}; }); }
 
+function spawnVil(v){
+  var P0=T2.freeSpot; var hg=new T.Group(); root.add(hg); v._hg=hg; v.gone=false; if(!v.i&&v.i!==0){ v.i=VIL.indexOf(v); } VM[v.id]=v;
+      var hp=P0(v.home[0],v.home[1],3.2,22), gy=GH(hp[0],hp[1]); T2.reserve(hp[0],hp[1],4);
+      X.house(hg,hp[0],hp[1],gy,v.wall,v.roof,3.2,2.6); plate(hg,v.n+'네 집',v.e+' '+v.sp,'#'+('000000'+v.roof.toString(16)).slice(-6),2.4,0.55,hp[0],gy+2.15,hp[1]-1.35,PI);
+      if(COL.box) COL.box(hp[0],hp[1],1.7,1.4); var dx=hp[0], dz=hp[1]-3.0; padRing(hg,dx,dz,v.roof,GH(dx,dz));
+      v._spot=T2.spot({id:'vil_door_'+v.id,x:dx,z:dz,r:1.9,label:function(){ var r=RT[v.id]; return (r&&r.sleep)?'🚪 '+v.n+'네 집 문 두드리기 (자는 중?)':'🚪 '+v.n+'네 집 문 두드리기'; },act:function(){ openVil(v,true); },when:function(){ if(v.gone) return false; var r=RT[v.id]; return !!(r&&(r.sleep||Math.hypot(r.x-dx,r.z-dz)<6)); }});
+      var g=mkAnimal(v); v._g=g; root.add(g); g.visible=false; RT[v.id]={g:g,x:hp[0],z:hp[1]-2.2,ry:PI,home:hp,sleep:true,place:'sleep',t:RND()*6};}
+function dropVil(v){ v.gone=true; var i=VIL.indexOf(v); if(i>=0) VIL.splice(i,1); delete VM[v.id]; if(v._hg) root.remove(v._hg); if(v._g) root.remove(v._g); delete RT[v.id]; }
 G3.register('villagers',{
   build:function(G){
     root=new T.Group(); root.name='villagers'; G.scene.add(root);
     var P0=T2.freeSpot;
     PL.plaza=P0(0,12,0.6,14); PL.lake=P0(55,100,0.6,16); PL.port=P0(46,236,0.6,12); PL.odongdo=P0(38,314,0.6,10);
     if(T2.camp) PL.camp=[T2.camp.x+3,T2.camp.z-3]; else PL.camp=PL.plaza; var sh=X.shop(), mu=X.museum(); PL.museum=mu?[mu.x,mu.z-1.5]:PL.plaza; PL.shop=sh?[sh.x,sh.z-1.5]:PL.plaza;
-    VIL.forEach(function(v){
-      var hp=P0(v.home[0],v.home[1],3.2,22), gy=GH(hp[0],hp[1]); T2.reserve(hp[0],hp[1],4);
-      X.house(root,hp[0],hp[1],gy,v.wall,v.roof,3.2,2.6); plate(root,v.n+'네 집',v.e+' '+v.sp,'#'+('000000'+v.roof.toString(16)).slice(-6),2.4,0.55,hp[0],gy+2.15,hp[1]-1.35,PI);
-      if(COL.box) COL.box(hp[0],hp[1],1.7,1.4); var dx=hp[0], dz=hp[1]-3.0; padRing(root,dx,dz,v.roof,GH(dx,dz));
-      T2.spot({id:'vil_door_'+v.id,x:dx,z:dz,r:1.9,label:function(){ var r=RT[v.id]; return (r&&r.sleep)?'🚪 '+v.n+'네 집 문 두드리기 (자는 중?)':'🚪 '+v.n+'네 집 문 두드리기'; },act:function(){ openVil(v,true); },when:function(){ var r=RT[v.id]; return !!(r&&(r.sleep||Math.hypot(r.x-dx,r.z-dz)<6)); }});
-      var g=mkAnimal(v); root.add(g); g.visible=false; RT[v.id]={g:g,x:hp[0],z:hp[1]-2.2,ry:PI,home:hp,sleep:true,place:'sleep',t:RND()*6}; });
+    VIL.forEach(spawnVil);
     // 마을 부엌
     var kp=P0(-4,4,2.6,22), kg=GH(kp[0],kp[1]); T2.reserve(kp[0],kp[1],3.5); bx(root,0xe8d8b8,kp[0],kg+0.55,kp[1],2.4,1.1,1.1); bx(root,0xe8453f,kp[0],kg+1.7,kp[1]+0.2,2.8,0.12,1.6); [-1,1].forEach(function(s){ bx(root,0x6a4a30,kp[0]+s*1.3,kg+0.9,kp[1]+0.7,0.1,1.8,0.1); });
     cy(root,M(0x4a4a52),kp[0]-0.5,kg+1.2,kp[1],0.34,0.4); sp(root,M(0xcfcfd6),kp[0]-0.5,kg+1.45,kp[1],0.34,0.12,0.34); bx(root,0xffd070,kp[0]+0.6,kg+1.15,kp[1],0.5,0.08,0.4); plate(root,'마을 부엌','🍳 재료로 요리해요','#d9602a',2.6,0.6,kp[0],kg+2.25,kp[1]-0.7,PI); if(COL.box) COL.box(kp[0],kp[1],1.3,0.7);
@@ -189,5 +192,5 @@ G3.register('villagers',{
         var ud=g.userData; ud.arms.forEach(function(a){ a.rotation.x=moving?Math.sin(r.t*9)*0.7*a.userData.arm:0; }); ud.hd.rotation.y=dp<4?Math.max(-0.6,Math.min(0.6,Math.atan2(P.px-r.x,P.pz-r.z)-g.rotation.y))*0.5:0; } });
   }
 });
-T2.vil={VIL:VIL,openVil:openVil,openKitchen:openKitchen,addFr:addFr,vd:vd,cookGame:cookGame,townStats:townStats,townLv:townLv,collections:collections,DISHES:DISHES,RT:RT};
+T2.vil={mkAnimal:mkAnimal,addVillager:function(def){ if(VM[def.id]) return VM[def.id]; var v=Object.assign({},def); VIL.push(v); v.i=VIL.length-1; if(root) spawnVil(v); return v; },removeVillager:function(id){ var v=VM[id]; if(v) dropVil(v); },VM:VM,VIL:VIL,openVil:openVil,openKitchen:openKitchen,addFr:addFr,vd:vd,cookGame:cookGame,townStats:townStats,townLv:townLv,collections:collections,DISHES:DISHES,RT:RT};
 })();

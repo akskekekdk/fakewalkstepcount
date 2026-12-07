@@ -5,7 +5,7 @@
 'use strict';
 if(!window.T2) return;
 var T2=window.T2, AC=null, bus=null, wet=null, cur=null, timer=null, lastZone='', lastChime=-1;
-function S(){ var D=T2.data(); var a=D.ac=D.ac||{}; a.bgm=a.bgm||{vol:0.55,mode:'auto',chime:1}; return a.bgm; }
+function S(){ var D=T2.data(); var a=D.ac=D.ac||{}; a.bgm=a.bgm||{vol:0.55,mode:'auto',chime:1,amb:1}; return a.bgm; }
 function mtof(m){ return 440*Math.pow(2,(m-69)/12); }
 function rng(seed){ var a=seed>>>0; return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
@@ -92,13 +92,35 @@ function Player(id){ var sp=TR[id], c=compose(sp); this.id=id; this.ev=c.ev; thi
 Player.prototype.tick=function(){ if(this.dead) return; var now=AC.currentTime, sp=this.sp; for(var guard=0;guard<80;guard++){ var e=this.ev[this.i]; var sw=(sp.swing&&(e.s%4===2))?this.sd*0.35:0; var t=this.t0+(this.loop*this.total+e.s)*this.sd+sw; if(t>now+0.4) break; if(t>=now-0.03){ var f=mtof(e.m); if(e.i==='shk') f=0; try{ VOICE[e.i](null,t,f,e.d*this.sd,e.v,this.g,sp.dull); }catch(x){} } this.i++; if(this.i>=this.ev.length){ this.i=0; this.loop++; } }
   if(sp.crackle&&now>this.crk){ this.crk=now+0.12+Math.random()*0.35; try{ var s=AC.createBufferSource(); s.buffer=noise(); var hp=AC.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=3000; var gg=AC.createGain(); s.connect(hp); hp.connect(gg); gg.connect(this.g); env(gg,now,0.002,0.03+Math.random()*0.05,0.02,0.02); s.start(now,Math.random()*0.3); s.stop(now+0.1); }catch(x){} } };
 Player.prototype.stop=function(){ var me=this; this.g.gain.setTargetAtTime(0.0001,AC.currentTime,0.35); setTimeout(function(){ me.dead=true; try{ me.g.disconnect(); }catch(e){} },2200); };
+var bn=null, bnT=0;
+function banner(txt){ if(!document.body) return; if(!bn){ bn=document.createElement('div'); bn.style.cssText='position:fixed;left:50%;top:128px;transform:translate(-50%,-14px);z-index:56;background:rgba(40,32,60,.82);color:#fff;border-radius:18px;padding:6px 16px;font:800 13px "Noto Sans KR",system-ui,sans-serif;opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3)'; document.body.appendChild(bn); }
+  bn.textContent='♪ '+txt; bn.style.opacity=1; bn.style.transform='translate(-50%,0)'; clearTimeout(bnT); bnT=setTimeout(function(){ bn.style.opacity=0; bn.style.transform='translate(-50%,-14px)'; },3800); }
 var lastNote=0;
-function play(id){ if(!ensure()) return; if(cur&&cur.id===id) return; if(cur) cur.stop(); cur=TR[id]?new Player(id):null; T2.bgmNow=id; var nw=Date.now(); if(cur&&nw-lastNote>8000&&T2.hub()&&AC.state==='running'){ lastNote=nw; T2.toast('♪ '+TR[id].n); } }
+function play(id){ if(!ensure()) return; if(cur&&cur.id===id) return; if(cur) cur.stop(); cur=TR[id]?new Player(id):null; T2.bgmNow=id; var nw=Date.now(); if(cur&&nw-lastNote>8000&&T2.hub()&&AC.state==='running'){ lastNote=nw; banner(TR[id].n); } }
 T2.bgm={play:play,tracks:TR,state:S,chime:function(){ chime(true); }};
 
 /* 정시 종소리(웨스트민스터 풍 4음 + 시 수만큼 땡) */
 function chime(force){ if(!AC||AC.state!=='running') return; var t=AC.currentTime+0.05, s=S(); if(!force&&!s.chime) return; [[76,0],[72,0.7],[74,1.4],[67,2.1]].forEach(function(n){ try{ VOICE.bell(null,t+n[1],mtof(n[0]),1,0.9,bus); }catch(e){} });
   var h=Math.floor(T2.hour())%12||12; for(var i=0;i<h&&i<12;i++){ try{ VOICE.bell(null,t+3.4+i*0.9,mtof(60),1,0.8,bus); }catch(e){} } }
+
+
+/* ─── 환경음: 빗소리·바람·파도·새소리·귀뚜라미 ─── */
+var AMB=null;
+function ambInit(){ if(AMB) return; AMB={out:AC.createGain(),nx:0,nc:0}; AMB.out.gain.value=0; AMB.out.connect(AC.destination);
+  var nb=AC.createBuffer(1,AC.sampleRate*3,AC.sampleRate), d=nb.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  function layer(type,fr,q){ var sN=AC.createBufferSource(); sN.buffer=nb; sN.loop=true; var f=AC.createBiquadFilter(); f.type=type; f.frequency.value=fr; if(q) f.Q.value=q; var g=AC.createGain(); g.gain.value=0; sN.connect(f); f.connect(g); g.connect(AMB.out); sN.start(0,Math.random()*2); return g; }
+  AMB.rain=layer('bandpass',4200,0.5); AMB.wind=layer('bandpass',480,0.7); AMB.wave=layer('lowpass',420);
+  var lfo=AC.createOscillator(); lfo.frequency.value=0.13; var lg=AC.createGain(); lg.gain.value=0.05; lfo.connect(lg); lg.connect(AMB.wave.gain); lfo.start(); }
+function chirp(t,base){ for(var k=0;k<2+Math.floor(Math.random()*3);k++){ var o=AC.createOscillator(), g=AC.createGain(), t0=t+k*0.13; o.type='sine'; o.frequency.setValueAtTime(base,t0); o.frequency.exponentialRampToValueAtTime(base*(1.25+Math.random()*0.2),t0+0.07); g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.5,t0+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.1); o.connect(g); g.connect(AMB.out); o.start(t0); o.stop(t0+0.12); } }
+function cricket(t){ for(var k=0;k<4;k++){ var o=AC.createOscillator(), g=AC.createGain(), t0=t+k*0.085; o.type='sine'; o.frequency.value=4600; g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.28,t0+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.06); o.connect(g); g.connect(AMB.out); o.start(t0); o.stop(t0+0.08); } }
+function ambTick(z,on,s,hub){
+  if(!AC) return; ambInit(); var now=AC.currentTime, w=window.WEATHER&&WEATHER.kind, rainy=(w==='rain'||w==='storm'), storm=w==='storm', h=T2.hour(), night=T2.night();
+  var open=hub&&z!=='office', want=on&&s.amb!==0&&z!==null; AMB.out.gain.setTargetAtTime(want?s.vol*0.7:0.0001,now,0.4);
+  var rv=rainy?(hub?(storm?0.22:0.13):0.04):0, wv=hub?(z==='mountain'?0.1:z==='snow'?0.05:0):0, wav=(hub&&(z==='port'||z==='odongdo'||z==='lake'))?0.07:0;
+  AMB.rain.gain.setTargetAtTime(rv,now,0.8); AMB.wind.gain.setTargetAtTime(wv*(0.75+0.25*Math.sin(now*0.5)),now,0.8); AMB.wave.gain.setTargetAtTime(wav,now,0.8);
+  var calm=hub&&!rainy&&z!=='camp'&&z!=='port'&&z!=='travel'&&z!=='shop'&&z!=='museum';
+  if(want&&calm&&h>=5&&h<18&&now>AMB.nx){ AMB.nx=now+2.5+Math.random()*6; chirp(now+0.05,2600+Math.random()*1800); }
+  var sn=T2.season(); if(want&&hub&&!rainy&&night>0.45&&(sn==='summer'||sn==='autumn')&&z!=='port'&&z!=='travel'&&now>AMB.nc){ AMB.nc=now+1.1; cricket(now+0.05); } }
 
 /* ─── 구역 판정 ─── */
 var SH=null, MU=null; T2.bgmPlaces=function(a){ SH=a.shop; MU=a.museum; };
@@ -124,6 +146,7 @@ function tick(){
   var target=(on&&z!==null)?s.vol*0.8:0.0001; bus.gain.setTargetAtTime(target,AC.currentTime,0.25);
   if(AC.state==='suspended'&&on) AC.resume().catch(function(){});
   if(z===null){ if(cur){ cur.stop(); cur=null; } return; }
+  try{ ambTick(z,on,s,T2.hub()); }catch(e){}
   var id=(s.mode&&s.mode!=='auto'&&TR[s.mode])?s.mode:z; if(!cur||cur.id!==id) play(id);
   if(cur) cur.tick();
   var h=Math.floor(T2.hour()); if(lastChime!==h){ if(lastChime>=0&&T2.hub()&&on) chime(); lastChime=h; }

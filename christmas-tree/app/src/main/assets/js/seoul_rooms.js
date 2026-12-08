@@ -170,5 +170,6 @@ G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name
   shop('metro','지하철 시청역',12,Z0+31,2.2,1.6,0x6a7a8a,0x2a9a4a,['🚇 2호선','순환선 · 승강장','#1a8a3a']);
   for(var i=0;i<6;i++) bx(root,i%2?0x3a2a5a:0x5a3a8a,-26+(i-2.5)*.9,3.9,Z0+50-2.3,.3,.3,.05);
 }, update:function(dt,G){ if(this._r) this._r.visible=G.state().MODE==='hub'; } });
+T2.rm={room:room,link:link,skyline:skyline,need:need,grant:grant,menu:menu,res:res,QZ:QZ,B:B,ST:ST,META:META,EAT:EAT,door:door,lettersUI:lettersUI,ymd:ymd};
 T2.seoulRooms={ST:ST,ids:['lotte','lotte_sky','gyeongbok','gwang_guard','nseoul','nseoul_deck','ddp_hall','ddp_media','hanok','hanok_ondol','myeong','club','conv','metro']};
 })();

@@ -148,7 +148,7 @@ G3.register('cities_seoul',{ build:function(G){ var root=new T.Group(); root.nam
   for(var ft=0;ft<3;ft++) tree(HR,-40+ft*5,z0+9,1.0,0x4aa84e);
   /* 도심 구역: 블록형 건물 */
   var CT=grp(root); function tower(x,z,w,d,hgt,col,win){ bx(CT,col,x,hgt/2,z,w,hgt,d); for(var f=1;f<Math.floor(hgt/3);f++) bx(CT,win||0xcfe4f6,x,f*3,z+d/2+0.02,w*0.9,1.0,0.05); COL.box(x,z,w/2,d/2); }
-  [[-56,z0+32,6,6,14],[-56,z0+42,6,6,18],[-48,z0+30,5,5,10],[56,z0+54,7,6,16],[58,z0+66,6,6,22],[-56,z0+60,6,6,12],[-56,z0+72,6,6,20],[56,z0+30,6,6,20],[22,z0+34,5,5,13],[-8,z0+36,5,5,15]].forEach(function(b,i){ tower(b[0],b[1],b[2],b[3],b[4],[0xd8d0c0,0xb0b8c8,0xe0d8d0,0x9aa8b8][i%4]); });
+  [[-56,z0+32,6,6,14],[-56,z0+42,6,6,18],[-48,z0+34,5,5,10],[56,z0+54,7,6,16],[58,z0+66,6,6,22],[-56,z0+60,6,6,12],[-56,z0+72,6,6,20],[56,z0+34,6,6,20],[22,z0+34,5,5,13],[-8,z0+36,5,5,15]].forEach(function(b,i){ tower(b[0],b[1],b[2],b[3],b[4],[0xd8d0c0,0xb0b8c8,0xe0d8d0,0x9aa8b8][i%4]); });
   /* 롯데월드타워(동, 가장 높음) */
   var LT=grp(root), lx=50, lz=z0+44; for(var lv=0;lv<10;lv++){ var tw=4.6-lv*0.36; bx(LT,0x9ab8d8,lx,3+lv*3.4,lz,tw,3.4,tw); bx(LT,0xcfe4f6,lx,3+lv*3.4,lz+tw/2+0.02,tw*0.9,2.6,0.05); } cn(LT,M(0x8aa8c8),lx,38,lz,0.5,4); bx(LT,0xffd24a,lx,36,lz,2.0,0.4,2.0); plate(LT,'🏙️ 롯데월드타워','서울스카이 123층','#2a5a98',3.4,0.8,lx,3.6,lz-4.6,PI); COL.box(lx,lz,2.6,2.6);
   /* DDP(동) 곡선 흰 건물 + LED 장미 */

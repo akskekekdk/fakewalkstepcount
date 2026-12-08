@@ -41,8 +41,8 @@ function ext(d,x,z){
     // 바위 언덕 + 아치형 입구
     for(var i=0;i<16;i++){ var a=rr()*PI+PI*0.0, s=0.9+rr()*1.5, m=new T.Mesh(new T.DodecahedronGeometry(s,0),i%3?rk:rk2); var ang=i/16*PI*1.1-0.05*PI; m.position.set(Math.cos(ang)*(2.3+rr()*0.9),s*0.55+rr()*1.8,Math.abs(Math.sin(ang))*(1.8+rr()*0.8)); m.rotation.set(rr()*3,rr()*3,rr()*3); g.add(m); }
     var top=new T.Mesh(new T.DodecahedronGeometry(2.6,0),rk); top.position.set(0,2.4,1.6); top.scale.set(1.3,1,1); g.add(top);
-    var hole=new T.Mesh(new T.CircleGeometry(1.05,20,0,PI),new T.MeshBasicMaterial({color:0x05050a})); hole.position.set(0,0.02,-0.55); g.add(hole);
-    var sq=new T.Mesh(new T.PlaneGeometry(2.1,1.2),new T.MeshBasicMaterial({color:0x05050a})); sq.position.set(0,0.6,-0.56); g.add(sq);
+    var hole=new T.Mesh(new T.CircleGeometry(1.05,20,0,PI),new T.MeshBasicMaterial({color:0x05050a,side:T.DoubleSide})); hole.position.set(0,0.6,-0.6); g.add(hole);
+    var sq=new T.Mesh(new T.PlaneGeometry(2.1,1.2),new T.MeshBasicMaterial({color:0x05050a,side:T.DoubleSide})); sq.position.set(0,0.6,-0.6); g.add(sq);
     [-1,1].forEach(function(s){ var p=new T.Mesh(new T.BoxGeometry(0.34,1.5,0.4),mat(0x6a4a2e)); p.position.set(s*1.12,0.75,-0.55); g.add(p); }); var bm=new T.Mesh(new T.BoxGeometry(2.8,0.34,0.4),mat(0x6a4a2e)); bm.position.set(0,1.6,-0.55); g.add(bm);
     var gl=new T.Mesh(new T.SphereGeometry(0.16,8,6),new T.MeshBasicMaterial({color:d.glow})); gl.position.set(0,0.9,-0.4); g.add(gl);
     for(i=0;i<4;i++){ var cr=new T.Mesh(new T.ConeGeometry(0.16,0.7,5),new T.MeshBasicMaterial({color:d.glow})); cr.position.set(-2.4+i*1.6+(rr()-0.5)*0.4,0.35,-0.9-rr()*0.5); cr.rotation.z=(rr()-0.5)*0.5; g.add(cr); }
@@ -50,7 +50,7 @@ function ext(d,x,z){
     // 해저터널: 콘크리트 반원 + 푸른 유리관이 바다로 이어짐
     var cc=mat(0xc8d0d8,{roughness:0.7}), arch=new T.Mesh(new T.CylinderGeometry(2.0,2.0,3.4,20,1,true,0,PI),new T.MeshStandardMaterial({color:0xaab6c0,side:T.DoubleSide,roughness:0.6})); arch.rotation.set(PI/2,0,PI/2); arch.position.set(0,0,1.2); g.add(arch);
     var wall=new T.Mesh(new T.BoxGeometry(5.2,2.6,0.5),cc); wall.position.set(0,1.3,-0.3); g.add(wall);
-    var dk=new T.Mesh(new T.PlaneGeometry(2.0,1.9),new T.MeshBasicMaterial({color:0x04223a})); dk.position.set(0,0.95,-0.56); g.add(dk);
+    var dk=new T.Mesh(new T.PlaneGeometry(2.0,1.9),new T.MeshBasicMaterial({color:0x04223a,side:T.DoubleSide})); dk.position.set(0,0.95,-0.6); g.add(dk);
     var tube=new T.Mesh(new T.CylinderGeometry(1.4,1.4,8,16,1,true,0,PI),new T.MeshStandardMaterial({color:0x66d0ff,transparent:true,opacity:0.35,side:T.DoubleSide,emissive:0x2a8ac0,emissiveIntensity:0.5})); tube.rotation.set(PI/2,0,PI/2); tube.position.set(0,0.05,5.6); g.add(tube);
     for(i=0;i<5;i++){ var lt=new T.Mesh(new T.SphereGeometry(0.1,8,6),new T.MeshBasicMaterial({color:0xbff0ff})); lt.position.set(-2.1+i*1.05,2.7,-0.6); g.add(lt); } }
   // 간판

@@ -73,7 +73,8 @@ function npcs(X,list){ return list.map(function(n,i){ var o=Object.assign({},X.P
 function mkRoom(spec){
   return function(G3b,Kit){
     var X=K(), g=new T.Group(), anim=[], pulse=[];
-    g.add(Kit.shell(spec.f,spec.w,{side:spec.w,base:spec.b,rug:spec.r})); X.light(g,spec.L,.85,0,2.4,1.6,9);
+    g.add(Kit.shell(spec.f,spec.w,{side:spec.w,base:spec.b,rug:spec.r,foyer:spec.sea?'sea':'cave'})); X.light(g,spec.L,.85,0,2.4,1.6,9);
+    var bd=new T.Mesh(new T.SphereGeometry(45,16,10),new T.MeshBasicMaterial({color:spec.sea?0x03263e:0x05060d,side:T.BackSide,fog:false})); bd.position.set(0,2,1); g.add(bd);   // 지하는 하늘이 보이지 않게
     titleBoard(g,X,spec.title,spec.sub,hexs(spec.b),hexs(spec.L));
     if(spec.decor) spec.decor(X,g,anim,G3b);
     if(spec.up) X.stairs(g,-2.0,2.25,0xc8a070,'▲ '+spec.up.t,pulse);
@@ -139,7 +140,7 @@ var SPECS={
     [[-2.2,3.0],[2.2,3.0],[-1.0,3.4],[1.2,3.4]].forEach(function(p,i){ stalag(X,g,p[0],p[1],1.1+i*.15,0x4a3a38); }); },
   npcs:[{n:'박쥐 연구가 밤이',s:'생태학자',k:'scholar',l:['박쥐는 하루에 모기 천 마리를 먹어요','쉿, 낮잠 시간이에요']}] },
  /* ═══════════ 해저터널 ═══════════ */
- tunnel_sea:{ f:0xb8c0c8,w:0x6a9ab8,b:0x2a5a7a,r:0x4a8ac0,L:0xbff0ff,title:'해저터널 입구',sub:'SEA TUNNEL · 바다 밑으로 내려가요',
+ tunnel_sea:{ f:0xb8c0c8,w:0x6a9ab8,b:0x2a5a7a,r:0x4a8ac0,L:0xbff0ff,sea:true,title:'해저터널 입구',sub:'SEA TUNNEL · 바다 밑으로 내려가요',
   decor:function(X,g,anim){ X.bx(g,2.2,.9,.5,0x2a5a7a,-1.2,.45,3.3); X.board(g,2.0,.5,[['매표소 · 안내',.3,'#fff','900'],['길이 480m · 수심 18m',.2,'#bff0ff','700']],{bg:'#0e3a5a',bd:'#bff0ff'},-1.2,1.2,3.5,PI);
     X.board(g,2.2,1.5,[['오늘 만날 친구들',.2,'#ffe28a','900'],['가오리 · 상어 · 해파리',.17,'#fff','700'],['쥐치 · 도미 · 바다거북',.17,'#bff0ff','700']],{bg:'#14304a',bd:'#bff0ff',glow:.2},1.5,1.6,3.5,PI);
     for(var i=0;i<5;i++){ X.es(g,.05,0xbff0ff,-2.0+i*1.0,2.2,3.4,.9); }
@@ -147,7 +148,7 @@ var SPECS={
     anim.push(function(t){ fl.forEach(function(f,i){ var u=((t*.12+i*.25)%1); f.position.set(-2.3+u*4.6,1.9+Math.sin(t+i)*.15,3.4-0.05); f.rotation.y=0; f.rotation.z=Math.sin(t*6+i)*.12; }); }); },
   npcs:[{n:'안내원 파랑',s:'해저터널 가이드',k:'clerk',l:['터널은 480m, 천천히 걸으세요','천장을 올려다보세요!','헤엄치는 친구들이 보일 거예요']},{n:'관람객 소라',s:'여행자',k:'traveler',l:['어서 들어가 봐요!','가오리가 진짜 커요']}],
   up:{t:'전망 돔'}, back:{t:'유리 터널'} },
- 'tunnel_sea__back':{ f:0x6aa0c0,w:0x1a5a8a,b:0x0e3a5a,r:0x2a7ab0,L:0x66d0ff,title:'해저터널 · 유리 터널',sub:'GLASS TUNNEL · 머리 위로 바다',isSub:true,
+ 'tunnel_sea__back':{ f:0x6aa0c0,w:0x1a5a8a,b:0x0e3a5a,r:0x2a7ab0,L:0x66d0ff,sea:true,title:'해저터널 · 유리 터널',sub:'GLASS TUNNEL · 머리 위로 바다',isSub:true,
   decor:function(X,g,anim){ // 뒷벽 = 큰 수조 창
     var win=X.bx(g,5.2,2.5,.05,0x0e5a9a,0,1.45,3.55); win.material=X.EMI(0x0e5a9a,0x1a7ac8,.7);
     var rays=X.bx(g,1.2,2.5,.02,0xbff0ff,.8,1.45,3.5); rays.material=X.MAT(0xbff0ff,{transparent:true,opacity:.12});
@@ -160,7 +161,7 @@ var SPECS={
       small.forEach(function(f,i){ var sp=.1+(i%4)*.03, u=((t*sp+i*.17)%1), dir=i%2?1:-1; f.position.set(dir>0?-2.5+u*5:2.5-u*5,.7+(i%5)*.4+Math.sin(t*2+i)*.1,3.38); f.rotation.y=dir>0?0:PI; f.rotation.z=Math.sin(t*8+i)*.12; });
       jel.forEach(function(j,i){ j.position.set(-2.2+i*1.1+Math.sin(t*.5+i)*.25,1.1+((t*.12+i*.2)%1)*1.4,3.3); j.scale.y=1+Math.sin(t*3+i)*.1; }); }); },
   npcs:[{n:'다이버 오션',s:'수중 촬영',k:'sailor',l:['저 상어는 순해요, 진짜로요','가오리 배 쪽이 웃는 얼굴이에요']},{n:'꼬마 관람객',s:'초등학생',k:'kidb',l:['우와 거북이다!','저 해파리 만져 보고 싶어요']}] },
- 'tunnel_sea__up':{ f:0xa8c0d0,w:0x2a5a8a,b:0x143a5a,r:0x6aa8d0,L:0xe0f4ff,title:'해저터널 · 전망 돔',sub:'SEA DOME · 파도 아래 휴게실',isSub:true,
+ 'tunnel_sea__up':{ f:0xa8c0d0,w:0x2a5a8a,b:0x143a5a,r:0x6aa8d0,L:0xe0f4ff,sea:true,title:'해저터널 · 전망 돔',sub:'SEA DOME · 파도 아래 휴게실',isSub:true,
   decor:function(X,g,anim){ X.bx(g,3.4,.4,.9,0x4a7a9a,0,.2,3.1); X.bx(g,3.2,.06,.8,0xf0e8d0,0,.43,3.1); [-1.2,0,1.2].forEach(function(x,i){ X.bx(g,.5,.3,.4,[0xf0a040,0xe8e8f0,0xf06a6a][i],x,.58,3.1); });
     var bub=[]; for(var i=0;i<12;i++){ var b=X.sp(g,.05+(i%3)*.02,0xbff0ff,0,0,0,1,1,1,{transparent:true,opacity:.5}); bub.push(b); }
     anim.push(function(t){ bub.forEach(function(b,i){ var u=((t*.18+i*.083)%1); b.position.set(-2.2+(i*.4)%4.4+Math.sin(t+i)*.1,.3+u*2.6,3.4); b.material.opacity=.5*(1-u); }); }); },

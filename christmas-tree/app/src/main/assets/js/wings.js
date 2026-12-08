@@ -46,6 +46,14 @@ function buildFoyer(g,fc,wc,opt,r,floorMat,wallMat,sideMat){
   var base=opt.base||0xd8cbb6; [-1,1].forEach(function(sd){ bx(W,0.2,0.18,FD,base,sd*(WALL_X-0.08),0.09,zc); });
   var l=new T.PointLight(0xfff0d8,0.8,8,1.5); l.position.set(0,2.4,zc); W.add(l);
   var rug=[0xe8b0b8,0xa8c8e0,0xd8c890,0xb8d8b0][(r()*4)|0]; bx(W,2.4,0.02,1.6,rug,0,0.015,zc); bx(W,2.5,0.02,0.1,shade(rug,0.8),0,0.02,zc+0.85); bx(W,2.5,0.02,0.1,shade(rug,0.8),0,0.02,zc-0.85);
+  if(opt.foyer==='cave'||opt.foyer==='sea'){   // 테마 라운지(동굴: 수정·종유석·버섯 / 바다: 수조 벤치·산호)
+    var cave=opt.foyer==='cave', cols=cave?[0x7ad8ff,0xc88aff,0x7affc0,0xff8ac8]:[0xff8a7a,0xffc84a,0x8affd0,0xc88aff];
+    for(var i=0;i<9;i++){ var sd=i%2?1:-1, px=sd*(0.7+r()*1.7), pz=Z0-0.25-r()*(FD-0.6), c=cols[(r()*4)|0], h=0.35+r()*0.55;
+      if(cave){ var cr=new T.Mesh(new T.CylinderGeometry(0,0.09+r()*0.06,h,6),emi(c,0.9)); cr.position.set(px,h/2,pz); cr.rotation.z=(r()-0.5)*0.4; W.add(cr); if(i%3===0){ var pl=new T.PointLight(c,0.45,3,1.5); pl.position.set(px,0.5,pz); W.add(pl); } }
+      else { var co=new T.Mesh(new T.CylinderGeometry(0.05,0.12,h,7),emi(c,0.35)); co.position.set(px,h/2,pz); W.add(co); sph(W,0.12,c,px,h+0.05,pz,1,0.8,1); } }
+    for(i=0;i<3;i++){ var sd2=i%2?1:-1; if(cave){ cyl(W,0,0.25,1.0,0x5a5560,sd2*(WALL_X-0.4),0.5,zc+(i-1)*0.8); } else bench(W,sd2*(WALL_X-0.45),zc+(i-1)*0.85,sd2>0?-PI/2:PI/2,0x2a6a9a); }
+    if(cave){ [-1,1].forEach(function(sd){ sph(W,0.1,0x6affc8,sd*1.4,0.1,Z0-0.5,1,0.7,1).material=emi(0x6affc8,0.9); }); }
+    return W; }
   var layouts=[(r()*4)|0,(r()*4)|0];
   [-1,1].forEach(function(sd,k){ var lay=layouts[k], xs=sd*(WALL_X-0.55), ry=sd>0?-PI/2:PI/2, zA=zc+0.65, zB=zc-0.65;
     windowP(W,sd*(WALL_X-0.1),1.55,zc,sd>0?-PI/2:PI/2,0.9,1.0);

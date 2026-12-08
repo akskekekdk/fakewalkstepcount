@@ -64,7 +64,13 @@ function applyOutfit(){ var G3c=window.G3&&G3.chars; if(!G3c) return; var W=CZ()
     SLOTS.forEach(function(sl){ var s=sl[0], old=outfit[k][s]; if(old){ ch.group.remove(old); outfit[k][s]=null; } var id=W[s]; if(id&&CLOTH[id]){ var g=new T.Group(); try{ CLOTH[id].f(g,colOf(id)); }catch(e){} ch.group.add(g); outfit[k][s]=g; } }); });
   outfitDirty=false; }
 function equip(id){ var c=CLOTH[id]; if(!c) return; var W=CZ().wear; W[c.s]=(W[c.s]===id)?null:id; save(); outfitDirty=true; T2.beep&&T2.beep(700,0.08,'triangle',0.05); st('dressed'); }
-function mkUmbrella(){ var g=new T.Group(); cy(g,0x6a4a30,0.3,0.95,0,0.015,0.55); var c=cn(g,EM(0xe8453f,0.2),0.3,1.28,0,0.34,0.2); c.scale.y=0.7; cy(g,0xffffff,0.3,1.2,0,0.34,0.02); return g; }
+function mkUmbrella(){ var g=new T.Group(), SEG=8, geo=new T.SphereGeometry(0.5,SEG,6,0,PI*2,0,PI/2), pos=geo.attributes.position, cols=[], c1=new T.Color(0xe8453f), c2=new T.Color(0xfff4e0);
+  for(var i=0;i<pos.count;i++){ var a=Math.atan2(pos.getZ(i),pos.getX(i)); var seg=Math.floor(((a+PI)/(PI*2))*SEG+1e-4)%SEG; var c=(seg%2?c2:c1); cols.push(c.r,c.g,c.b); }
+  geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));
+  var mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide}); try{ window.G3.curveMat(mat); }catch(e){}
+  var dome=new T.Mesh(geo,mat); dome.scale.set(1,0.42,1); dome.position.set(0.34,1.12,0.18); dome.rotation.z=-0.18; g.add(dome);
+  cy(g,0x6a4a30,0.34,0.72,0.18,0.012,0.85); sp(g,0x6a4a30,0.34,1.32,0.18,0.02);
+  var hk=new T.Mesh(new T.TorusGeometry(0.05,0.012,6,10,PI),M(0x6a4a30)); hk.position.set(0.34,0.3,0.18); hk.rotation.z=PI; g.add(hk); return g; }
 Tabs.wardrobe={label:'👗 옷장',render:function(el,re){ var cz=CZ(); el.appendChild(X.bellBar());
   el.appendChild(h('div','font-size:12px;color:#8a7a64;margin-bottom:8px','옷가게(🧵)에서 산 옷을 입어 보세요. 염색할 수 있는 옷은 색을 바꿀 수 있어요. 입은 모습은 두 캐릭터 모두에게 적용돼요.'));
   var owned=Object.keys(cz.ward).filter(function(k){ return CLOTH[k]; });
@@ -173,7 +179,7 @@ Tabs.wx={label:'🌤️ 날씨',render:function(el,re,api){ var w=wk(), sn=T2.se
   act(sn==='spring'?'🌸 벚꽃잎 모으기':sn==='autumn'?'🍁 낙엽 모으기':sn==='summer'?'🍉 시원한 수박 먹기':'🧤 따끈한 코코아','계절 간식과 소품을 얻어요','season',function(){ wxMark('season'); st('wxplay'); if(sn==='spring'){ addBag('wx_petal',3); toast('🌸 벚꽃잎 3장!'); } else if(sn==='autumn'){ addBag('wx_leaf',3); toast('🍁 단풍잎 3장!'); } else { gain(200); X.setBuff('calm',900000); toast('😋 기분 좋아졌어요! +200벨'); } save(); re(); },false);
   el.appendChild(h('div','font-weight:900;margin:12px 0 4px','💤 꿈 일기 ('+Object.keys(CZ().dream).length+'/'+DREAMS.length+')')); var g=h('div','display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px'); DREAMS.forEach(function(d,i){ var has=CZ().dream[i]; var c=h('div','background:#fff;border:2px solid #f0e2c8;border-radius:12px;padding:6px 3px;text-align:center;font-size:11px;'+(has?'':'filter:grayscale(1);opacity:.45'),'<div style="font-size:24px">'+(has?d[0]:'❔')+'</div>'+(has?d[1]:'???')); g.appendChild(c); }); el.appendChild(g); el.appendChild(h('div','font-size:11px;color:#8a7a64;margin-top:6px','🛏️ DIY로 침대를 만들어 마을에 놓고 누우면 꿈을 꿔요.')); }};
 /* 비 올 때 우산 */
-function umbrellaTick(){ var G3c=window.G3&&G3.chars; if(!G3c) return; var rainy=hubOK()&&(wk()==='rain'||wk()==='storm'||wk()==='snow'), W=CZ().wear; ['P','M3'].forEach(function(k){ var ch=G3c[k]; if(!ch||!ch.group) return; if(rainy&&!umbrella[k]){ umbrella[k]=mkUmbrella(); ch.group.add(umbrella[k]); } else if(!rainy&&umbrella[k]){ ch.group.remove(umbrella[k]); umbrella[k]=null; } }); }
+function umbrellaTick(){ var G3c=window.G3&&G3.chars; if(!G3c) return; var rainy=hubOK()&&(wk()==='rain'||wk()==='storm'||wk()==='snow'), W=CZ().wear; ['P','M3'].forEach(function(k){ var ch=G3c[k]; if(!ch||!ch.group) return; if(rainy&&!umbrella[k]){ try{ umbrella[k]=mkUmbrella(); ch.group.add(umbrella[k]); }catch(e){ console.warn('[umbrella]',e&&e.message); umbrella[k]=new T.Group(); } } else if(!rainy&&umbrella[k]){ ch.group.remove(umbrella[k]); umbrella[k]=null; } }); }
 
 /* ═══════════════ 🛤️ 지형 편집 (길·꽃밭·연못) ═══════════════ */
 var TILE={stone:['돌길',0x9a9aa2,6],brick:['벽돌길',0xc0643c,8],wood:['나무길',0xa8824e,6],sand:['모랫길',0xe8d49a,4],bed:['꽃밭',0x7a5238,14],pond:['연못',0x5ab0e8,25],grass:['잔디 패치',0x6bc060,3]};

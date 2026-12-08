@@ -52,6 +52,20 @@ G3.register('fillmap',{ build:function(G){
     var d={id:'fm_'+(nb+1),name:ct[0],e:ct[1],x:c2[0],z:c2[1],hw:hwv,hd:hdv,style:STY[Math.floor(hash(k*11+1)*STY.length)],wall:WALL[Math.floor(hash(k*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k*17+3)*ROOF.length)],theme:ct[2],floors:hash(k*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct[2],ct[3]),sign:[ct[1]+' '+ct[0],'',SB[Math.floor(hash(k*23+7)*SB.length)]]};
     if(d.style==='cube'){ d.hw=2.4; d.hd=2.4; } if(hash(k*29+1)>.6) d.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k%4]; if(hash(k*31+2)>.7) d.opt.lamp=1; if(hash(k*37+3)>.75) d.opt.garden=1; if(hash(k*41+4)>.8) d.opt.chim=1;
     d.at=[c2[0],c2[1]]; BL.add(d); try{ T2.reserve(c2[0],c2[1],r2); }catch(e){} bl.push([c2[0],c2[1]]); nb++; }
+  /* 2b) 큰 풀밭 메우기: 가장 넓게 비어 있는 곳부터 차례로 건물을 세워, 초록 빈터가 한곳에 크게 남지 않게 고르게 분산 */
+  (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=T3.maxX-8, Z0=6, Z1=330, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];
+    allReserved().forEach(function(q){ obs.push([q[0],q[1],q[2]]); }); (window.BLD_REG||[]).forEach(function(b){ obs.push([b.x,b.z,Math.max(b.hw,b.hd)+2.5]); }); ((window.RIDE&&RIDE.stops)||[]).forEach(function(q){ obs.push([q.x,q.z,1.5]); });
+    var mx=0; for(var iz=0;iz<nz;iz++) for(var ix=0;ix<nx;ix++){ var x=X0+ix*ST, z=Z0+iz*ST, m=1e9; for(var o=0;o<obs.length;o++){ var q=obs[o], dx=x-q[0], dz=z-q[1]; if(Math.abs(dx)>60||Math.abs(dz)>60) continue; var d=Math.sqrt(dx*dx+dz*dz)-q[2]; if(d<m) m=d; } clr[iz*nx+ix]=m; }
+    var TH=13, extra=0, guard=0;
+    while(extra<150&&guard++<2000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
+      var px=X0+(bi%nx)*ST, pz=Z0+Math.floor(bi/nx)*ST, k2=nb, hwv2=2.1+hash(k2*3+9)*.9, hdv2=1.9+hash(k2*5+4)*.8, r3=Math.max(hwv2,hdv2)+2.2;
+      if(!clear(px,pz,r3)){ clr[bi]=-1; continue; }
+      var ct2=CAT[ci%CAT.length]; ci++;
+      var d2={id:'fm_'+(nb+1),name:ct2[0],e:ct2[1],x:px,z:pz,hw:hwv2,hd:hdv2,style:STY[Math.floor(hash(k2*11+1)*STY.length)],wall:WALL[Math.floor(hash(k2*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k2*17+3)*ROOF.length)],theme:ct2[2],floors:hash(k2*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct2[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct2[2],ct2[3]),sign:[ct2[1]+' '+ct2[0],'',SB[Math.floor(hash(k2*23+7)*SB.length)]]};
+      if(d2.style==='cube'){ d2.hw=2.4; d2.hd=2.4; } if(hash(k2*29+1)>.6) d2.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k2%4]; if(hash(k2*37+3)>.5) d2.opt.garden=1; if(hash(k2*31+2)>.6) d2.opt.lamp=1;
+      d2.at=[px,pz]; BL.add(d2); try{ T2.reserve(px,pz,r3); }catch(e){} nb++; extra++;
+      for(var jz=Math.max(0,Math.floor((pz-r3-60-Z0)/ST));jz<=Math.min(nz-1,Math.ceil((pz+r3+60-Z0)/ST));jz++) for(var jx=Math.max(0,Math.floor((px-r3-60-X0)/ST));jx<=Math.min(nx-1,Math.ceil((px+r3+60-X0)/ST));jx++){ var dd=Math.hypot(X0+jx*ST-px,Z0+jz*ST-pz)-r3; if(dd<clr[jz*nx+jx]) clr[jz*nx+jx]=dd; } }
+    window.__fill2=extra; })();
   window.__fill={landmarks:placed.length,buildings:nb};
   /* 3) 지역 사이 물길 */ var gaps=[[743,759],[901,917],[458,467]]; gaps.forEach(function(g2){ var wp=new T.Mesh(new T.PlaneGeometry(160,g2[1]-g2[0],8,Math.max(2,Math.ceil((g2[1]-g2[0])/6))),G.mat(0x4a8ac8,{roughness:.2})); wp.rotation.x=-PI/2; wp.position.set(0,.06,(g2[0]+g2[1])/2); root.add(wp); COL.water(function(x,z){ return z>g2[0]&&z<g2[1]; }); });
 }, update:function(dt,G){ if(!this._r) return; this._r.visible=G.state().MODE==='hub'; if(FERRIS) FERRIS.rotation.z+=dt*.12, FERRIS.children.forEach(function(c){ if(c.userData&&c.userData.gond){ c.rotation.z=-FERRIS.rotation.z; } }); } });

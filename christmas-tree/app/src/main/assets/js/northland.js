@@ -48,6 +48,10 @@ G3.register('northland',{ build:function(G){
   /* 다리 — 강마다 양쪽 x=±150 */ var BR=grp(root);
   RIVERS.forEach(function(r){ var len=r[1]-r[0]+6, cz=(r[0]+r[1])/2; [-150,150].forEach(function(cx){ bx(BR,0xb8946a,cx,.25,cz,6,.4,len); bx(BR,0x8a6a44,cx-2.9,.7,cz,.18,.9,len); bx(BR,0x8a6a44,cx+2.9,.7,cz,.18,.9,len); COL.bridge(cx,cz,3,len/2); }); });
   try{ CG.bake(BR); }catch(e){}
+  /* ⚓ 오동도 입구 부두: 버스 종점(22,336)이 바다 위라 내리면 물에 빠졌음 → 섬(36,322)까지 이어지는 데크 */
+  (function(){ var PG=grp(root); bx(PG,0xb8946a,23,.3,332,18,.4,12); bx(PG,0xa88456,32,.3,326.5,6,.4,5); bx(PG,0x8a6a44,14.1,.8,332,.2,.9,12); bx(PG,0x8a6a44,23,.8,337.9,18,.9,.2);
+    for(var q=15;q<=31;q+=4) { cy(PG,M(0x6a4a30),q,-.4,337.6,.18,1.6); cy(PG,M(0x6a4a30),q,-.4,326.4,.18,1.6); }
+    plate(PG,'🌺 오동도 입구','동백섬으로 가는 길','#c0392b',3.2,.7,23,2.6,328.3,PI); COL.bridge(23,332,9.2,6.2); COL.bridge(32,326.5,3.2,2.7); try{ T2.reserve(23,332,6); }catch(e){} CG.bake(PG); })();
   /* ── 산굴: 큰 산(높이≥8, 일반형)마다 입구 + 내부 ── */
   var KIND=[['수정 동굴','💎','#3a2a6a',0xb870ff,0x5a4a88],['박쥐 동굴','🦇','#2a2a3a',0x7ad0ff,0x4a4a5a],['광산 동굴','⛏️','#4a3a28',0xffb040,0x6a5a48],['이끼 동굴','🍄','#1f4a38',0x4aff9a,0x3a5a48],['얼음 동굴','🧊','#2a4a6a',0x9ae8ff,0x6a8aa8],['호박 동굴','🔶','#5a3a1a',0xff8a30,0x7a5a38]];
   var caves=[], ci=0, mts=WORLD_EXT.mountains;

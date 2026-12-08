@@ -8,7 +8,7 @@
 'use strict';
 if(!window.G3||!window.T2||!window.T2.rm||!window.T2.cg.whack) return;
 var T2=window.T2, T=T2.T, PI=Math.PI, XK=window.XKIT, CG=T2.cg, RM=T2.rm, AX=T2.ac.api, Z=T2.cz, COL=T2.COL, toast=T2.toast, gain=AX.gain, st=AX.st, save=AX.save, res=RM.res, QZ=RM.QZ, B=RM.B;
-var DEFS=[], ROOT=null, proc=null; T2.bld={defs:DEFS,add:function(d){ DEFS.push(d); if(ROOT&&proc) proc(d); }};
+var DEFS=[], ROOT=null, proc=null; T2.bld={defs:DEFS,add:function(d){ DEFS.push(d); if(ROOT&&proc) proc(d); return d; },root:function(){ return ROOT; },proc:function(d){ return proc&&proc(d); },ext:function(d){ return exterior(ROOT,d); },door:function(d,x,z){ return makeDoor(ROOT,d,x,z); }};
 /* ── 테마: 색 + 디테일 소품 ── */
 function lamps(g,X,c){ [-1.6,0,1.6].forEach(function(x){ X.es(g,.1,c||0xfff0c0,x,2.45,2.0,1); }); }
 function shelves(g,X,n,y){ for(var i=0;i<n;i++) X.PR.rack(g,-2.0+i*(4/Math.max(1,n-1)),3.15,0); }
@@ -67,18 +67,18 @@ function regRoom(d){ var th=TH[d.theme]||TH.shop, id=d.id; if(!STAMPED[id]){ STA
 T2.bld.room=regRoom; T2.bld.TH=TH; T2.bld.K=K;
 /* ── 외관 ── */
 function tiledRoof(g,x,y,z,w,d){ var bx=T2.bx; bx(g,0x3a3f46,x,y+.12,z,w+1.6,.22,d+1.4); bx(g,0x4a4f58,x,y+.34,z,w+.9,.2,d+.7); bx(g,0x5a606a,x,y+.52,z,w*.62,.2,d*.62); bx(g,0x3a3f46,x,y+.7,z,w*.7,.14,.34); }
-function exterior(root,d){ var bx=T2.bx, plate=T2.plate, g=new T.Group(); root.add(g); var x=d.x, z=d.z, hw=d.hw, hd=d.hd, hh=d.h||(d.style==='canal'?5.5:3.2), st=d.style||'modern', wall=d.wall||0xe8dcc8, roof=d.roof||0xc86a4a, fz=z-hd;
+function exterior(root,d){ var bx=T2.bx, plate=T2.plate, g=new T.Group(); root.add(g); var x=d.x, z=d.z, hw=d.hw, hd=d.hd, hh=(d.h||(d.style==='canal'?5.5:3.2))+(d.floors||0)*2.4, st=d.style||'modern', wall=d.wall||0xe8dcc8, roof=d.roof||0xc86a4a, fz=z-hd;
   bx(g,wall,x,hh/2,z,hw*2,hh,hd*2);
   if(st==='canal'){ bx(g,wall,x,hh/2,z,hw*2,hh,hd*2); bx(g,wall,x,hh+.5,z,hw*1.7,1,hd*1.8); bx(g,wall,x,hh+1.3,z,hw*1.2,.8,hd*1.6); bx(g,wall,x,hh+1.9,z,hw*.6,.6,hd*1.4); bx(g,0x5a3a28,x,hh+2.4,fz-.3,.14,.14,.9); [0,1,2].forEach(function(f){ bx(g,0xf8f4ec,x-hw*.5,1.7+f*1.6,fz-.02,.8,1.0,.06); bx(g,0xf8f4ec,x+hw*.5,1.7+f*1.6,fz-.02,.8,1.0,.06); bx(g,0xcfe4f6,x-hw*.5,1.7+f*1.6,fz-.04,.6,.8,.04); bx(g,0xcfe4f6,x+hw*.5,1.7+f*1.6,fz-.04,.6,.8,.04); }); bx(g,0x3a2a22,x,1.0,fz-.02,1.2,2.0,.08); }
   else if(st==='cube'){ bx(g,wall,x,3.4,z,3.6,3.6,3.6,PI/4,PI/4,0); bx(g,0xcfe4f6,x,3.4,fz-1.2,1.4,1.4,.06,0,PI/4,0); bx(g,0x6a6a72,x,.9,z,.5,1.8,.5); bx(g,0x3a2a22,x,.9,fz+.9,1.1,1.8,.06); }
   else if(st==='hanok'){ bx(g,0x6a4a30,x,.15,z,hw*2+.2,.3,hd*2+.2); tiledRoof(g,x,hh,z,hw*2,hd*2); bx(g,0x5a3a28,x,1.0,fz-.02,1.3,2.0,.06); bx(g,0xf8f0d8,x-hw*.6,1.6,fz-.02,.9,.9,.05); bx(g,0xf8f0d8,x+hw*.6,1.6,fz-.02,.9,.9,.05); }
-  else { bx(g,roof,x,hh+.15,z,hw*2+.5,.3,hd*2+.5); bx(g,0x4a3a2a,x,1.0,fz-.02,1.3,2.0,.06); bx(g,0xcfe4f6,x-hw*.62,1.8,fz-.02,.9,1.0,.05); bx(g,0xcfe4f6,x+hw*.62,1.8,fz-.02,.9,1.0,.05); bx(g,roof,x,2.55,fz-.35,hw*2+.2,.12,.7); bx(g,0xffffff,x+hw*.5,hh+.5,z,.8,.5,.6); }
-  var s=d.sign||[d.e+' '+d.name,d.sub||'','#a8501a']; plate(g,s[0],s[1],s[2],Math.min(hw*1.9,4),.8,x,hh+(st==='hanok'?1.6:1.1),fz-.1,PI); COL.box(x,z,hw-.05,hd-.05); if(d.bake!==false){ try{ CG.bake(g); }catch(e){} } return g; }
-function makeDoor(root,d,dx,dz){ COL.door({id:d.id,room:d.id,x:dx,z:dz,r:.6}); window.BLD_REG=window.BLD_REG||[]; window.BLD_REG.push({id:d.id,name:d.name,x:d.x,z:d.z,hw:d.hw||2,hd:d.hd||2,door:{x:dx,z:dz},theme:'landmark'}); T2.padRing(root,dx,dz,0xffb84a,.04); T2.plate(root,'🚪 '+(d.e||'')+d.name,'들어가기','#a8501a',2.4,.5,dx,2.2,dz+.2,PI); }
+  else { bx(g,roof,x,hh+.15,z,hw*2+.5,.3,hd*2+.5); bx(g,0x4a3a2a,x,1.0,fz-.02,1.3,2.0,.06); bx(g,0xcfe4f6,x-hw*.62,1.8,fz-.02,.9,1.0,.05); bx(g,0xcfe4f6,x+hw*.62,1.8,fz-.02,.9,1.0,.05); bx(g,roof,x,2.55,fz-.35,hw*2+.2,.12,.7); bx(g,0xffffff,x+hw*.5,hh+.5,z,.8,.5,.6); for(var fl=1;fl<=(d.floors||0);fl++){ bx(g,0xf4ecdc,x,1.8+fl*2.4-1.25,fz-.03,hw*2+.1,.12,.1); bx(g,0xcfe4f6,x-hw*.62,1.8+fl*2.4,fz-.02,.9,1.0,.05); bx(g,0xcfe4f6,x,1.8+fl*2.4,fz-.02,.9,1.0,.05); bx(g,0xcfe4f6,x+hw*.62,1.8+fl*2.4,fz-.02,.9,1.0,.05); } }
+  var s=d.sign||[d.e+' '+d.name,d.sub||'','#a8501a']; plate(g,s[0],s[1],s[2],Math.min(hw*1.9,4),.8,x,hh+(st==='hanok'?1.6:1.1),fz-.1,PI); d._sol=COL.box(x,z,hw-.05,hd-.05); if(d.bake!==false){ try{ CG.bake(g); }catch(e){} } return g; }
+function makeDoor(root,d,dx,dz){ if(!d._door){ d._door={id:d.id,room:d.id,x:dx,z:dz,r:.6}; COL.door(d._door); } d._door.x=dx; d._door.z=dz; window.BLD_REG=window.BLD_REG||[]; var rg=null; for(var i=0;i<window.BLD_REG.length;i++) if(window.BLD_REG[i].id===d.id) rg=window.BLD_REG[i]; if(!rg){ rg={id:d.id,theme:'landmark'}; window.BLD_REG.push(rg); } rg.name=d.name; rg.x=d.x; rg.z=d.z; rg.hw=d.hw||2; rg.hd=d.hd||2; rg.door={x:dx,z:dz}; var g=new T.Group(); root.add(g); T2.padRing(g,dx,dz,0xffb84a,.04); T2.plate(g,'🚪 '+(d.e||'')+d.name,'들어가기','#a8501a',2.4,.5,dx,2.2,dz+.2,PI); return g; }
 /* ── 빌드 ── */
 G3.register('bld_kit',{ build:function(G){ var root=new T.Group(); root.name='bld_kit'; G.scene.add(root); this._r=root; ROOT=root;
   proc=function(d){ try{ if(d.free){ var p=T2.freeSpot(d.free[0],d.free[1],Math.max(d.hw||3,d.hd||3)+2,d.free[2]||30); d.x=p[0]; d.z=p[1]; T2.reserve(p[0],p[1],Math.max(d.hw,d.hd)+1.5); } else if(d.at){ d.x=d.at[0]; d.z=d.at[1]; }
-      regRoom(d); if(d.interior) return; var dx=d.door?d.door[0]:d.x, dz=d.door?d.door[1]:d.z-d.hd-.75; if(!d.exists) exterior(root,d); makeDoor(root,d,dx,dz); }catch(e){ if(window.console) console.error('[bld]',d.id,e&&e.message); } };
+      regRoom(d); if(d.interior) return; var dx=d.door?d.door[0]:d.x, dz=d.door?d.door[1]:d.z-d.hd-.75; if(!d.exists) d._g=exterior(root,d); d._dg=makeDoor(root,d,dx,dz); }catch(e){ if(window.console) console.error('[bld]',d.id,e&&e.message); } };
   DEFS.forEach(proc); },
   update:function(dt,G){ if(this._r) this._r.visible=G.state().MODE==='hub'; } });
 })();

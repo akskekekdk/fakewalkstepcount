@@ -25,7 +25,7 @@
       var i0=Math.floor((x-r-1)/CELL), i1=Math.floor((x+r+1)/CELL), j0=Math.floor((z-r-1)/CELL), j1=Math.floor((z+r+1)/CELL);
       for(var i=i0;i<=i1;i++) for(var j=j0;j<=j1;j++){
         var list=grid[key(i,j)]; if(!list) continue;
-        for(var q=0;q<list.length;q++){ var s=list[q];
+        for(var q=0;q<list.length;q++){ var s=list[q]; if(s.dead) continue;
           if(s.t===0){ // circle
             var dx=x-s.x, dz=z-s.z, d=Math.sqrt(dx*dx+dz*dz), m=s.r+r;
             if(d<m){ if(d<1e-5){ dx=1; dz=0; d=1; } var k=(m-d)/d; x+=dx*k; z+=dz*k; }
@@ -63,8 +63,8 @@
   }
 
   window.COL={
-    circle:function(x,z,r){ put({t:0,x:x,z:z,r:r}, x-r,x+r,z-r,z+r); },
-    box:function(x,z,hw,hd){ put({t:1,x:x,z:z,hw:hw,hd:hd}, x-hw,x+hw,z-hd,z+hd); },
+    circle:function(x,z,r){ var s={t:0,x:x,z:z,r:r}; put(s, x-r,x+r,z-r,z+r); return s; },
+    box:function(x,z,hw,hd){ var s={t:1,x:x,z:z,hw:hw,hd:hd}; put(s, x-hw,x+hw,z-hd,z+hd); return s; },
     fence:function(x1,z1,x2,z2,t){ t=(t==null?0.25:t); put({t:2,x1:x1,z1:z1,x2:x2,z2:z2,th:t}, Math.min(x1,x2)-t,Math.max(x1,x2)+t,Math.min(z1,z2)-t,Math.max(z1,z2)+t); },
     water:function(fn){ waters.push(fn); },
     bridge:function(x,z,hw,hd){ bridges.push({x:x,z:z,hw:hw,hd:hd}); },
@@ -88,7 +88,7 @@
       return [x,z];
     },
     doorAt:function(x,z){
-      for(var i=0;i<doors.length;i++){ var d=doors[i], dx=x-d.x, dz=z-d.z; if(dx*dx+dz*dz<d.r*d.r) return d; }
+      for(var i=0;i<doors.length;i++){ var d=doors[i]; if(d.dead||d.closed) continue; var dx=x-d.x, dz=z-d.z; if(dx*dx+dz*dz<d.r*d.r) return d; }
       return null;
     },
     count:function(){ return {solids:n, waters:waters.length, bridges:bridges.length, doors:doors.length}; }

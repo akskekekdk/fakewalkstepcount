@@ -248,7 +248,7 @@ G3.register('characters', {
       var isDog=(k==='D3');
       var target=(-(s.dir||1))*(isDog?0.38:0.55);
       this._yaw[k]+=(target - this._yaw[k])*Math.min(1, dt*9);
-      g.rotation.y=this._yaw[k];
+      g.rotation.y=this._yaw[k]; g.rotation.x=s.tumble||0;   // 차에 치여 날아갈 때 공중제비
 
       // 걷기 애니메이션
       var sw = (s.moving&&!s.carried) ? Math.sin(s.bob) : 0;

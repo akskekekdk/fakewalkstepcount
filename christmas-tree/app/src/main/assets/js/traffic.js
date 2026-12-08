@@ -1,0 +1,237 @@
+/* traffic.js — 마을 교통(자동차·자전거·킥보드) + GTA식 충돌/탈취
+ *  - 도로(ROADS)와 마을 골목을 따라 NPC 탈것이 오간다.
+ *  - 달리는 탈것에 치이면 플레이어가 하늘로 날아가 굴러 떨어진다(잠시 멍하니 누워 있다 일어남).
+ *  - 가까이 가면 "뺏기" 칩이 뜬다: 자전거/킥보드는 직접 몰고, 자동차는 기존 CAR 로 넘겨받는다. 탄 채로도 자동차에 치일 수 있다.
+ *  전역 TRAFFIC: {riding, hub(dt,joy,P,M3,D3), nearest(x,z), steal(v,P,M3,D3), leave(P,M3,D3)}
+ */
+(function(){
+  if(!window.G3||!window.COL) return;
+  var PI=Math.PI;
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function wrap(a){ while(a>PI)a-=PI*2; while(a<-PI)a+=PI*2; return a; }
+  function gy(x,z){ return window.GH?GH(x,z):0; }
+  function rnd(){ return Math.random(); }
+  function toast(t){ try{ if(window.showToast) showToast(t); }catch(e){} }
+
+  var TR=window.TRAFFIC={ riding:false, cur:null, flying:false, V:[], routes:[] };
+  var THREE=null, root=null, ready=false, EJ=[];
+  var HIT_SPEED=1.2;
+  var TYPES={
+    car:{ r:0.95, steal:2.6, verb:'🚗 차 뺏기', park:'🚗 타기', cruise:[5.2,7.4], max:0 },
+    bike:{ r:0.55, steal:2.5, verb:'🚲 자전거 뺏기', park:'🚲 타기', cruise:[2.6,3.4], max:4.8, seat:0.40, turn:3.2 },
+    kick:{ r:0.5, steal:2.5, verb:'🛴 킥보드 뺏기', park:'🛴 타기', cruise:[2.2,3.0], max:4.0, seat:0.16, turn:3.6 }
+  };
+
+  /* ───────── 경로 ───────── */
+  function mkRoute(pts,types,w){ var cum=[0], L=0, i; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
+    return {pts:pts,cum:cum,L:L,types:types,w:w||3}; }
+  function posOn(rt,s,dir,lane,out){
+    s=clamp(s,0,rt.L); var i=1; while(i<rt.pts.length-1 && rt.cum[i]<s) i++;
+    var a=rt.pts[i-1], b=rt.pts[i], seg=rt.cum[i]-rt.cum[i-1]||1, f=(s-rt.cum[i-1])/seg;
+    var tx=(b[0]-a[0])/seg*dir, tz=(b[1]-a[1])/seg*dir;
+    out.x=a[0]+(b[0]-a[0])*f+tz*lane; out.z=a[1]+(b[1]-a[1])*f-tx*lane; out.h=Math.atan2(tx,tz); return out; }
+
+  function buildRoutes(){
+    var R=TR.routes, i, k;
+    (window.ROADS||[]).forEach(function(r){ R.push(mkRoute(r.pts,['car','car','bike','kick'],r.w)); });
+    // 마을 골목(도로가 없는 중심부): 막힌 구간(건물·물)을 잘라 내고 남은 직선 구간만 자전거/킥보드용으로 사용
+    var cand=[]; for(i=-3;i<=3;i++){ cand.push([[-60,4+i*5.5],[60,4+i*5.5]]); }
+    for(i=-5;i<=5;i++){ cand.push([[i*11,-14],[i*11,150]]); }
+    cand.forEach(function(c){
+      var a=c[0], b=c[1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/1.5), run=null;
+      function flush(){ if(run && run.length>=8){ var p=[run[0],run[run.length-1]]; R.push(mkRoute(p,['bike','kick','bike'],2)); } run=null; }
+      for(k=0;k<=n;k++){ var f=k/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f, ok=true;
+        var q=COL.resolve(x,z,0.9); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) ok=false;
+        if(ok && COL.inWater(x,z)) ok=false; if(ok && Math.abs(gy(x,z)-gy(x+1,z))>0.35) ok=false;
+        if(ok){ (run||(run=[])).push([x,z]); } else flush(); }
+      flush(); });
+  }
+
+  /* ───────── 모델 ───────── */
+  var mats={};
+  function M(c,o){ var k=c+(o&&o.e?'e':''); return mats[k]||(mats[k]=G3.mat(c,o||{roughness:0.7})); }
+  function bx(g,w,h,d,c,x,y,z){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c)); m.position.set(x,y,z); g.add(m); return m; }
+  function cy(g,rt,rb,h,c,x,y,z,rx,rz){ var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),M(c)); m.position.set(x,y,z); m.rotation.x=rx||0; m.rotation.z=rz||0; g.add(m); return m; }
+  function wheel(g,r,x,y,z,tire){ var w=new THREE.Group(); w.position.set(x,y,z); var t=new THREE.Mesh(new THREE.TorusGeometry(r,tire||0.035,6,16),M(0x2a2a2e)); t.rotation.y=PI/2; w.add(t);
+    var s=new THREE.Mesh(new THREE.BoxGeometry(0.02,r*1.8,0.02),M(0xcfcfc8)); w.add(s); g.add(w); return w; }
+  function rider(g,shirt,y){ var r=new THREE.Group(); r.position.y=y; var t=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.15,0.36,10),M(shirt)); t.position.y=0.3; r.add(t);
+    var h=new THREE.Mesh(new THREE.SphereGeometry(0.15,12,10),M(0xf2c9a6)); h.position.y=0.62; r.add(h);
+    var cap=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,8,0,PI*2,0,PI/2),M(shirt===0xe8584a?0x2a3a5a:0xe8584a)); cap.position.y=0.65; r.add(cap);
+    [-1,1].forEach(function(d){ var a=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.34),M(shirt)); a.position.set(d*0.17,0.38,0.17); r.add(a);
+      var l=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.34,0.07),M(0x3a4a6a)); l.position.set(d*0.08,0.0,0.06); r.add(l); });
+    g.add(r); return r; }
+  var CARCOL=[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a,0xf4f0e8,0x8a6ac8,0xe88a3a];
+  function mkVehicle(type){
+    var g=new THREE.Group(), o={g:g,wheels:[],rider:null};
+    if(type==='car'){ var c=CARCOL[(rnd()*CARCOL.length)|0];
+      bx(g,1.3,0.42,2.2,c,0,0.46,0); bx(g,1.1,0.42,1.1,c,0,0.86,-0.1); bx(g,1.0,0.3,0.96,0xb9dcec,0,0.88,-0.1);
+      bx(g,1.12,0.05,0.2,0x3a3a40,0,0.3,1.12); bx(g,1.12,0.05,0.2,0x3a3a40,0,0.3,-1.12);
+      bx(g,0.22,0.1,0.05,0xfff0b0,-0.42,0.52,1.12); bx(g,0.22,0.1,0.05,0xfff0b0,0.42,0.52,1.12);
+      bx(g,0.22,0.1,0.05,0xd8453a,-0.42,0.52,-1.12); bx(g,0.22,0.1,0.05,0xd8453a,0.42,0.52,-1.12);
+      [[-0.66,0.7],[0.66,0.7],[-0.66,-0.7],[0.66,-0.7]].forEach(function(p){ var w=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.2,14),M(0x2a2a2e)); w.rotation.z=PI/2; var pv=new THREE.Group(); pv.position.set(p[0],0.27,p[1]); pv.add(w); g.add(pv); o.wheels.push(pv); });
+      o.rider=null; }
+    else if(type==='bike'){ var sc=[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a][(rnd()*4)|0];
+      o.wheels.push(wheel(g,0.3,0,0.32,0.45), wheel(g,0.3,0,0.32,-0.45));
+      bx(g,0.05,0.05,0.9,sc,0,0.5,0); bx(g,0.05,0.4,0.05,sc,0,0.5,0.34).rotation.x=-0.3; bx(g,0.4,0.04,0.04,0x2a2a2e,0,0.78,0.42); bx(g,0.14,0.04,0.2,0x4a3a2a,0,0.66,-0.3);
+      o.rider=rider(g,[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a,0x8a6ac8][(rnd()*5)|0],0.42); o.rider.position.z=-0.18; }
+    else { var kc=[0xff6a8a,0x6ac8ff,0xffd84a][(rnd()*3)|0];
+      bx(g,0.22,0.05,0.7,kc,0,0.13,-0.05); bx(g,0.03,0.78,0.03,0x8a8a92,0,0.5,0.34); bx(g,0.34,0.03,0.03,0x2a2a2e,0,0.9,0.34);
+      o.wheels.push(wheel(g,0.1,0,0.1,0.42,0.03), wheel(g,0.1,0,0.1,-0.34,0.03));
+      o.rider=rider(g,[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a,0x8a6ac8][(rnd()*5)|0],0.14); o.rider.position.z=-0.05; }
+    var sh=new THREE.Mesh(new THREE.CircleGeometry(type==='car'?1.0:0.5,14),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.22,depthWrite:false})); sh.rotation.x=-PI/2; sh.position.y=0.03; g.add(sh);
+    root.add(g); return o; }
+
+  /* ───────── 탈것 목록 ───────── */
+  function addVehicle(type,rt,s,dir){
+    var o=mkVehicle(type), cr=TYPES[type].cruise, v={type:type,route:rt,s:s,dir:dir,speed:0,v0:cr[0]+rnd()*(cr[1]-cr[0]),lane:(type==='car'?1.0:0.8),
+      x:0,z:0,h:0,mesh:o,stopT:0,taken:false,respawnT:0,parked:false,spin:0,ph:rnd()*6};
+    TR.V.push(v); return v; }
+  function seed(){
+    var R=TR.routes; R.forEach(function(rt){
+      var nCar=0,nBike=0; rt.types.forEach(function(t){ if(t==='car') nCar++; else nBike++; });
+      var n=Math.max(1,Math.min(5,Math.round(rt.L/(rt.types.indexOf('car')>=0?55:45))));
+      for(var i=0;i<n;i++){ var t=rt.types[(rnd()*rt.types.length)|0]; addVehicle(t,rt,rnd()*rt.L,rnd()<0.5?1:-1); }
+    }); }
+  function respawn(v){ var P=G3.state().P, tries=0, o={};
+    do{ v.route=TR.routes[(rnd()*TR.routes.length)|0]; if(v.route.types.indexOf(v.type)<0){ tries++; if(tries<40) continue; }
+      v.s=rnd()*v.route.L; v.dir=rnd()<0.5?1:-1; posOn(v.route,v.s,v.dir,0,o); tries++; }while((Math.hypot(o.x-P.px,o.z-P.pz)<30 && tries<12) || (v.route.types.indexOf(v.type)<0 && tries<40));
+    v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
+
+  /* ───────── 매 프레임(시각) ───────── */
+  function stepEj(dt){
+    for(var i=EJ.length-1;i>=0;i--){ var e=EJ[i]; e.t+=dt;
+      if(e.t<0.7){ e.vy-=14*dt; e.m.position.x+=e.vx*dt; e.m.position.z+=e.vz*dt; e.m.position.y=Math.max(e.y0,e.m.position.y+e.vy*dt); e.m.rotation.x+=dt*9; }
+      else { e.m.rotation.x*=0.8; e.m.position.y=e.y0; e.m.position.x+=e.rx*dt*2.4; e.m.position.z+=e.rz*dt*2.4; }
+      if(e.t>4.5){ root.remove(e.m); EJ.splice(i,1); } } }
+  function eject(v){ var r=v.mesh.rider, m=new THREE.Group(), y0=gy(v.x,v.z);
+    if(r){ r.visible=false; }
+    var shirt=[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a][(rnd()*4)|0];
+    var t=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.15,0.4,10),M(shirt)); t.position.y=0.4; m.add(t);
+    var h=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),M(0xf2c9a6)); h.position.y=0.76; m.add(h);
+    [-1,1].forEach(function(d){ var l=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.32,0.08),M(0x3a4a6a)); l.position.set(d*0.08,0.1,0); m.add(l); });
+    m.position.set(v.x+Math.cos(v.h)*0.9,y0+0.4,v.z-Math.sin(v.h)*0.9); root.add(m);
+    var a=v.h+PI/2*(rnd()<0.5?1:-1); EJ.push({m:m,t:0,vx:Math.sin(a)*3,vz:Math.cos(a)*3,vy:4.2,y0:y0,rx:Math.sin(a+0.5),rz:Math.cos(a+0.5)}); }
+
+  function updateVehicles(dt,P){
+    var o={x:0,z:0,h:0}, i;
+    for(i=0;i<TR.V.length;i++){ var v=TR.V[i];
+      if(v.taken){ if(v.respawnT>0){ v.respawnT-=dt; if(v.respawnT<=0) respawn(v); } if(v.mesh.g.visible && v.type==='car' && v.hiddenCar) v.mesh.g.visible=false; if(!v.ridden) continue; }
+      if(!v.taken && v.route && !v.parked){
+        var tgt=v.stopT>0?0:v.v0; v.stopT=Math.max(0,v.stopT-dt);
+        // 앞에 플레이어가 서 있으면 서행(너무 가까우면 부딪힘은 그대로 — 달리는 건 못 멈춘다)
+        v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt?0.9:2.2)); v.s+=v.dir*v.speed*dt;
+        if(v.s<0||v.s>v.route.L){ v.dir=-v.dir; v.s=clamp(v.s,0,v.route.L); v.speed*=0.4; }
+        posOn(v.route,v.s,v.dir,v.lane,o); v.x=o.x; v.z=o.z; v.h=o.h; }
+      var near=Math.abs(v.x-P.px)<60&&Math.abs(v.z-P.pz)<60;
+      var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
+      if(!g.visible) continue;
+      v.spin+=v.speed*dt/0.28; g.position.set(v.x,gy(v.x,v.z)+(v.type==='car'?Math.sin(v.ph+performance.now()*0.012)*0.01*Math.min(1,v.speed/4):0),v.z); g.rotation.y=v.h;
+      for(var w=0;w<v.mesh.wheels.length;w++){ var wh=v.mesh.wheels[w]; if(v.type==='car') wh.children[0].rotation.x=v.spin; else wh.rotation.x=v.spin; }
+      if(v.mesh.rider && v.type==='bike'){ v.mesh.rider.rotation.z=Math.sin(v.spin*0.5)*0.05; } }
+  }
+
+  /* ───────── 플레이어 ───────── */
+  var FLY=null, RID=null;
+  function follow(dt,P,M3,D3,wait){
+    var back=RID?1.3:0.5, tx=P.px-Math.sin(RID?RID.h:0)*back-0.46, tz=P.pz-Math.cos(RID?RID.h:0)*back-0.1, dx=tx-M3.px, dz=tz-M3.pz, d=Math.hypot(dx,dz);
+    M3.moving=d>0.12; if(M3.moving){ var k=Math.min(1,dt*5); M3.px+=dx*k; M3.pz+=dz*k; if(dx<-0.02)M3.dir=-1; else if(dx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7;
+    tx=P.px-Math.sin(RID?RID.h:0)*(back+0.6)+0.12; tz=P.pz-Math.cos(RID?RID.h:0)*(back+0.6)-0.2; dx=tx-D3.px; dz=tz-D3.pz; d=Math.hypot(dx,dz);
+    D3.moving=d>0.2; if(D3.moving){ var k2=Math.min(1,dt*4.5); D3.px+=dx*k2; D3.pz+=dz*k2; if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; } else D3.bob*=0.7;
+    if(Math.hypot(M3.px-P.px,M3.pz-P.pz)>7){ M3.px=P.px-0.5; M3.pz=P.pz-0.2; } if(Math.hypot(D3.px-P.px,D3.pz-P.pz)>7){ D3.px=P.px+0.4; D3.pz=P.pz-0.5; } }
+
+  function launch(v,P){
+    if(window.PIGGY&&PIGGY.on&&window.setPiggy) setPiggy(false);
+    var dx=Math.sin(v.h), dz=Math.cos(v.h), sp=Math.max(v.speed,2);
+    FLY={vx:dx*(3.5+sp*0.9)+(rnd()-0.5)*1.4, vz:dz*(3.5+sp*0.9)+(rnd()-0.5)*1.4, vy:5.2+(v.type==='car'?2.2:0), y:0.3, t:0, down:0, bounced:false, spin:(rnd()<0.5?1:-1)};
+    TR.flying=true; v.stopT=2.4; v.speed*=0.3; P.dir=dx>0?-1:1;
+    var msg={car:['💥 쾅! 차에 치여 날아갔다!','🚨 빵빵! 조심하세요!'],bike:['💫 자전거에 쾅! 날아갔다!'],kick:['💫 킥보드에 쾅! 날아갔다!']}[v.type];
+    toast(msg[(rnd()*msg.length)|0]); try{ if(window.popBubble) popBubble('💫','hero'); }catch(e){} }
+
+  function stepFly(dt,P){
+    var F=FLY; F.t+=dt; var T=G3.state().TOWN;
+    if(F.down>0){ F.down-=dt; P.vx=P.vz=0; P.moving=false;
+      var u=clamp(F.down/1.5,0,1);        // 1→0: 누워 있다가 마지막 0.5초에 일어남
+      P.tumble=(u>0.33?-1.5:-1.5*(u/0.33)); P.yoff=0.12*(u>0.33?1:u/0.33);
+      if(F.down<=0){ FLY=null; TR.flying=false; P.tumble=0; P.yoff=0; P.moving=false; } return; }
+    F.vy-=16*dt; F.y+=F.vy*dt;
+    var nx=P.px+F.vx*dt, nz=P.pz+F.vz*dt, r=COL.move(P.px,P.pz,nx,nz,0.28,{nodyn:true});
+    if(COL.inWater(r[0],r[1])) r=[P.px,P.pz]; if(Math.abs(r[0]-nx)+Math.abs(r[1]-nz)>0.01){ F.vx*=0.3; F.vz*=0.3; }
+    P.px=clamp(r[0],T.minX,T.maxX); P.pz=clamp(r[1],T.minZ,T.maxZ);
+    P.vx=F.vx; P.vz=F.vz; P.moving=false; P.yoff=Math.max(0,F.y); P.tumble=-F.t*9*F.spin;
+    if(F.y<=0){ F.y=0; if(!F.bounced && F.vy<-3){ F.bounced=true; F.vy=-F.vy*0.35; F.vx*=0.55; F.vz*=0.55; }
+      else { F.down=1.5; F.vx=F.vz=0; } } }
+
+  function startRide(v,P,M3,D3){
+    RID={v:v,type:v.type,h:v.h,speed:Math.min(v.speed*0.8,TYPES[v.type].max),x:v.x,z:v.z}; TR.riding=true; TR.cur=v;
+    v.taken=true; v.ridden=true; v.parked=false; v.route=null; v.respawnT=0;
+    P.vx=P.vz=0; P.moving=false; M3.moving=false; D3.moving=false; }
+
+  TR.nearest=function(px,pz){
+    if(TR.riding||TR.flying||!ready) return null;
+    var best=null, bd=1e9;
+    for(var i=0;i<TR.V.length;i++){ var v=TR.V[i]; if(v.taken&&!v.ridden) continue; if(v.ridden) continue; if(v.type==='car'&&v.hiddenCar) continue;
+      var d=Math.hypot(v.x-px,v.z-pz), T=TYPES[v.type]; if(d<T.steal && d<bd){ bd=d; best=v; } }
+    return best?{v:best,x:best.x,z:best.z,verb:best.parked?TYPES[best.type].park:TYPES[best.type].verb}:null; };
+
+  TR.steal=function(v,P,M3,D3){
+    if(!v||TR.riding) return; var sp=v.speed;
+    if(!v.parked && v.mesh.rider){ eject(v); toast('😠 "야! 내 '+(v.type==='bike'?'자전거':'킥보드')+'!"'); }
+    else if(!v.parked && v.type==='car'){ eject(v); toast('😠 "내 차 돌려줘요!"'); }
+    if(v.type==='car'){
+      if(window.CAR){ CAR.x=v.x; CAR.z=v.z; CAR.h=v.h; CAR.speed=Math.min(sp,5);
+        v.taken=true; v.hiddenCar=true; v.mesh.g.visible=false; v.respawnT=40; v.route=null;
+        P.px=v.x; P.pz=v.z; CAR.board(P,M3,D3); CAR.speed=Math.min(sp,5); }
+      return; }
+    startRide(v,P,M3,D3); toast('🚲 뺏었다! 달려요!'.replace('🚲',v.type==='kick'?'🛴':'🚲')); };
+
+  TR.leave=function(P,M3,D3){
+    if(!RID) return; var v=RID.v, h=RID.h, nx=RID.x+Math.cos(h)*1.0, nz=RID.z-Math.sin(h)*1.0, q=COL.resolve(nx,nz,0.3);
+    if(COL.inWater(q[0],q[1])) q=COL.resolve(RID.x-Math.cos(h)*1.0,RID.z+Math.sin(h)*1.0,0.3);
+    P.seat=null; P.px=q[0]; P.pz=q[1]; P.vx=P.vz=0; P.moving=false; P.yoff=0;
+    v.x=RID.x; v.z=RID.z; v.h=h; v.speed=0; v.taken=false; v.ridden=false; v.parked=true; v.route=null; if(v.mesh.rider) v.mesh.rider.visible=false;
+    // 버려진 탈것이 너무 많이 쌓이면 가장 오래된 것부터 다시 도로로
+    var parked=TR.V.filter(function(x){ return x.parked; }); if(parked.length>8){ var old=parked[0]; old.parked=false; old.taken=true; old.respawnT=0.1; }
+    RID=null; TR.riding=false; TR.cur=null; M3.px=P.px-0.5; M3.pz=P.pz-0.1; D3.px=P.px+0.4; D3.pz=P.pz-0.5; };
+
+  function ridePlayer(dt,joy,P,M3,D3){
+    var Ty=TYPES[RID.type], T=G3.state().TOWN, mag=joy.active?Math.hypot(joy.dx,joy.dy):0, tvx=-joy.dx, tvz=-joy.dy, throttle=mag>0.1, dh=0;
+    if(throttle){ dh=wrap(Math.atan2(tvx,tvz)-RID.h); RID.h=wrap(RID.h+clamp(dh,-Ty.turn*dt,Ty.turn*dt)); }
+    var target=throttle?Ty.max*Math.min(1,mag*1.15)*Math.max(0.35,Math.cos(dh)):0;
+    if(target>RID.speed) RID.speed+=Math.min(target-RID.speed,3.2*dt); else RID.speed-=Math.min(RID.speed-target,(throttle?4:2.2)*dt);
+    var nx=RID.x+Math.sin(RID.h)*RID.speed*dt, nz=RID.z+Math.cos(RID.h)*RID.speed*dt, r=COL.move(RID.x,RID.z,nx,nz,0.36,{nodyn:true});
+    if(COL.inWater(r[0],r[1])) r=[RID.x,RID.z];
+    r[0]=clamp(r[0],T.minX+0.8,T.maxX-0.8); r[1]=clamp(r[1],T.minZ+1,T.maxZ-1);
+    var mx=r[0]-RID.x, mz=r[1]-RID.z, moved=Math.hypot(mx,mz)/Math.max(dt,1e-4); if(moved<RID.speed) RID.speed+=(moved-RID.speed)*Math.min(1,dt*8);
+    RID.x=r[0]; RID.z=r[1]; var v=RID.v; v.x=RID.x; v.z=RID.z; v.h=RID.h; v.speed=RID.speed; v.mesh.g.visible=true;
+    P.px=RID.x; P.pz=RID.z; P.vx=mx/Math.max(dt,1e-4); P.vz=mz/Math.max(dt,1e-4); P.moving=false; P.dir=P.vx>0.3?-1:(P.vx<-0.3?1:P.dir);
+    P.seat={x:RID.x,y:gy(RID.x,RID.z)+Ty.seat+Math.abs(Math.sin(performance.now()*0.008))*0.01*Math.min(1,RID.speed/3),z:RID.z};
+    window.CAM_MOVE={vx:P.vx,vz:P.vz,ref:1.87,extra:0.8};
+    follow(dt,P,M3,D3);
+    // 라이딩 중 자동차에 치이면 튕겨 나가며 내려진다
+    for(var i=0;i<TR.V.length;i++){ var c=TR.V[i]; if(c.type!=='car'||c.taken||c.speed<HIT_SPEED) continue;
+      if(Math.hypot(c.x-RID.x,c.z-RID.z)<TYPES.car.r+0.2){ TR.leave(P,M3,D3); launch(c,P); return; } } }
+
+  /* index.html updateHub3 에서 호출. true 를 돌려주면 일반 걷기 처리를 건너뛴다. */
+  TR.hub=function(dt,joy,P,M3,D3){
+    if(!ready) return false; if(dt>0.1) dt=0.1;
+    if((window.RIDE&&RIDE.riding)||(window.CABLE&&CABLE.riding)||(window.BALLOON&&BALLOON.riding)||(window.BOAT&&BOAT.riding)||(window.CAR&&CAR.driving)){ return false; }
+    if(FLY){ joy.active=false; stepFly(dt,P); follow(dt,P,M3,D3);
+      window.CAM_MOVE={vx:P.vx||0,vz:P.vz||0,ref:1.87,extra:0.3}; return true; }
+    if(RID){ ridePlayer(dt,joy,P,M3,D3); return true; }
+    // 걷는 중 충돌 판정
+    for(var i=0;i<TR.V.length;i++){ var v=TR.V[i]; if(v.taken||v.parked||v.speed<HIT_SPEED) continue;
+      var d=Math.hypot(v.x-P.px,v.z-P.pz); if(d<TYPES[v.type].r+0.25){ launch(v,P); return true; } }
+    return false; };
+
+  /* ───────── 모듈 ───────── */
+  G3.register('traffic',{
+    build:function(G3){
+      THREE=G3.THREE; root=new THREE.Group(); root.name='traffic'; G3.scene.add(root);
+      try{ buildRoutes(); seed(); ready=TR.V.length>0; }catch(e){ console.warn('[traffic] build',e); }
+    },
+    update:function(dt,G3){
+      if(!ready) return; if(dt>0.1) dt=0.1; var P=G3.state().P;
+      updateVehicles(dt,P); stepEj(dt);
+    }
+  });
+})();

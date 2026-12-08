@@ -13,20 +13,21 @@
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
   function fontKR(px,w){ return (w||'700')+' '+px+'px "Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif'; }
 
-  /* ───────── UI: 체험 버튼 ───────── */
-  var btn=document.createElement('button'); btn.id='btnExp'; btn.hidden=true;
-  btn.style.cssText='position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);height:48px;padding:0 18px;border-radius:24px;border:2px solid #fff;background:#5a6ad8;color:#fff;font:800 16px system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.35);z-index:60;touch-action:manipulation';
-  document.addEventListener('DOMContentLoaded',function(){ document.body.appendChild(btn); });
-  if(document.body) document.body.appendChild(btn);
-  btn.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
-  btn.addEventListener('click',function(e){ e.stopPropagation(); if(cur) open(cur); });
-  var cur=null;
+  /* ───────── UI: 체험 버튼(맞는 체험이 여럿이면 세로로 쌓임) ───────── */
+  var box=document.createElement('div'); box.id='btnExp'; box.hidden=true;
+  box.style.cssText='position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);display:flex;flex-direction:column;gap:8px;align-items:flex-end;z-index:60';
+  function attach(){ if(document.body&&!box.parentNode) document.body.appendChild(box); } document.addEventListener('DOMContentLoaded',attach); attach();
+  box.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
+  var cur=[], curKey='';
   function roomId(){ try{ return (typeof MODE!=='undefined')?MODE:'hub'; }catch(e){ return 'hub'; } }
   setInterval(function(){
-    var id=roomId(), f=null; if(id!=='hub' && !EXP.active){ for(var i=0;i<EXP.list.length;i++){ if(EXP.list[i].match.test(id)){ f=EXP.list[i]; break; } } }
-    if(f!==cur){ cur=f; btn.hidden=!f; if(f) btn.textContent=f.label; } },300);
-  function open(e){ if(EXP.active) return; btn.hidden=true; try{ joy.active=false; joy.dx=joy.dy=0; }catch(er){}
-    EXP.active=e; e.open(function(){ EXP.active=null; btn.hidden=!cur; }); }
+    var id=roomId(), f=[]; if(id!=='hub' && !EXP.active){ for(var i=0;i<EXP.list.length;i++){ if(EXP.list[i].match.test(id)) f.push(EXP.list[i]); } }
+    var key=f.map(function(e){ return e.id; }).join(',');
+    if(key!==curKey){ curKey=key; cur=f; box.innerHTML=''; f.forEach(function(e){ var b=document.createElement('button'); b.textContent=e.label;
+        b.style.cssText='height:46px;padding:0 18px;border-radius:23px;border:2px solid #fff;background:#5a6ad8;color:#fff;font:800 16px system-ui,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.35);touch-action:manipulation';
+        b.addEventListener('click',function(ev){ ev.stopPropagation(); open(e); }); box.appendChild(b); }); box.hidden=!f.length; } },300);
+  function open(e){ if(EXP.active) return; box.hidden=true; try{ joy.active=false; joy.dx=joy.dy=0; }catch(er){}
+    EXP.active=e; e.open(function(){ EXP.active=null; box.hidden=!cur.length; }); }
 
   /* 전체화면 오버레이 만들기 공통 */
   EXP.overlay=function(bg){ var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:9000;background:'+(bg||'#000')+';touch-action:none;user-select:none;-webkit-user-select:none';

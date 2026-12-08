@@ -300,7 +300,7 @@ function signTex(l1,l2,bg){
 var SIGNS=[
  ['마을 광장','VILLAGE PLAZA',3.4,23.2,'#4a7a6a'],['동쪽 해안 마을','COAST VILLAGE',11.5,5,'#3a78a8'],['농장 지대','FARMLAND',-12.6,5,'#8a6a3a'],
  ['언덕 마을','HILL TOWN',-8,43,'#7a5a8a'],['신도시 중심','NEW CITY',4,70.6,'#3a6a9a'],['성균관대학교','SKKU',-4.4,100.4,'#2a7a5c'],
- ['퇴행성체계면역질환연구실','RESEARCH LAB',-43,112,'#5a4a8a'],['동탄 호수공원','DONGTAN LAKE PARK',33.2,90,'#2a8aa0'],['삼성 DSR','SAMSUNG DSR',6,171,'#1c3a8a'],
+['동탄 호수공원','DONGTAN LAKE PARK',33.2,90,'#2a8aa0'],['삼성 DSR','SAMSUNG DSR',6,171,'#1c3a8a'],
  ['산악 지대','MOUNTAIN TRAIL',-31,178,'#6a5a3a'],['여수 항구','YEOSU PORT',19.4,246,'#c0503a'],['모래 언덕','DUNES',-44,28,'#b08a3a'],
  ['붉은 메사','RED MESA',-46,84,'#a8502f'],['화산','VOLCANO',-53,108,'#7a2a1a'],['계단 논밭','TERRACE FIELDS',-12,283,'#5a8a3a'],['해변','BEACH',20.6,15,'#2a9ab8']
 ];

@@ -2038,7 +2038,7 @@ function drawMapInto(R,full,lv){
   if(window.CAR && !CAR.driving){ const c=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.2; rr(c[0]-2.5,c[1]-4,5,8,1.5); ctx.fill(); ctx.stroke(); }
   if(window.BOAT && BOAT.x!=null && !BOAT.riding){ const c=mp(BOAT.x,BOAT.z); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],2.5,0,6.2832); ctx.fill(); }
   if(lv>=1){ const nm=(window.BLD_REG||[]).find(b=>b.id==='nightmarket');
-    const LB=[['성균관대',-30,118],['퇴행성체계면역질환연구실',-46,106],['동탄 호수공원',52,128],['삼성 DSR·A·B·C',13,184],['여수',34,262],['산악 지대',-30,265],['신도시 중심',0,70],['마을',0,8]]; if(nm) LB.push(['스린야시장',nm.x,nm.z-6]);
+    const LB=[['성균관대',-30,118],['동탄 호수공원',52,128],['삼성 DSR·A·B·C',13,184],['여수',34,262],['산악 지대',-30,265],['신도시 중심',0,70],['마을',0,8]]; if(nm) LB.push(['스린야시장',nm.x,nm.z-6]);
     ctx.font='800 '+Math.max(9,Math.min(14,R.w*0.07))+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineWidth=3.5; ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.fillStyle='#2a3a4a';
     for(const l of LB){ const c=mp(l[1],l[2]); ctx.strokeText(l[0],c[0],c[1]); ctx.fillText(l[0],c[0],c[1]); } }
   const pp=mp(P.px,P.pz); ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(pp[0],pp[1],full?5.5:3.8,0,6.2832); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.stroke();
@@ -2525,7 +2525,6 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/roads.js"></script>
 <script src="js/balloon.js"></script>
 <script src="js/events.js"></script>
-<script src="js/lab.js"></script>
 <script src="js/interiors_x.js"></script>
 <script src="js/yeosu.js"></script>
 <script src="js/dongtan.js"></script>
@@ -2539,7 +2538,28 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/transit.js"></script>
 <script src="js/events2.js"></script>
 <script src="js/fun.js"></script>
-<script src="js/extras.js"></script>
+<script src="js/bgm.js"></script>
+<script src="js/acnh.js"></script>
+<script src="js/villagers.js"></script>
+<script src="js/cozy_a.js"></script>
+<script src="js/regions.js"></script>
+<script src="js/cozy_b.js"></script>
+<script src="js/cozy_c.js"></script>
+<script src="js/cities_lib.js"></script>
+<script src="js/cities.js"></script>
+<script src="js/seoul_rooms.js"></script>
+<script src="js/minigames.js"></script>
+<script src="js/bld_kit.js"></script>
+<script src="js/bld_data.js"></script>
+<script src="js/regions2.js"></script>
+<script src="js/bigmap.js"></script>
+<script src="js/bld_edit.js"></script>
+<script src="js/freeplay.js"></script>
+<script src="js/moto.js"></script>
+<script src="js/fashion.js"></script>
+<script src="js/northland.js"></script>
+<script src="js/fillmap.js"></script>
+<script src="js/paint.js"></script>
 <script src="js/traffic.js"></script>
 <script src="js/experiences.js"></script>
 <script src="js/experiences2.js"></script>

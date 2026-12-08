@@ -86,7 +86,7 @@
   var modules=[], built=false;
   var G3={
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
-    mat:mat, curveMat:curveMat, toScreen:toScreen, night:night,
+    mat:mat, curveMat:curveMat, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
     // 게임 상태 읽기(쓰기 금지)
     state:function(){ return {

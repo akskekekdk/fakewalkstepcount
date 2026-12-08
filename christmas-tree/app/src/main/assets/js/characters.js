@@ -31,10 +31,10 @@ G3.register('characters', {
       var geo=new THREE.CylinderGeometry(rad*0.85, rad, len, 10);
       geo.translate(0, -len/2, 0);            // 위쪽 끝을 피벗(0)에 맞춤
       var m=new THREE.Mesh(geo, M(color));
-      grp.add(m);
+      m.userData.limb=1; grp.add(m);
       if(footColor!=null){
         var f=new THREE.Mesh(new THREE.SphereGeometry(rad*1.25, 12, 10), M(footColor));
-        f.position.y=-len; f.scale.set(1.15,0.8,1.3);
+        f.position.y=-len; f.scale.set(1.15,0.8,1.3); f.userData.limbEnd=1;
         grp.add(f);
       }
       return grp;
@@ -89,14 +89,15 @@ G3.register('characters', {
       var legL=makeLimb(legLen, legRad, bottom, bottom); legL.position.set(-hipX, hipY, 0);
       var legR=makeLimb(legLen, legRad, bottom, bottom); legR.position.set( hipX, hipY, 0);
       g.add(legL); g.add(legR);
+      [legL,legR].forEach(function(l){ l.children[0].userData.part='bottom'; l.children[1].userData.part='shoes'; });
 
       // 몸통(달걀형) — 구를 세로로 늘려 둥글둥글
       var torso=new THREE.Mesh(new THREE.SphereGeometry(0.20, 22, 18), M(top));
-      torso.scale.set(1.0, 1.28, 0.86); torso.position.y=0.44;
+      torso.scale.set(1.0, 1.28, 0.86); torso.position.y=0.44; torso.userData.part='top';
       g.add(torso);
       // 허리 포인트(하의 색 밴드)
       var hips=new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 14), M(bottom));
-      hips.scale.set(1.0,0.7,0.9); hips.position.y=0.27;
+      hips.scale.set(1.0,0.7,0.9); hips.position.y=0.27; hips.userData.part='bottom';
       g.add(hips);
 
       // 팔(어깨에서 아래로, 살짝 벌림)
@@ -105,22 +106,23 @@ G3.register('characters', {
       var armL=makeLimb(armLen, armRad, top, skin); armL.position.set(-shX, shY, 0); armL.rotation.z= 0.18;
       var armR=makeLimb(armLen, armRad, top, skin); armR.position.set( shX, shY, 0); armR.rotation.z=-0.18;
       g.add(armL); g.add(armR);
+      [armL,armR].forEach(function(a){ a.children[0].userData.part='top'; a.children[1].userData.part='skin'; });
 
       // 목(살짝)
       var neck=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.07,0.07,10), M(skin));
-      neck.position.y=0.655; g.add(neck);
+      neck.position.y=0.655; neck.userData.part='skin'; g.add(neck);
 
       // 머리(살색 구) + 뒤/옆 머리카락 캡(정면은 넓게 비워 사진이 꽉 차게)
       var headY=0.83, headR=0.21;
       var head=new THREE.Mesh(new THREE.SphereGeometry(headR, 24, 20), M(skin));
-      head.position.y=headY; g.add(head);
+      head.position.y=headY; head.userData.part='skin'; g.add(head);
       var cap=new THREE.Mesh(new THREE.SphereGeometry(headR*1.05, 24, 20), M(hair));
       cap.position.set(0, headY+0.035, 0.085);    // 더 뒤(+z)로 밀어 정면을 크게 비움
-      cap.scale.set(1.0,1.0,0.96);
+      cap.scale.set(1.0,1.0,0.96); cap.userData.part='hair';
       g.add(cap);
       if(opt.hairTuft){ // 여자: 윗머리 라인만 살짝(얼굴은 안 가림)
         var tuft=new THREE.Mesh(new THREE.SphereGeometry(headR*0.9,18,14), M(hair));
-        tuft.position.set(0, headY+0.145, 0.0); tuft.scale.set(1.05,0.5,1.0); g.add(tuft);
+        tuft.position.set(0, headY+0.145, 0.0); tuft.scale.set(1.05,0.5,1.0); tuft.userData.part='hair'; g.add(tuft);
       }
 
       // 얼굴 = 머리 앞면 캡(크게 + 위로 기울여 높은 카메라에서도 사진이 꽉 보임)
@@ -184,7 +186,7 @@ G3.register('characters', {
     G3.scene.add(root);
 
     this._root=root;
-    this._chars={ P:woman, M3:man, D3:dog };
+    this._chars={ P:woman, M3:man, D3:dog }; G3.chars=this._chars;
     this._faceKey={ P:'woman', M3:'man', D3:'dog' };
     this._yaw={ P:0, M3:0, D3:0 };
 

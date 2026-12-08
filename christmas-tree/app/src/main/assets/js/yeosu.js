@@ -26,7 +26,7 @@ var DOCK={x:22,z:306.6,r:2.7};
 var XMIN=8, XMAX=67.4, ZMAX=337;
 function onIsland(x,z,m){ var dx=x-ISL.x, dz=z-ISL.z; return dx*dx+dz*dz<(ISL.r+(m||0))*(ISL.r+(m||0)); }
 function inPier(x,z,m){ m=m||0; return x>PIER.x0-m&&x<PIER.x1+m&&z>PIER.z0-m&&z<PIER.z1+m; }
-function isSea(x,z){ if(onIsland(x,z)) return false; if(inPier(x,z)) return false; return z>180 && x>=XMIN-1 && (x>shoreX(z) || z>coastZ(x)); }
+function isSea(x,z){ if(onIsland(x,z)) return false; if(inPier(x,z)) return false; return z>180 && x>=XMIN-1 && x<=XMAX+1.6 && (x>shoreX(z) || z>coastZ(x)); }
 function boatOK(x,z){ if(x>XMAX||x<XMIN+1||z>ZMAX||z<190) return false;
   var r=0.9, a=[[0,0],[r,0],[-r,0],[0,r],[0,-r]]; for(var i=0;i<5;i++){ var px=x+a[i][0], pz=z+a[i][1]; if(!isSea(px,pz)||inPier(px,pz,0.2)) return false; } return true; }
 

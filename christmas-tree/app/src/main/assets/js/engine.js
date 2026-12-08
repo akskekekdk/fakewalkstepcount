@@ -112,7 +112,7 @@
   var HIDE=['terrain','buildings','life','_ground','_path'];
   function townVisible(v){ scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=v; }); }
   function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=roomFov(); camera.updateProjectionMatrix();
-    camera.position.set(0,3.6,-5.9);
+    camera.position.set(0,3.6,-5.9); roomCamPos.set(0,3.6,-5.9); roomCamLook.set(0,1.25,0.85);
     if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }
   function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE; camera.fov=FOV; camera.updateProjectionMatrix();
     if(roomsMod && roomsMod.hide){ try{roomsMod.hide(G3);}catch(e){} } }
@@ -125,6 +125,7 @@
   function render(ts,dt){
     buildOnce();
     if(mode==='room'){
+      { var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; roomCamPos.y+=((wide?4.7:3.6)-roomCamPos.y)*0.15; roomCamPos.z+=((wide?-8.5:-5.9)-roomCamPos.z)*0.15; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*0.15; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로
       camera.position.lerp(roomCamPos, 0.2); camera.lookAt(roomCamLook);
       applyDayNight();
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신

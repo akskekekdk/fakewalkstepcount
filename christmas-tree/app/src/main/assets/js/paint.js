@@ -19,6 +19,8 @@ function rd(x){ return Math.round(x*100)/100; }
 function GHf(x,z){ try{ return window.GH?GH(x,z):0; }catch(e){ return 0; } }
 function lum(c){ return .3*c.r+.59*c.g+.11*c.b; }
 
+function flushNow(){ try{ localStorage.setItem(KEY,JSON.stringify(SAVE)); }catch(e){} }
+window.addEventListener('pagehide',flushNow); document.addEventListener('visibilitychange',function(){ if(document.hidden) flushNow(); });
 /* ───────────── 상태 ───────────── */
 var S={on:false,tool:'fill',scope:0,color:0xe8453f,size:.6,cell:1,tile:3,pat:'stripe',pc1:0xf4ead0,pc2:0xe8453f,stk:'🌸',moveMode:false,fold:false};
 var UNDO=[], IDC=0, MOD=new Set(), IDX=null, inited=false, frames=0;
@@ -226,7 +228,7 @@ function tick(){ var gl=document.getElementById('gl'), ok3d=gl&&gl.style.display
   if(c!==lastCtx){ lastCtx=c; if(inited) setTimeout(function(){ replay(); },250); } }
 setInterval(tick,300);
 function init(){ if(inited) return; inited=true; mountAll(); var n=replay(); window.__paint={fills:SAVE.fills.length,applied:n}; }
-G.register('paint',{ build:function(){ this._f=0; }, update:function(){ if(!inited&&++this._f>25) init(); } });
+G.register('paint',{ build:function(){}, update:function(){ if(!inited&&++frames>25) init(); } });
 setTimeout(function(){ if(!inited&&G.state&&G.state().MODE) init(); },9000);
 if(CG&&CG.bake&&!CG.bake.__pw){ var b0=CG.bake, bt=null; CG.bake=function(){ var r=b0.apply(this,arguments); if(inited){ clearTimeout(bt); bt=setTimeout(function(){ replay(); },500); } return r; }; CG.bake.__pw=1; }
 T2.paint={S:S,SAVE:SAVE,pickAt:pickAt,open:function(){ setOn(true); },close:function(){ setOn(false); },replay:replay,undo:undo,paintAt:paintAt,cands:cands,refOfHit:refOfHit,keyOf:keyOf,DEC:DEC,resetAll:resetAll};

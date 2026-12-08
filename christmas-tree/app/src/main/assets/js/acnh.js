@@ -12,10 +12,10 @@ function water(x,z){ return COL.inWater&&COL.inWater(x,z); }
 function solid(x,z,r){ var q=COL.resolve(x,z,r||0.3); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05; }
 function comma(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
 function ymd(d){ d=d||new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
-function A(){ var D=T2.data(), a=D.ac=D.ac||{}; if(a.bells==null) a.bells=500; a.bag=a.bag||{}; a.bugs=a.bugs||{}; a.don=a.don||{}; a.placed=a.placed||[]; a.got=a.got||{}; a.tn=a.tn||{wk:-1,qty:0,paid:0}; a.mil=a.mil||{}; a.st=a.st||{}; a.rec=a.rec||{chair:1,pot:1,fence:1,campfire:1}; a.fseen=a.fseen||{}; return a; }
+function A(){ var D=T2.data(), a=D.ac=D.ac||{}; if(a.bells==null) a.bells=500; if(a.bells<99999) a.bells=99999;   /* 게임 안은 전부 무료: 벨이 모자랄 일이 없다 */ a.bag=a.bag||{}; a.bugs=a.bugs||{}; a.don=a.don||{}; a.placed=a.placed||[]; a.got=a.got||{}; a.tn=a.tn||{wk:-1,qty:0,paid:0}; a.mil=a.mil||{}; a.st=a.st||{}; a.rec=a.rec||{chair:1,pot:1,fence:1,campfire:1}; a.fseen=a.fseen||{}; return a; }
 function save(){ T2.persist(); }
 function st(k,n){ var s=A().st; s[k]=(s[k]||0)+(n==null?1:n); }
-function gain(n){ A().bells+=n; if(n>0) st('earned',n); save(); }
+function gain(n){ if(n<0) return; A().bells+=n; if(n>0) st('earned',n); save(); }
 
 /* ═══════════ 아이템 도감 ═══════════ */
 var MATS={wood:['나뭇가지','🪵',60],stone:['돌','🪨',75],clay:['점토','🧱',100],iron:['철광석','⛏️',150],weed:['잡초','🌿',10],shell:['조개껍데기','🐚',80],mush:['버섯','🍄',200],fruit:['과일','🍎',100]};

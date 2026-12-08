@@ -60,13 +60,14 @@
     [-1,1].forEach(function(d){ var a=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,0.34),M(shirt)); a.position.set(d*0.17,0.38,0.17); r.add(a);
       var l=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.34,0.07),M(0x3a4a6a)); l.position.set(d*0.08,0.0,0.06); r.add(l); });
     g.add(r); return r; }
+  var HEAD=null;
   var CARCOL=[0xe8584a,0x4a8ae8,0xf0c040,0x6ac07a,0xf4f0e8,0x8a6ac8,0xe88a3a];
   function mkVehicle(type){
     var g=new THREE.Group(), o={g:g,wheels:[],rider:null};
     if(type==='car'){ var c=CARCOL[(rnd()*CARCOL.length)|0];
       bx(g,1.3,0.42,2.2,c,0,0.46,0); bx(g,1.1,0.42,1.1,c,0,0.86,-0.1); bx(g,1.0,0.3,0.96,0xb9dcec,0,0.88,-0.1);
       bx(g,1.12,0.05,0.2,0x3a3a40,0,0.3,1.12); bx(g,1.12,0.05,0.2,0x3a3a40,0,0.3,-1.12);
-      bx(g,0.22,0.1,0.05,0xfff0b0,-0.42,0.52,1.12); bx(g,0.22,0.1,0.05,0xfff0b0,0.42,0.52,1.12);
+      [-0.42,0.42].forEach(function(hx){ var hl=bx(g,0.22,0.1,0.05,0xfff0b0,hx,0.52,1.12); hl.material=HEAD; o.heads=true; });
       bx(g,0.22,0.1,0.05,0xd8453a,-0.42,0.52,-1.12); bx(g,0.22,0.1,0.05,0xd8453a,0.42,0.52,-1.12);
       [[-0.66,0.7],[0.66,0.7],[-0.66,-0.7],[0.66,-0.7]].forEach(function(p){ var w=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.27,0.2,14),M(0x2a2a2e)); w.rotation.z=PI/2; var pv=new THREE.Group(); pv.position.set(p[0],0.27,p[1]); pv.add(w); g.add(pv); o.wheels.push(pv); });
       o.rider=null; }
@@ -223,15 +224,21 @@
       var d=Math.hypot(v.x-P.px,v.z-P.pz); if(d<TYPES[v.type].r+0.25){ launch(v,P); return true; } }
     return false; };
 
+  /* ───────── 경적: 달리는 차가 플레이어 가까이 지나가면 빵! ───────── */
+  var honkCD=0, AC=null;
+  function beep(){ try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); var t=AC.currentTime; [330,415].forEach(function(f){ var o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.06,t+0.02); g.gain.setValueAtTime(0.06,t+0.28); g.gain.linearRampToValueAtTime(0.0001,t+0.36); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+0.4); }); }catch(e){} }
+  function honk(dt,P){ honkCD-=dt; if(honkCD>0||TR.riding||TR.flying) return;
+    for(var i=0;i<TR.V.length;i++){ var v=TR.V[i]; if(v.type!=='car'||v.taken||v.speed<3) continue; var d=Math.hypot(v.x-P.px,v.z-P.pz); if(d<3.6&&d>1.3){ honkCD=4; beep(); toast('🚗 빵빵!'); return; } } }
+
   /* ───────── 모듈 ───────── */
   G3.register('traffic',{
     build:function(G3){
-      THREE=G3.THREE; root=new THREE.Group(); root.name='traffic'; G3.scene.add(root);
+      THREE=G3.THREE; root=new THREE.Group(); root.name='traffic'; G3.scene.add(root); HEAD=G3.mat(0xfff0b0,{roughness:0.3}); HEAD.emissive=new THREE.Color(0xfff0b0); HEAD.emissiveIntensity=0.1;
       try{ buildRoutes(); seed(); ready=TR.V.length>0; }catch(e){ console.warn('[traffic] build',e); }
     },
     update:function(dt,G3){
       if(!ready) return; if(dt>0.1) dt=0.1; var P=G3.state().P;
-      updateVehicles(dt,P); stepEj(dt);
+      updateVehicles(dt,P); stepEj(dt); if(HEAD) HEAD.emissiveIntensity=0.1+1.6*Math.max(0,Math.min(1,(G3b.night()-0.25)/0.5)); honk(dt,P);
     }
   });
 })();

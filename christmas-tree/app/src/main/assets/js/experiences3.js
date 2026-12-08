@@ -139,3 +139,25 @@ EXP.reg({id:'read',match:/^(library|dx_libann.*|skku|skkuhall|museum|dongtan_caf
     g.globalAlpha=fade; g.fillStyle='#6a3a2a'; g.font=fontKR(24,'800'); g.textAlign='center'; g.fillText(TALES[bi][0],W/2,y+44); g.fillStyle='#4a3a2a'; g.font=fontKR(19,'600'); g.textAlign='left'; lines.forEach(function(l,i){ g.fillText(l,x+34,y+90+i*34); }); g.globalAlpha=1; });
 }});
 })();
+/* ═════════ 🎬 영화관 ═════════ */
+(function(){
+var PI=Math.PI;
+function fontKR(px,w){ return (w||'700')+' '+px+'px "Noto Sans KR","Noto Color Emoji",system-ui,sans-serif'; }
+EXP.reg({id:'cinema',match:/^(cgv|dx_clubs.*|nm_hall|townhall)$/,label:'🎬 영화 보기',open:function(done){
+  var o=EXP.overlay('#05050a'), cv=document.createElement('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%'; o.appendChild(cv);
+  var g=cv.getContext('2d'), W=0,H=0, alive=true, film=0, t0=performance.now()/1000;
+  function fit(){ var d=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*d; cv.height=H*d; g.setTransform(d,0,0,d,0,0); } fit(); window.addEventListener('resize',fit);
+  var top=document.createElement('div'); top.style.cssText='position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;gap:8px'; o.appendChild(top);
+  function close(){ alive=false; window.removeEventListener('resize',fit); try{ document.body.removeChild(o); }catch(e){} done(); }
+  top.appendChild(EXP.btn('🎞 다음 영화',null,function(){ film=(film+1)%3; t0=performance.now()/1000; })); top.appendChild(EXP.btn('✕ 나가기',null,close));
+  var title=['달 위의 고양이','바다로 간 우체부','별 모으는 곰'];
+  (function f(){ if(!alive) return; requestAnimationFrame(f); var t=performance.now()/1000-t0; g.fillStyle='#05050a'; g.fillRect(0,0,W,H);
+    var sw=Math.min(W*0.86,H*0.86*1.78), sh=sw/1.78, sx=(W-sw)/2, sy=H*0.1; g.save(); g.beginPath(); g.rect(sx,sy,sw,sh); g.clip(); g.translate(sx,sy);
+    if(film===0){ g.fillStyle='#10163a'; g.fillRect(0,0,sw,sh); for(var i=0;i<40;i++){ g.fillStyle='rgba(255,255,255,'+(0.4+0.4*Math.sin(t*2+i))+')'; g.fillRect((i*73)%sw,(i*41)%(sh*0.7),2,2); } g.fillStyle='#f6efd2'; g.beginPath(); g.arc(sw*0.5,sh*0.95,sh*0.55,PI,0); g.fill(); g.font=fontKR(sh*0.22,'400'); g.textAlign='center'; g.fillText('🐈',sw*0.5+Math.sin(t*0.6)*sw*0.2,sh*0.45+Math.abs(Math.sin(t*1.8))*-12); g.fillText('🚀',((t*0.08)%1.2)*sw,sh*0.2); }
+    else if(film===1){ var gr=g.createLinearGradient(0,0,0,sh); gr.addColorStop(0,'#ffd8a0'); gr.addColorStop(0.55,'#ff9a7a'); gr.addColorStop(0.56,'#2a7ab0'); gr.addColorStop(1,'#0a3a6a'); g.fillStyle=gr; g.fillRect(0,0,sw,sh); g.font=fontKR(sh*0.2,'400'); g.textAlign='center'; g.fillText('⛵',((t*0.07)%1.2-0.1)*sw,sh*0.55+Math.sin(t*2)*6); g.fillText('✉️',sw*0.5+Math.sin(t)*sw*0.3,sh*0.25+Math.cos(t*1.3)*20); g.fillText('🐦',((t*0.1+0.5)%1.2)*sw,sh*0.15); }
+    else { g.fillStyle='#14283a'; g.fillRect(0,0,sw,sh); g.fillStyle='#2a4a3a'; g.fillRect(0,sh*0.75,sw,sh); g.font=fontKR(sh*0.2,'400'); g.textAlign='center'; g.fillText('🐻',sw*0.3+Math.sin(t*0.7)*sw*0.1,sh*0.72); for(var k=0;k<5;k++){ var u=((t*0.25+k*0.2)%1); g.fillText('⭐',sw*(0.2+k*0.15),sh*(0.05+u*0.65)); } }
+    g.restore(); g.fillStyle='rgba(255,255,255,.7)'; g.font=fontKR(Math.min(20,W/20),'800'); g.textAlign='center'; g.fillText('🎬 '+title[film],W/2,sy+sh+36);
+    var gl=g.createRadialGradient(W/2,sy+sh/2,10,W/2,sy+sh/2,sw*0.7); gl.addColorStop(0,'rgba(255,255,255,.05)'); gl.addColorStop(1,'rgba(0,0,0,.6)'); g.fillStyle=gl; g.fillRect(0,0,W,H);
+    g.fillStyle='#14141c'; for(var r=0;r<3;r++) for(var c=0;c<9;c++){ g.beginPath(); g.arc(W*(0.1+c*0.1),H*(0.9+r*0.04),14,PI,0); g.fill(); } })();
+}});
+})();

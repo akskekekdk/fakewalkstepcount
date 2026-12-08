@@ -100,7 +100,7 @@
       var xg=Math.cos(b)*Math.cos(l), yg=Math.cos(b)*Math.sin(l), zg=Math.sin(b);
       var xe=GR[0][0]*xg+GR[0][1]*yg+GR[0][2]*zg, ye=GR[1][0]*xg+GR[1][1]*yg+GR[1][2]*zg, ze=GR[2][0]*xg+GR[2][1]*yg+GR[2][2]*zg;
       FAINT.push({ra:((Math.atan2(ye,xe)/D2R/15)%24+24)%24, dec:Math.asin(ze)/D2R, m:3.4+R()*3.4, glow:onBand&&R()<0.07, tw:R()*6}); }
-    var t0=new Date(), offH=0, A0=180*D2R, a0=42*D2R, fov=60, sel=-1, showLines=true, showNames=true, meteors=[], tw=0, alive=true, lastT=performance.now();
+    var flow=0, t0=new Date(), offH=0, A0=180*D2R, a0=42*D2R, fov=60, sel=-1, showLines=true, showNames=true, meteors=[], tw=0, alive=true, lastT=performance.now();
     // 처음 시각이 낮이면 밤 시각으로(천문대 돔은 늘 밤)
     function now(){ return new Date(t0.getTime()+offH*3600000+(performance.now()-lastT0)*0); }
     var lastT0=performance.now();
@@ -128,6 +128,7 @@
     var lab=document.createElement('span'); lab.style.cssText='color:#cfe0ff;font:600 12px system-ui'; lab.textContent='🔭 배율'; bar.appendChild(lab); bar.appendChild(zoomSl);
     bar.appendChild(EXP.btn('별자리선',null,function(){ showLines=!showLines; }));
     bar.appendChild(EXP.btn('이름',null,function(){ showNames=!showNames; }));
+    bar.appendChild(EXP.btn('⏩ 시간 흐르기',null,function(){ flow=flow?0:1; this.style.background=flow?'rgba(90,106,216,.9)':''; }));
     bar.appendChild(EXP.btn('−1시간',null,function(){ offH-=1; })); bar.appendChild(EXP.btn('지금',null,function(){ offH=0; })); bar.appendChild(EXP.btn('+1시간',null,function(){ offH+=1; }));
     bar.appendChild(EXP.btn('🎯 북극성',null,function(){ var l=lst(now(),LON), h=eqToHor(ST[BYN['북극성']][0],ST[BYN['북극성']][1],l,LAT); A0=h[0]; a0=clamp(h[1],0,89*D2R); }));
     bar.appendChild(EXP.btn('🌙 달',null,function(){ var d=now(), m=moonPos(d), h=eqToHor(m.ra,m.dec,lst(d,LON),LAT); if(h[1]>-5*D2R){ A0=h[0]; a0=clamp(h[1],0,89*D2R); } else toast('달은 지금 지평선 아래에 있어요'); }));
@@ -146,7 +147,7 @@
 
     function frame(){
       if(!alive) return; requestAnimationFrame(frame);
-      var tNow=performance.now(), dt=Math.min(0.1,(tNow-lastT)/1000); lastT=tNow; tw+=dt;
+      var tNow=performance.now(), dt=Math.min(0.1,(tNow-lastT)/1000); lastT=tNow; tw+=dt; if(flow) offH+=dt*0.25;
       var d=now(), L=lst(d,LON), f=(H/2)/Math.tan(fov*D2R/2), V=view(d), i;
       // 하늘 배경: 천정은 짙은 남색, 지평선 쪽은 살짝 밝게
       var gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#01020a'); gr.addColorStop(1,'#0a1030'); g.fillStyle=gr; g.fillRect(0,0,W,H);

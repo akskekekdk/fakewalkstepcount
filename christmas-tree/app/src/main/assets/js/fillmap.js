@@ -53,11 +53,11 @@ G3.register('fillmap',{ build:function(G){
     if(d.style==='cube'){ d.hw=2.4; d.hd=2.4; } if(hash(k*29+1)>.6) d.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k%4]; if(hash(k*31+2)>.7) d.opt.lamp=1; if(hash(k*37+3)>.75) d.opt.garden=1; if(hash(k*41+4)>.8) d.opt.chim=1;
     d.at=[c2[0],c2[1]]; BL.add(d); try{ T2.reserve(c2[0],c2[1],r2); }catch(e){} bl.push([c2[0],c2[1]]); nb++; }
   /* 2b) 큰 풀밭 메우기: 가장 넓게 비어 있는 곳부터 차례로 건물을 세워, 초록 빈터가 한곳에 크게 남지 않게 고르게 분산 */
-  (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=T3.maxX-8, Z0=6, Z1=330, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];
+  (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=T3.maxX-8, Z0=6, Z1=T3.maxZ-8, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];
     allReserved().forEach(function(q){ obs.push([q[0],q[1],q[2]]); }); (window.BLD_REG||[]).forEach(function(b){ obs.push([b.x,b.z,Math.max(b.hw,b.hd)+2.5]); }); ((window.RIDE&&RIDE.stops)||[]).forEach(function(q){ obs.push([q.x,q.z,1.5]); });
-    var mx=0; for(var iz=0;iz<nz;iz++) for(var ix=0;ix<nx;ix++){ var x=X0+ix*ST, z=Z0+iz*ST, m=1e9; for(var o=0;o<obs.length;o++){ var q=obs[o], dx=x-q[0], dz=z-q[1]; if(Math.abs(dx)>60||Math.abs(dz)>60) continue; var d=Math.sqrt(dx*dx+dz*dz)-q[2]; if(d<m) m=d; } clr[iz*nx+ix]=m; }
-    var TH=13, extra=0, guard=0;
-    while(extra<150&&guard++<2000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
+    var mx=0; for(var iz=0;iz<nz;iz++) for(var ix=0;ix<nx;ix++){ var x=X0+ix*ST, z=Z0+iz*ST, m=1e9; for(var o=0;o<obs.length;o++){ var q=obs[o], dx=x-q[0], dz=z-q[1]; if(Math.abs(dx)>60||Math.abs(dz)>60) continue; var d=Math.sqrt(dx*dx+dz*dz)-q[2]; if(d<m) m=d; } clr[iz*nx+ix]=(COL.inWater(x,z)||COL.inWater(x+4,z)||COL.inWater(x-4,z)||COL.inWater(x,z+4)||COL.inWater(x,z-4))?-1:Math.min(m,60); }
+    var TH=14, extra=0, guard=0;
+    while(extra<200&&guard++<4000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
       var px=X0+(bi%nx)*ST, pz=Z0+Math.floor(bi/nx)*ST, k2=nb, hwv2=2.1+hash(k2*3+9)*.9, hdv2=1.9+hash(k2*5+4)*.8, r3=Math.max(hwv2,hdv2)+2.2;
       if(!clear(px,pz,r3)){ clr[bi]=-1; continue; }
       var ct2=CAT[ci%CAT.length]; ci++;
@@ -65,7 +65,18 @@ G3.register('fillmap',{ build:function(G){
       if(d2.style==='cube'){ d2.hw=2.4; d2.hd=2.4; } if(hash(k2*29+1)>.6) d2.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k2%4]; if(hash(k2*37+3)>.5) d2.opt.garden=1; if(hash(k2*31+2)>.6) d2.opt.lamp=1;
       d2.at=[px,pz]; BL.add(d2); try{ T2.reserve(px,pz,r3); }catch(e){} nb++; extra++;
       for(var jz=Math.max(0,Math.floor((pz-r3-60-Z0)/ST));jz<=Math.min(nz-1,Math.ceil((pz+r3+60-Z0)/ST));jz++) for(var jx=Math.max(0,Math.floor((px-r3-60-X0)/ST));jx<=Math.min(nx-1,Math.ceil((px+r3+60-X0)/ST));jx++){ var dd=Math.hypot(X0+jx*ST-px,Z0+jz*ST-pz)-r3; if(dd<clr[jz*nx+jx]) clr[jz*nx+jx]=dd; } }
-    window.__fill2=extra; })();
+    window.__fill2=extra;
+    /* 2c) 남은 빈터에는 숲·바위 무리를 심어 지형 밀도도 비슷하게 맞춘다 (나무 둥치는 충돌) */
+    var tg=0, groves=0; var gg=grp(root); gg.name='fm_groves';
+    function grove(px,pz,k){ var n=4+Math.floor(hash(k*7+1)*4); for(var i=0;i<n;i++){ var a=hash(k*13+i*5+2)*PI*2, rr=1+hash(k*17+i*3+4)*3.4, tx=px+Math.cos(a)*rr, tz=pz+Math.sin(a)*rr; if(COL.inWater(tx,tz)) continue; var gy=window.GH?GH(tx,tz):0, sc=.8+hash(k*19+i*11+6)*.7, kind=hash(k*23+i*7+3);
+        if(kind<.62){ cy(gg,M(0x6a4a2a),tx,gy+.7*sc,tz,.13*sc,1.4*sc); sp(gg,M([0x4aa84e,0x3f9a5a,0x5ab85a,0x6ab04a][i%4]),tx,gy+1.7*sc,tz,.85*sc,.8*sc,.85*sc); sp(gg,M(0x5ac060),tx+.15,gy+2.15*sc,tz,.55*sc,.5*sc,.55*sc); COL.circle(tx,tz,.3); }
+        else if(kind<.82){ sp(gg,M(0x4aa04a),tx,gy+.3*sc,tz,.6*sc,.4*sc,.6*sc); sp(gg,M([0xf06a9a,0xf0d040,0xffffff,0xb08af0][i%4]),tx+.2,gy+.55*sc,tz,.12,.12,.12); }
+        else { sp(gg,M(0x8d8d95),tx,gy+.25*sc,tz,.5*sc,.32*sc,.45*sc); COL.circle(tx,tz,.4*sc); } }
+      try{ T2.reserve(px,pz,4.2); }catch(e){} }
+    var TG=8.5; while(groves<300&&tg++<4000){ var bi2=-1, bv2=TG; for(var i4=0;i4<clr.length;i4++){ if(clr[i4]>bv2){ bv2=clr[i4]; bi2=i4; } } if(bi2<0) break;
+      var qx=X0+(bi2%nx)*ST, qz=Z0+Math.floor(bi2/nx)*ST; if(!clear(qx,qz,3.4)){ clr[bi2]=-1; continue; } grove(qx,qz,groves); groves++;
+      for(var kz=Math.max(0,Math.floor((qz-70-Z0)/ST));kz<=Math.min(nz-1,Math.ceil((qz+70-Z0)/ST));kz++) for(var kx=Math.max(0,Math.floor((qx-70-X0)/ST));kx<=Math.min(nx-1,Math.ceil((qx+70-X0)/ST));kx++){ var d5=Math.hypot(X0+kx*ST-qx,Z0+kz*ST-qz)-4.2; if(d5<clr[kz*nx+kx]) clr[kz*nx+kx]=d5; } }
+    try{ CG.bake(gg); }catch(e){} window.__fill3=groves; })();
   window.__fill={landmarks:placed.length,buildings:nb};
   /* 3) 지역 사이 물길 */ var gaps=[[743,759],[901,917],[458,467]]; gaps.forEach(function(g2){ var wp=new T.Mesh(new T.PlaneGeometry(160,g2[1]-g2[0],8,Math.max(2,Math.ceil((g2[1]-g2[0])/6))),G.mat(0x4a8ac8,{roughness:.2})); wp.rotation.x=-PI/2; wp.position.set(0,.06,(g2[0]+g2[1])/2); root.add(wp); COL.water(function(x,z){ return z>g2[0]&&z<g2[1]; }); });
 }, update:function(dt,G){ if(!this._r) return; this._r.visible=G.state().MODE==='hub'; if(FERRIS) FERRIS.rotation.z+=dt*.12, FERRIS.children.forEach(function(c){ if(c.userData&&c.userData.gond){ c.rotation.z=-FERRIS.rotation.z; } }); } });

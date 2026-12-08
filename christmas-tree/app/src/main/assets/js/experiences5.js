@@ -46,4 +46,13 @@ EXP.reg({id:'train',match:/^(ktx_to_.*|bus|busstop2?|taxi\d|srt)$/,label:'🚄 �
     g.strokeStyle='#333'; g.lineWidth=3; g.beginPath(); g.moveTo(0,H*0.64); for(var q=0;q<=W;q+=20) g.lineTo(q,H*0.64+Math.sin(q*0.01+off*0.002)*4); g.stroke();
     g.strokeStyle='#2a2a30'; g.lineWidth=40; g.strokeRect(10,10,W-20,H-20); g.fillStyle='rgba(255,255,255,.75)'; g.font=fontKR(Math.min(16,W/22),'700'); g.textAlign='center'; g.fillText('시속 '+Math.round(spd*0.5)+' km  (좌우로 끌어 속도 조절)',W/2,H*0.14); });
 }});
+
+EXP.reg({id:'skyview',match:/^(dsr_.*|cjtower|dx_cablecar|yeosu_cable.*|yeosu_view.*|yeosu_expo|balloon|dx_pavilion|dx_southgate)$/,label:'🏙️ 전망 보기',open:function(done){
+  var S=ov('🏙️ 전망 — 끌어서 둘러보고, 위아래로 시간대 변경','#101830',done), g=S.g, yaw=0, tod=0.5, lx=null, ly=null, bl=[], lights=[]; for(var i=0;i<60;i++) bl.push({x:i*70,w:40+Math.random()*50,h:60+Math.random()*200,s:Math.random()});
+  var cv=g.canvas; cv.addEventListener('pointerdown',function(e){ lx=e.clientX; ly=e.clientY; }); cv.addEventListener('pointermove',function(e){ if(lx===null) return; yaw+=(e.clientX-lx); tod=Math.max(0,Math.min(1,tod-(e.clientY-ly)*0.002)); lx=e.clientX; ly=e.clientY; }); cv.addEventListener('pointerup',function(){ lx=null; });
+  S.loop(function(dt,t){ var W=S.W,H=S.H, n=1-Math.abs(tod-0.5)*2; var d=Math.max(0,Math.min(1,tod<0.5?tod*2:2-tod*2)); var sky=g.createLinearGradient(0,0,0,H); var k=tod; var c1=k<0.25?'#0a1030':k<0.45?'#f08a50':k<0.75?'#7ac0f0':'#0a1030'; var c2=k<0.25?'#1a2a50':k<0.45?'#ffd090':k<0.75?'#d8eefc':'#1a2a50'; sky.addColorStop(0,c1); sky.addColorStop(1,c2); g.fillStyle=sky; g.fillRect(0,0,W,H);
+    var dark=(k<0.25||k>0.75); if(dark){ g.fillStyle='#fff'; for(var s=0;s<50;s++) g.fillRect((s*97+yaw*0.1)%W,(s*53)%(H*0.5),2,2); }
+    var tot=60*70; for(var l=0;l<3;l++){ var par=0.5+l*0.4, col=dark?'rgb('+(14+l*8)+','+(18+l*8)+','+(40+l*10)+')':'rgb('+(110+l*30)+','+(130+l*28)+','+(160+l*20)+')'; for(var i=0;i<60;i++){ var b=bl[(i+l*7)%60], x=(((b.x*(1+l*0.3))+yaw*par)%tot+tot)%tot-100, h=b.h*(0.6+l*0.35), y=H*0.88-l*H*0.04-h; g.fillStyle=col; g.fillRect(x,y,b.w,h+H); if(dark&&l>0){ g.fillStyle='rgba(255,220,120,.8)'; for(var w=0;w<h/22;w++) if(((i*7+w*13)%5)>1) g.fillRect(x+6+((w*17)%Math.max(8,b.w-14)),y+8+w*20,4,6); } } }
+    g.fillStyle='rgba(255,255,255,.8)'; g.font=fontKR(Math.min(16,W/22),'700'); g.textAlign='center'; g.fillText((k<0.25?'🌙 밤':k<0.45?'🌇 노을':k<0.75?'☀️ 낮':'🌙 밤')+' · 끌어서 돌아보기',W/2,H*0.14); });
+}});
 })();

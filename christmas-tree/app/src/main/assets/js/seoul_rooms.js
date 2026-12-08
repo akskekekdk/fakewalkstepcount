@@ -43,7 +43,7 @@ function room(S){ var id=S.id; ST[id]=S.st||[]; if(S.story) STORY[id]={t:S.story
     g.userData.update=function(dt){ dt=dt||.016; t+=dt; if(cr) cr(dt); pf(dt); if(S.tick) S.tick(t,dt); }; return g; }; R[id]._xw=1; }
 function B(g,w,hh,d,c,x,y,z){ return XK.bx(g,w,hh,d,c,x,y,z); }
 var EAT=function(o){ return function(){ CG.eat(o); }; };
-function need(n){ if(AX.A().bells<n){ toast('벨이 부족해요 🔔'); return false; } gain(-n); return true; }
+function need(n){ return true; }
 function pad2(n){ return n<10?'0'+n:''+n; }
 
 /* ═════════ 🏙️ 롯데월드타워 ═════════ */

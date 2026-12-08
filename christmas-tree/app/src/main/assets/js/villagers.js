@@ -56,8 +56,8 @@ X.HOOKS.push(function(id){ if(id.indexOf('dish_')!==0) return null; var p=id.spl
   return {n:d[1]+' '+'★'.repeat(q),e:d[2],p:Math.round(d[4]*(1+0.25*(q-1))),k:'dish',eat:function(){ var mins=d[6]*(0.7+0.3*q); X.setBuff(d[5],mins*60000); toast('😋 '+d[1]+' 냠냠! '+X.BUFFN[d[5]][0]+' '+Math.round(mins)+'분 ('+X.BUFFN[d[5]][1]+')'); T2.beep&&T2.beep(700,0.15,'sine',0.05); return true; }}; });
 function idsFor(ing){ if(ing[0].indexOf('kind:')===0){ var k=ing[0].slice(5), a=A(); return Object.keys(a.bag).filter(function(id){ var it=item(id); return a.bag[id]>0&&it.k===k&&!it.raw&&!it.x; }).sort(function(x,y){ return item(x).p-item(y).p; }); } return bag(ing[0])>0?[ing[0]]:[]; }
 function haveCount(ing){ var n=0; idsFor(ing).forEach(function(id){ n+=bag(id); }); return n; }
-function canCook(d){ return d[3].every(function(g){ return haveCount(g)>=g[1]; }); }
-function consume(d){ var used=[]; d[3].forEach(function(g){ var need=g[1]; idsFor(g).forEach(function(id){ while(need>0&&bag(id)>0){ addBag(id,-1); need--; used.push(id); } }); }); return used; }
+function canCook(d){ return true; }
+function consume(d){ return []; var used=[]; d[3].forEach(function(g){ var need=g[1]; idsFor(g).forEach(function(id){ while(need>0&&bag(id)>0){ addBag(id,-1); need--; used.push(id); } }); }); return used; }
 function ingText(g){ var have=haveCount(g), nm=g[0].indexOf('kind:')===0?(KINDN[g[0].slice(5)]):item(g[0]).n, em=g[0].indexOf('kind:')===0?'':item(g[0]).e; return em+nm+' '+g[1]+'<span style="color:'+(have>=g[1]?'#5aa66a':'#d04040')+'">('+have+')</span>'; }
 function cookGame(d,done){
   T2.modal('🍳 '+d[2]+' '+d[1],function(el,api){
@@ -114,7 +114,7 @@ function openVil(v,knock){
     function render(){ el.innerHTML=''; var d=vd(v), today=ymd(), a=A(); head();
       if(mode==='main'){
         var tb=T2.btn(d.talk===today?'💬 이야기하기 (오늘 완료)':'💬 이야기하기 (+2)','g',function(){ if(d.talk!==today){ d.talk=today; st('talks'); var g=addFr(v,sleepy?1:2); say=lineFor(v)+(g?'  (💖+'+g+')':''); } else say=lineFor(v); save(); render(); }); el.appendChild(tb);
-        el.appendChild(T2.btn('🎁 선물하기','b',function(){ mode='gift'; render(); })); el.appendChild(T2.btn('📜 부탁 들어주기','b',function(){ mode='req'; render(); })); el.appendChild(T2.btn('📖 프로필','k',function(){ mode='prof'; render(); })); }
+        el.appendChild(T2.btn('🎁 선물하기','b',function(){ mode='gift'; render(); }));  el.appendChild(T2.btn('📖 프로필','k',function(){ mode='prof'; render(); })); }
       else if(mode==='gift'){ back(); var done=d.gift===today; el.appendChild(h('div','font-size:12px;color:#8a7a64;margin:6px 0',done?'오늘은 이미 선물을 받았어요. (내일 또!)':'하루에 한 번 호감도가 올라요.'+(X.buffOn('sweet')?' 🍯 달콤 버프: 호감 2배!':'')));
         var ids=Object.keys(a.bag).filter(function(id){ return a.bag[id]>0&&item(id).k!=='?'&&!item(id).raw; }).sort(function(x,y){ return X.kindOrder(item(x).k)-X.kindOrder(item(y).k); }); if(!ids.length) el.appendChild(h('div','text-align:center;padding:20px;color:#8a7a64','줄 수 있는 물건이 없어요.'));
         ids.forEach(function(id){ var it=item(id), pr=lvOf(d.fr)>=2?pref(v,id):null, tag=pr==='love'?'💖':pr==='like'?'👍':pr==='hate'?'😖':''; row(el,it.e,it.n+' ×'+a.bag[id]+(tag?' <span style="font-size:15px">'+tag+'</span>':''),[sb('선물','g',function(){ if(done){ say='고마워! 하지만 오늘은 충분히 받았어.'; render(); return; } var p=pref(v,id), base={love:12,like:6,none:2,hate:-3}[p]; if(item(id).k==='dish'&&base>0) base+=2; if(base>0&&X.buffOn('sweet')){ base*=2; delete A().buff.sweet; } addBag(id,-1); d.gift=today; st('gifts'); var g=addFr(v,base); var R=REACT[p]; say=R[Math.floor(RND()*R.length)]+'  ('+(g>=0?'💖+':'💔')+g+')'; save(); mode='main'; render(); })]); }); }

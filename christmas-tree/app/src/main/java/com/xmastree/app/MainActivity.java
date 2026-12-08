@@ -13,8 +13,12 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import androidx.webkit.WebViewAssetLoader;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -49,8 +53,19 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(0xFF070B18);
         web.addJavascriptInterface(new Bridge(), "AndroidApp");
 
+        // 에셋을 https://appassets.androidplatform.net 로 제공 → 보안 컨텍스트에서 WebCrypto 복호화 가능
+        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+        });
+
         setContentView(web);
-        web.loadUrl("file:///android_asset/index.html");
+        web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
 
         hideSystemUi();
 
@@ -121,8 +136,8 @@ public class MainActivity extends Activity {
 
     private void promptUpdate(final Updater.Release r, String cur) {
         String notes = r.notes == null ? "" : r.notes.trim();
-        if (notes.length() > 240) notes = notes.substring(0, 240) + "…";
-        String msg = "현재 v" + cur + " → 새 버전 v" + r.version + "\n\n" + notes;
+        if (notes.length() > 900) notes = notes.substring(0, 900) + "…";
+        String msg = "현재 v" + cur + " → 새 버전 v" + r.version + "\n\n" + (notes.isEmpty() ? "수정 내용이 등록되지 않았어요." : notes);
         new AlertDialog.Builder(this)
                 .setTitle("🎄 새 버전이 있어요")
                 .setMessage(msg)

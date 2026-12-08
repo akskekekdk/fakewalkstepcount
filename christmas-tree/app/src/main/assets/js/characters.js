@@ -237,12 +237,12 @@ G3.register('characters', {
       }
 
       // 절대 월드 배치(발=y0). 걷기 바운스 + 아이들 호흡.
-      g.position.x=s.px;
-      g.position.z=s.pz;
+      g.position.x=s.px+(s.xoff||0);
+      g.position.z=s.pz+(s.zoff||0);
       var bounce;
       if(s.moving){ bounce=Math.abs(Math.sin(s.bob))*0.035; }
       else { bounce=Math.sin(performance.now()*0.002 + (k.length))*0.006; }
-      g.position.y=bounce;
+      g.position.y=bounce+(s.yoff||0)+(window.GH?GH(s.px,s.pz):0);
 
       // 바라보는 방향: 정면은 카메라(-z) 쪽 유지하되 dir 로 살짝 비틂.
       var isDog=(k==='D3');
@@ -251,7 +251,9 @@ G3.register('characters', {
       g.rotation.y=this._yaw[k];
 
       // 걷기 애니메이션
-      var sw = s.moving ? Math.sin(s.bob) : 0;
+      var sw = (s.moving&&!s.carried) ? Math.sin(s.bob) : 0;
+      if(s.carried&&!isDog){ c.legL.rotation.x=0.9; c.legR.rotation.x=0.9; c.armL.rotation.x=-1.1; c.armR.rotation.x=-1.1; continue; }
+      if(s.carried&&isDog){ continue; }
       if(isDog){
         // 트롯: 대각선 다리 동위상
         var a=sw*0.6;
@@ -267,6 +269,14 @@ G3.register('characters', {
         c.armL.rotation.x = -la*0.8;
         c.armR.rotation.x =  la*0.8;
       }
+    }
+    // 업어달라하기: 여자는 남자(파랑) 등에, 강아지는 여자 등에 — 남자의 위치·방향·출렁임을 그대로 따라 한 몸처럼 이동
+    if(data.P && data.P.carried && this._chars.M3 && this._chars.P && this._chars.D3){
+      var mg=this._chars.M3.group, wg=this._chars.P.group, dg=this._chars.D3.group, yw=mg.rotation.y, sy=Math.sin(yw), cy=Math.cos(yw);
+      var zo=data.P.zoff||0.2, yo=data.P.yoff||0.5;
+      wg.position.set(mg.position.x+sy*zo, mg.position.y+yo, mg.position.z+cy*zo); wg.rotation.y=yw;
+      var dz2=(data.D3.zoff||0.42)-zo, dy2=(data.D3.yoff||1.0)-yo;
+      dg.position.set(wg.position.x+sy*dz2, wg.position.y+dy2, wg.position.z+cy*dz2); dg.rotation.y=yw;
     }
   }
 });

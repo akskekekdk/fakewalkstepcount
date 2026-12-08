@@ -213,7 +213,7 @@ R.nightmarket=function(G3,Kit){
     chick:{n:['大雞排','대왕 닭튀김 · Giant Chicken'],bg:'#c9791b',fg:'#fff4d0',body:0xe0a24a},
     fry:{n:['鹽酥雞','옌수지 · Salty Chicken'],bg:'#a83232',fg:'#fff0c0',body:0xd36a5a},
     oyster:{n:['蚵仔煎','굴전 · Oyster Omelet'],bg:'#1f5f85',fg:'#e8fbff',body:0x5aa0c4},
-    saus:{n:['烤香腸','대만 소시지 · Sausage'],bg:'#8b2a1a',fg:'#ffe2a0',body:0xc8613f}};
+    saus:{n:['烤香腸','스린 소시지 · Sausage'],bg:'#8b2a1a',fg:'#ffe2a0',body:0xc8613f}};
   function stall(x,z,ry,w,kind){
     var s=grp(g,x,0,z,ry),D=NM[kind];
     bx(s,w,.55,.28,D.body,0,.275,0);bx(s,w+.05,.04,.33,0xe9dcc4,0,.57,.01);

@@ -125,17 +125,23 @@ object Updater {
             }
         }
         val id = installer.createSession(params)
-        installer.openSession(id).use { s ->
-            s.openWrite("PhotoClean.apk", 0, apk.length()).use { out ->
-                apk.inputStream().use { it.copyTo(out) }
-                s.fsync(out)
+        try {
+            installer.openSession(id).use { s ->
+                s.openWrite("PhotoClean.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out) }
+                    s.fsync(out)
+                }
+                val intent = Intent(context, MainActivity::class.java).setAction(ACTION_INSTALL_STATUS)
+                val pi = PendingIntent.getActivity(
+                    context, id, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                s.commit(pi.intentSender)
             }
-            val intent = Intent(context, MainActivity::class.java).setAction(ACTION_INSTALL_STATUS)
-            val pi = PendingIntent.getActivity(
-                context, id, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            s.commit(pi.intentSender)
+        } catch (e: Exception) {
+            // 실패한 설치 세션이 남지 않도록 정리
+            runCatching { installer.abandonSession(id) }
+            throw e
         }
     }
 }

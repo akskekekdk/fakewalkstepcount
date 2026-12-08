@@ -154,21 +154,28 @@ public final class Updater {
         }
         int id = installer.createSession(params);
         PackageInstaller.Session s = installer.openSession(id);
-        OutputStream out = s.openWrite("xmas.apk", 0, apk.length());
-        InputStream in = new FileInputStream(apk);
         try {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) >= 0) out.write(buf, 0, n);
-            s.fsync(out);
+            OutputStream out = s.openWrite("xmas.apk", 0, apk.length());
+            InputStream in = new FileInputStream(apk);
+            try {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) >= 0) out.write(buf, 0, n);
+                s.fsync(out);
+            } finally {
+                out.close(); in.close();
+            }
+            Intent intent = new Intent(ctx, MainActivity.class).setAction(ACTION_INSTALL_STATUS);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE;
+            PendingIntent pi = PendingIntent.getActivity(ctx, id, intent, flags);
+            s.commit(pi.getIntentSender());
+        } catch (Exception e) {
+            // 실패한 설치 세션이 남지 않도록 정리
+            try { s.abandon(); } catch (Exception ignore) {}
+            throw e;
         } finally {
-            out.close(); in.close();
+            s.close();
         }
-        Intent intent = new Intent(ctx, MainActivity.class).setAction(ACTION_INSTALL_STATUS);
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE;
-        PendingIntent pi = PendingIntent.getActivity(ctx, id, intent, flags);
-        s.commit(pi.getIntentSender());
-        s.close();
     }
 
     static String readAll(InputStream in) throws Exception {

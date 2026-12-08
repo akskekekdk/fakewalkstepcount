@@ -1697,17 +1697,17 @@ class MainActivity : AppCompatActivity() {
                 topMargin = (14 * dp).toInt()
             })
         }
-        var cancelled = false
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle("새 버전 ${r.version}")
             .setView(box)
             .setCancelable(false)
-            .setNegativeButton("취소") { _, _ -> cancelled = true }
+            .setNegativeButton("취소") { _, _ -> cancelled.set(true) }
             .show()
         io.execute {
             var lastPost = 0L
             val result = runCatching {
-                val file = Updater.download(this, r, { cancelled }) { got, total ->
+                val file = Updater.download(this, r, { cancelled.get() }) { got, total ->
                     val now = System.currentTimeMillis()
                     if (now - lastPost > 150 || got == total) {
                         lastPost = now

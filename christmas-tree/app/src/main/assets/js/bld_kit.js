@@ -64,6 +64,14 @@ function regRoom(d){ var th=TH[d.theme]||TH.shop, id=d.id; if(!STAMPED[id]){ STA
   RM.room({id:id,f:d.f||th.f,w:d.w||th.w,b:d.b||th.b,r:d.r||th.r,lc:th.lc,t:[d.name,d.sub||'',d.bg||'#3a3a52',d.col||'#ffe0a0'],story:d.story,who:who,B:{x0:-1.2,x1:1.2,z0:.5,z1:1.5},
     deco:function(g,X,S){ th.deco&&th.deco(g,X,S); if(d.deco) d.deco(g,X,S); },st:mkStations(d,id),link:d.link&&[d.link.kind,d.link.label,0x9a7040]});
   if(d.link) RM.link(id,d.link.to,d.link.kind,d.link.label); if(d.parent) RM.META[id]={parent:d.parent,spawn:[0,.9],backAt:d.link&&d.link.kind==='stairs'?[-1.35,1.5]:[1.35,1.5]}; }
+TH.cave={f:0x4a4658,w:0x5a5468,b:0x2a2832,r:0x3a3642,lc:0xb8a8ff,who:[['광부 돌이','광부','worker',['여기 수정이 반짝여요','헬멧은 꼭 써야 해요']],['탐험가 해나','탐험가','traveler',['박쥐가 날아다녀요','벽에서 빛이 나요']]],deco:function(g,X,S){ var c1=0xb870ff,i;
+  for(i=0;i<11;i++){ var sx=-2.2+i*.44+((i*7)%3)*.1, h=.4+((i*5)%4)*.16; X.cy(g,.17,.01,h,0x7a7688,sx,3.05-h/2,3.3-(i%3)*.9); }
+  [[-2.15,3.3],[2.15,3.3],[-2.2,2.0],[2.2,1.9],[0,3.4]].forEach(function(q,k){ var col=[0xb870ff,0x4adfff,0xff6ad0,0x6aff9a,0xffd04a][k]; X.M(X.CYLG(0,.17,.8+k*.08,5),X.EMI(col,col,.95),g,q[0],.4,q[1]); X.M(X.CYLG(0,.11,.5,5),X.EMI(col,col,.95),g,q[0]+.22,.25,q[1]-.1); X.light(g,col,.7,q[0],.8,q[1]-.3,4); });
+  [-.3,.9,1.7].forEach(function(x,k){ X.cy(g,.04,.05,.28,0xe8e0d0,x,.14,3.25); X.es(g,.17,[0x4aff9a,0xff6ad0,0x4adfff][k],x,.3,3.25,.9).scale.y=.6; });
+  X.cy(g,.9,.9,.05,0x2a6a9a,-2.0,.04,.9); X.es(g,.7,0x4ac8e8,-2.0,.07,.9,.6).scale.y=.08;
+  X.bx(g,1.0,.45,.7,0x6a4a30,2.0,.3,.9); X.cy(g,.16,.16,.1,0x2a2a2a,1.7,.12,.9); X.cy(g,.16,.16,.1,0x2a2a2a,2.3,.12,.9); X.sp(g,.2,0xd8a040,1.85,.62,.9,1.3,.6,1.0); X.sp(g,.16,0x6ad0ff,2.2,.6,.9,1,.8,1);
+  [-1,1].forEach(function(s){ X.cy(g,.04,.05,1.5,0x5a3a22,s*2.35,.9,2.0); X.es(g,.14,0xff8a2a,s*2.35,1.75,2.0,1.4); X.light(g,0xffa04a,1.1,s*2.2,1.9,2.0,6); });
+  X.board(g,2.0,.5,[['⛏️ 산 속 동굴 ⛏️',.2,'#ffe27a']],{bg:'#2a2838',bd:'#b8a8ff'},0,2.1,3.5,PI); }};
 T2.bld.room=regRoom; T2.bld.TH=TH; T2.bld.K=K;
 /* ── 외관 ── */
 function tiledRoof(g,x,y,z,w,d){ var bx=T2.bx; bx(g,0x3a3f46,x,y+.12,z,w+1.6,.22,d+1.4); bx(g,0x4a4f58,x,y+.34,z,w+.9,.2,d+.7); bx(g,0x5a606a,x,y+.52,z,w*.62,.2,d*.62); bx(g,0x3a3f46,x,y+.7,z,w*.7,.14,.34); }

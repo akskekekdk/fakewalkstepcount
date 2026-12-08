@@ -57,7 +57,7 @@ G3.register('fillmap',{ build:function(G){
     allReserved().forEach(function(q){ obs.push([q[0],q[1],q[2]]); }); (window.BLD_REG||[]).forEach(function(b){ obs.push([b.x,b.z,Math.max(b.hw,b.hd)+2.5]); }); ((window.RIDE&&RIDE.stops)||[]).forEach(function(q){ obs.push([q.x,q.z,1.5]); });
     var mx=0; for(var iz=0;iz<nz;iz++) for(var ix=0;ix<nx;ix++){ var x=X0+ix*ST, z=Z0+iz*ST, m=1e9; for(var o=0;o<obs.length;o++){ var q=obs[o], dx=x-q[0], dz=z-q[1]; if(Math.abs(dx)>60||Math.abs(dz)>60) continue; var d=Math.sqrt(dx*dx+dz*dz)-q[2]; if(d<m) m=d; } clr[iz*nx+ix]=(COL.inWater(x,z)||COL.inWater(x+4,z)||COL.inWater(x-4,z)||COL.inWater(x,z+4)||COL.inWater(x,z-4))?-1:Math.min(m,60); }
     var TH=14, extra=0, guard=0;
-    while(extra<200&&guard++<4000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
+    while(extra<330&&guard++<7000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
       var px=X0+(bi%nx)*ST, pz=Z0+Math.floor(bi/nx)*ST, k2=nb, hwv2=2.1+hash(k2*3+9)*.9, hdv2=1.9+hash(k2*5+4)*.8, r3=Math.max(hwv2,hdv2)+2.2;
       if(!clear(px,pz,r3)){ clr[bi]=-1; continue; }
       var ct2=CAT[ci%CAT.length]; ci++;
@@ -73,7 +73,7 @@ G3.register('fillmap',{ build:function(G){
         else if(kind<.82){ sp(gg,M(0x4aa04a),tx,gy+.3*sc,tz,.6*sc,.4*sc,.6*sc); sp(gg,M([0xf06a9a,0xf0d040,0xffffff,0xb08af0][i%4]),tx+.2,gy+.55*sc,tz,.12,.12,.12); }
         else { sp(gg,M(0x8d8d95),tx,gy+.25*sc,tz,.5*sc,.32*sc,.45*sc); COL.circle(tx,tz,.4*sc); } }
       try{ T2.reserve(px,pz,4.2); }catch(e){} }
-    var TG=8.5; while(groves<300&&tg++<4000){ var bi2=-1, bv2=TG; for(var i4=0;i4<clr.length;i4++){ if(clr[i4]>bv2){ bv2=clr[i4]; bi2=i4; } } if(bi2<0) break;
+    var TG=8.5; while(groves<430&&tg++<6000){ var bi2=-1, bv2=TG; for(var i4=0;i4<clr.length;i4++){ if(clr[i4]>bv2){ bv2=clr[i4]; bi2=i4; } } if(bi2<0) break;
       var qx=X0+(bi2%nx)*ST, qz=Z0+Math.floor(bi2/nx)*ST; if(!clear(qx,qz,3.4)){ clr[bi2]=-1; continue; } grove(qx,qz,groves); groves++;
       for(var kz=Math.max(0,Math.floor((qz-70-Z0)/ST));kz<=Math.min(nz-1,Math.ceil((qz+70-Z0)/ST));kz++) for(var kx=Math.max(0,Math.floor((qx-70-X0)/ST));kx<=Math.min(nx-1,Math.ceil((qx+70-X0)/ST));kx++){ var d5=Math.hypot(X0+kx*ST-qx,Z0+kz*ST-qz)-4.2; if(d5<clr[kz*nx+kx]) clr[kz*nx+kx]=d5; } }
     try{ CG.bake(gg); }catch(e){} window.__fill3=groves; })();

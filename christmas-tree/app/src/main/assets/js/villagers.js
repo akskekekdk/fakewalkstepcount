@@ -15,7 +15,7 @@ var VIL=[
  {id:'tosil',n:'토실',e:'🐰',sp:'토끼',pers:'엉뚱',body:0xf4f0f4,belly:0xffd8e4,acc:0xffd24a,ear:'long',tail:'fluff',fav:'museum',eve:'plaza',home:[15,6],roof:0xe8809a,wall:0xfff0f4,gift:'pot',love:['kind:flower','dish_tea*'],like:['seed_*','fruit'],hate:['bug_spider','bug_scorpion']},
  {id:'eunha',n:'은하',e:'🐱',sp:'고양이',pers:'시크',body:0x6a6a8a,belly:0xcfd4e8,acc:0xffe070,ear:'tri',tail:'long',fav:'port',eve:'museum',home:[16,24],roof:0x5a4a8a,wall:0xdcd8ee,gift:'lamp',love:['kind:fossil','dish_sushi*'],like:['kind:fish','bug_firefly'],hate:['weed','bug_ant']},
  {id:'yeoul',n:'여울',e:'🦊',sp:'여우',pers:'장난꾸러기',body:0xe88a3a,belly:0xfff0d8,acc:0x6bc060,ear:'tri',tail:'foxtail',fav:'odongdo',eve:'camp',home:[-2,30],roof:0x3a8a5a,wall:0xf6ead0,gift:'lantern',love:['kind:bug'],like:['dish_toast*','fruit'],hate:['stone','weed']},
- {id:'duiddung',n:'뒤뚱',e:'🐧',sp:'펭귄',pers:'느긋',body:0x3a4a6a,belly:0xf4f4f8,acc:0xff8a2a,ear:'none',tail:'none',fav:'port',eve:'plaza',home:[-24,16],roof:0x4aa8c8,wall:0xe6f4fa,gift:'umbrella',love:['shell','dish_ramen*','kind:fish'],like:['dish_stew*','clay'],hate:['weed','bug_mosquito']}
+ {id:'duiddung',n:'뒤뚱',e:'🐧',sp:'펭귄',pers:'느긋',body:0x3a4a6a,belly:0xf4f4f8,acc:0xff8a2a,ear:'none',tail:'none',fav:'port',eve:'plaza',home:[-24,27],roof:0x4aa8c8,wall:0xe6f4fa,gift:'umbrella',love:['shell','dish_ramen*','kind:fish'],like:['dish_stew*','clay'],hate:['weed','bug_mosquito']}
 ];
 var VM={}; VIL.forEach(function(v,i){ v.i=i; VM[v.id]=v; });
 var LVT=[0,15,45,90,150];

@@ -1184,7 +1184,16 @@ function roomBack(){ const mt=(window.ROOM_META||{})[MODE]; if(!mt||!mt.parent){
   const PT=(window.ROOM_PORTALS||{})[mt.parent]||[]; const q=PT.find(o=>o.to===MODE);
   let sx=0, sz=1.25; if(mt.backAt){ sx=mt.backAt[0]; sz=mt.backAt[1]; } else if(q){ const dx=0-q.x, dz=1.25-q.z, d=Math.hypot(dx,dz)||1, k=q.r+0.55; sx=q.x+dx/d*k; sz=q.z+dz/d*k; }
   gotoRoom(mt.parent,sx,sz); }
-function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; { const q=COL.resolve(ex,ez,0.3), q2=COL.resolve(q[0]+0.42,q[1]-0.5,0.2), q3=COL.resolve(q[0]-0.5,q[1]-0.12,0.24); P.px=q[0]; P.pz=q[1]; P.vx=0; P.vz=0; D3.px=q2[0]; D3.pz=q2[1]; M3.px=q3[0]; M3.pz=q3[1]; } } joy.active=false; spawnActors(false); setRoomUI(); }); }
+// 나올 때 위치: 물 위·다른 출입구 위(= 바로 재입장)가 아닌 가장 가까운 마른 땅을 찾는다
+function safeExitSpot(ex,ez,door){
+  const ok=(x,z)=>{ if(COL.inWater(x,z)) return false; const q=COL.resolve(x,z,0.3); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05) return false; const d=COL.doorAt(x,z); if(d) return false; return true; };
+  let q=COL.resolve(ex,ez,0.3); if(ok(q[0],q[1])) return q;
+  for(let rad=0.8; rad<=5; rad+=0.6){ const n=Math.max(8,Math.round(rad*7)); let best=null,bd=1e9;
+    for(let k=0;k<n;k++){ const a=k/n*Math.PI*2, x=ex+Math.cos(a)*rad, z=ez+Math.sin(a)*rad; if(!ok(x,z)) continue; if(door&&Math.hypot(x-door.x,z-door.z)<0.9) continue; const dd=Math.hypot(x-ex,z-ez)+Math.abs(a-Math.PI*1.5)*0.05; if(dd<bd){ bd=dd; best=[x,z]; } }
+    if(best) return best; }
+  return q;
+}
+function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; { const q=safeExitSpot(ex,ez,lastDoor), q2=COL.resolve(q[0]+0.42,q[1]-0.5,0.2), q3=COL.resolve(q[0]-0.5,q[1]-0.12,0.24); P.px=q[0]; P.pz=q[1]; P.vx=0; P.vz=0; D3.px=q2[0]; D3.pz=q2[1]; M3.px=q3[0]; M3.pz=q3[1]; } } joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
 function wPointerDown(e){
@@ -2566,4 +2575,6 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/experiences3.js"></script>
 <script src="js/experiences4.js"></script>
 <script src="js/experiences5.js"></script>
+<script src="js/experiences6.js"></script>
 <script src="js/underground.js"></script>
+<script src="js/terrain_acts.js"></script>

@@ -96,7 +96,7 @@ room({id:'nseoul_deck',f:0x1c2040,w:0x141838,b:0x0c1028,r:0x2a3a8a,lc:0xaac0ff,t
   st:[{x:-1.8,z:2.5,r:.85,e:'🔒',l:'사랑의 자물쇠 걸기',act:function(){ CG.lockDlg(); }},
    {x:0,z:2.5,r:.8,e:'🔭',l:'서울 야경·전경 보기',act:function(){ var hr=T2.hour(), n=hr>=18||hr<5.5; CG.watch({title:'N서울 전망',emoji:'🔭',dur:8000,frames:n?[['🌃','서울의 불빛이 펼쳐져요'],['✨','한강이 보석처럼 반짝여요'],['🗼','롯데타워도 보여요']]:[['🌆','서울 전경이 한눈에'],['🌉','한강과 다리들'],['⛰️','북한산이 멀리 보여요']]},function(){ CG.reward({bells:n?220:120,buff:n?['luck',20]:null}); toast(n?'🍀 야경 감상! 행운 20분':'🔔 +120'); }); }},
    {x:1.9,z:2.5,r:.8,e:'🍽️',l:'N그릴 레스토랑',act:EAT({title:'N그릴',emoji:'🍽️',sub:'남산 위 레스토랑',menu:[['함박 스테이크','🍖',520,'육즙 가득',['rich',25]],['돈가스 세트','🍛',380,'남산 돈가스',['forage',20]],['커피 + 케이크','🍰',300,'전망 맛집',['calm',20]]]})}]});
-link('nseoul','nseoul_deck','stairs','▲ 전망대'); link('gyeongbok','gwang_guard','door','◀ 수문장청'); link('ddp_hall','ddp_media','door','◀ 미디어관'); link('hanok','hanok_ondol','door','◀ 온돌방');
+link('nseoul','nseoul_deck','stairs','▲ 전망대'); link('gyeongbok','gwang_guard','door','◀ 수문장청'); link('ddp_hall','ddp_media','door','◀ 미디어관'); link('bukchon_hanok','hanok_ondol','door','◀ 온돌방');
 
 /* ═════════ 🌀 DDP ═════════ */
 room({id:'ddp_hall',f:0xe8eaf0,w:0xffffff,b:0xc0c4d0,r:0xb0b8d8,lc:0xf8f8ff,t:['DDP','동대문디자인플라자 · 전시관','#4a5a88','#e8eeff'],story:['DDP','건축가 자하 하디드가 설계한 곡선의 복합 문화공간. 2014년 개관, 패션쇼와 디자인 전시가 열려요.'],link:['door','◀ 미디어관',0x6a7ab0],
@@ -112,7 +112,7 @@ room({id:'ddp_media',f:0x16182a,w:0x10122a,b:0x08091a,r:0x2a2a6a,lc:0x8ab0ff,t:[
    {x:-1.7,z:1.2,r:.8,e:'🌌',l:'몰입형 미디어아트',act:function(){ CG.watch({title:'몰입형 미디어아트',emoji:'🌌',dur:9000,frames:[['🌌','별빛이 바닥에서 피어나요'],['🌊','파도가 벽을 타고 흘러요'],['🌸','꽃잎이 흩날려요'],['✨','빛이 사라지며 끝']]},function(){ CG.reward({bells:120,buff:['calm',20]}); toast('🌸 평온 20분'); }); }}]});
 
 /* ═════════ 🏘️ 북촌 한옥 ═════════ */
-room({id:'hanok',f:0xb8885a,w:0xeadfc2,b:0x6a4a30,r:0xa84a3a,lc:0xffe8b8,t:['북촌 한옥','대청마루 · 체험관','#5a3a28','#ffe0a0'],story:['북촌 한옥마을','600년 전통의 한옥 골목. 대청마루에서 한복을 입고 차를 마셔 보세요.'],link:['door','◀ 온돌방',0x9a7040],
+room({id:'bukchon_hanok',f:0xb8885a,w:0xeadfc2,b:0x6a4a30,r:0xa84a3a,lc:0xffe8b8,t:['북촌 한옥','대청마루 · 체험관','#5a3a28','#ffe0a0'],story:['북촌 한옥마을','600년 전통의 한옥 골목. 대청마루에서 한복을 입고 차를 마셔 보세요.'],link:['door','◀ 온돌방',0x9a7040],
   who:[['주인 정순','한옥 주인','old',['어서 오세요, 신발은 벗고~','차 한 잔 하고 가요'],-.5,1.0],['외국인 케빈','관광객','traveler',['Hanok is so beautiful!','한복 입어 볼래요'],.9,1.4]],B:{x0:-1.2,x1:1.2,z0:.5,z1:1.5},
   deco:function(g,X){ X.PR.window(g,-1.5,3.5,PI,0xf8f0d8); X.PR.window(g,1.5,3.5,PI,0xf8f0d8); X.board(g,.7,1.5,[['福',.8,'#b8362e']],{bg:'#f8ecd0',bd:'#8a5a38'},0,1.5,3.5,PI); X.PR.table(g,-.5,2.2,0,0x8a5a38); X.cy(g,.04,.04,.5,0x2a2a2a,-1.0,.5,2.4,0,8); },
   st:[{x:-1.7,z:2.7,r:.85,e:'👘',l:'한복 빌려 입기',act:function(){ var a=grant('gat'), b=grant('goreum'); T2.stamp('hanbok'); toast(a||b?'👘 한복 소품(갓·고름)을 받았어요! 옷장에서 착용해요':'이미 받았어요 👘 옷장에서 착용해요'); }},
@@ -161,7 +161,7 @@ G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name
   enter({id:'nseoul',name:'N서울타워',cx:-4,cz:Z0+66,hw:1.6,hd:.9},'N서울타워');
   enter({id:'gyeongbok',name:'근정전 (경복궁)',cx:0,cz:Z0+120,hw:2.9,hd:.9},'경복궁');
   enter({id:'ddp_hall',name:'DDP 전시관',cx:40,cz:Z0+78,hw:10,hd:5.5},'DDP');
-  enter({id:'hanok',name:'북촌 한옥',cx:-48,cz:Z0+78,hw:3.2,hd:2.4},'북촌 한옥');
+  enter({id:'bukchon_hanok',name:'북촌 한옥',cx:-48,cz:Z0+78,hw:3.2,hd:2.4},'북촌 한옥');
   enter({id:'conv',name:'한강 편의점',cx:-30,cz:Z0+7,hw:1.7,hd:1.4},'한강 편의점');
   /* 새 건물 */
   function shop(id,name,cx,cz,hw,hd,wall,roof,sign){ var g=new T.Group(); root.add(g); bx(g,wall,cx,1.6,cz,hw*2,3.2,hd*2); bx(g,roof,cx,3.35,cz,hw*2+.5,.3,hd*2+.5); bx(g,0x4a3a2a,cx,1.0,cz-hd-.02,1.2,2.0,.05); bx(g,0xcfe4f6,cx-hw*.6,1.8,cz-hd-.02,.8,.9,.05); bx(g,0xcfe4f6,cx+hw*.6,1.8,cz-hd-.02,.8,.9,.05); plate(g,sign[0],sign[1],sign[2],hw*1.8,.8,cx,3.9,cz-hd-.1,PI); COL.box(cx,cz,hw-.05,hd-.05); enter({id:id,name:name,cx:cx,cz:cz,hw:hw,hd:hd},name); return g; }
@@ -171,5 +171,5 @@ G3.register('seoul_rooms',{ build:function(G){ var root=new T.Group(); root.name
   for(var i=0;i<6;i++) bx(root,i%2?0x3a2a5a:0x5a3a8a,-26+(i-2.5)*.9,3.9,Z0+50-2.3,.3,.3,.05);
 }, update:function(dt,G){ if(this._r) this._r.visible=G.state().MODE==='hub'; } });
 T2.rm={room:room,link:link,skyline:skyline,need:need,grant:grant,menu:menu,res:res,QZ:QZ,B:B,ST:ST,META:META,EAT:EAT,door:door,lettersUI:lettersUI,ymd:ymd};
-T2.seoulRooms={ST:ST,ids:['lotte','lotte_sky','gyeongbok','gwang_guard','nseoul','nseoul_deck','ddp_hall','ddp_media','hanok','hanok_ondol','myeong','club','conv','metro']};
+T2.seoulRooms={ST:ST,ids:['lotte','lotte_sky','gyeongbok','gwang_guard','nseoul','nseoul_deck','ddp_hall','ddp_media','bukchon_hanok','hanok_ondol','myeong','club','conv','metro']};
 })();

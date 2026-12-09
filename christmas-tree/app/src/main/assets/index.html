@@ -2034,7 +2034,7 @@ function drawMapInto(R,full,lv){
   ctx.fillStyle=full?'#cfe6c4':'rgba(214,232,210,0.94)'; ctx.strokeStyle=full?'#fff':'rgba(120,150,120,0.55)'; ctx.lineWidth=full?3:2;
   rr(R.x,R.y,R.w,R.h,full?14:10); ctx.fill(); ctx.stroke(); rr(R.x+1,R.y+1,R.w-2,R.h-2,full?13:9); ctx.clip();
   const band=(z0,z1,fn,color)=>{ ctx.fillStyle=color; const dz=2; for(let z=z0;z<z1;z+=dz){ const ab=fn(z); if(!ab) continue; const p1=mp(ab[1],z+dz), p2=mp(ab[0],z); ctx.fillRect(Math.min(p1[0],p2[0]),p1[1],Math.abs(p2[0]-p1[0])+0.5,Math.abs(p2[1]-p1[1])+0.8); } };
-  band(TOWN.minZ,84,()=>[26,TOWN.maxX],'#8dbfe0');                                   // 기존 동쪽 바다
+  band(TOWN.minZ,84,()=>[26,70],'#8dbfe0');                                   // 기존 동쪽 바다
   for(const sh of (window.MAP_SHAPES||[])) band(sh.z0,sh.z1,sh.fn,sh.color);         // 여수 바다 · 동탄 호수
   const WE=window.WORLD_EXT||{};
   for(const m of (WE.mountains||[])){ const c=mp(m.x,m.z); ctx.fillStyle=({1:'#c9683f',2:'#e3c880',3:'#a8c868',4:'#7a4a3a'})[m.t]||'#b9a88c'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx,m.rz*scz,0,0,6.2832); ctx.fill();
@@ -2046,8 +2046,14 @@ function drawMapInto(R,full,lv){
   for(const b of BUILDINGS){ const c=mp(b.px,b.pz); ctx.fillStyle=b.c1; rr(c[0]-3,c[1]-3,6,6,1.5); ctx.fill(); }
   if(window.CAR && !CAR.driving){ const c=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.2; rr(c[0]-2.5,c[1]-4,5,8,1.5); ctx.fill(); ctx.stroke(); }
   if(window.BOAT && BOAT.x!=null && !BOAT.riding){ const c=mp(BOAT.x,BOAT.z); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],2.5,0,6.2832); ctx.fill(); }
-  if(lv>=1){ const nm=(window.BLD_REG||[]).find(b=>b.id==='nightmarket');
-    const LB=[['성균관대',-30,118],['동탄 호수공원',52,128],['삼성 DSR·A·B·C',13,184],['여수',34,262],['산악 지대',-30,265],['신도시 중심',0,70],['마을',0,8]]; if(nm) LB.push(['스린야시장',nm.x,nm.z-6]);
+  if(lv>=1){
+    // 큰 분류 지역 이름 (x는 월드 좌표: 지도에서는 +x가 왼쪽)
+    const LB=[['마을',0,8],['신도시 중심',0,70],['성균관대',-30,118],['동탄 호수공원',52,128],['삼성 DSR·A·B·C',13,184],['여수',34,262],['산악 지대',-30,265],
+      ['🍄 버섯 숲',-250,60],['서쪽 대자연',-150,40],['🏕️ 호숫가 캠핑',-166,112],['🏺 고대 유적',-230,180],['🔭 천문대',-130,250],
+      ['🏇 경마장',230,60],['⚓ 항구',178,90],['♨️ 온천 마을',190,170],['🐪 오아시스',262,262],['동쪽 대평원',150,30],
+      ['🌊 동쪽 바다',105,400],['⛰️ 서북 산지',-190,400],['⛰️ 동북 산지',200,420],
+      ['🏯 수원',0,515],['🌆 서울',0,665],['🌉 한강공원',0,830],['🇳🇱 네덜란드',0,990],
+      ['북서 초원',-190,640],['북동 초원',190,640],['북서 고원',-190,880],['북동 고원',190,880],['서쪽 끝 숲',-215,1000],['동쪽 끝 숲',215,1000]];
     ctx.font='800 '+Math.max(9,Math.min(14,R.w*0.07))+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineWidth=3.5; ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.fillStyle='#2a3a4a';
     for(const l of LB){ const c=mp(l[1],l[2]); ctx.strokeText(l[0],c[0],c[1]); ctx.fillText(l[0],c[0],c[1]); } }
   const pp=mp(P.px,P.pz); ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(pp[0],pp[1],full?5.5:3.8,0,6.2832); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.stroke();
@@ -2577,4 +2583,5 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/experiences5.js"></script>
 <script src="js/experiences6.js"></script>
 <script src="js/underground.js"></script>
+<script src="js/worldfix.js"></script>
 <script src="js/terrain_acts.js"></script>

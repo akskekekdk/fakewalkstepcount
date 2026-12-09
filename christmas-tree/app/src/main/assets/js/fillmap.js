@@ -58,8 +58,8 @@ G3.register('fillmap',{ build:function(G){
   (function(){ var ST=4, X0=Math.ceil((T3.minX+8)/ST)*ST, X1=T3.maxX-8, Z0=6, Z1=T3.maxZ-8, nx=Math.floor((X1-X0)/ST)+1, nz=Math.floor((Z1-Z0)/ST)+1, clr=new Float32Array(nx*nz), obs=[];
     allReserved().forEach(function(q){ obs.push([q[0],q[1],q[2]]); }); (window.BLD_REG||[]).forEach(function(b){ obs.push([b.x,b.z,Math.max(b.hw,b.hd)+2.5]); }); ((window.RIDE&&RIDE.stops)||[]).forEach(function(q){ obs.push([q.x,q.z,1.5]); });
     var mx=0; for(var iz=0;iz<nz;iz++) for(var ix=0;ix<nx;ix++){ var x=X0+ix*ST, z=Z0+iz*ST, m=1e9; for(var o=0;o<obs.length;o++){ var q=obs[o], dx=x-q[0], dz=z-q[1]; if(Math.abs(dx)>60||Math.abs(dz)>60) continue; var d=Math.sqrt(dx*dx+dz*dz)-q[2]; if(d<m) m=d; } clr[iz*nx+ix]=(COL.inWater(x,z)||COL.inWater(x+4,z)||COL.inWater(x-4,z)||COL.inWater(x,z+4)||COL.inWater(x,z-4))?-1:Math.min(m,60); }
-    var TH=14, extra=0, guard=0;
-    while(extra<330&&guard++<7000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
+    var TH=7, extra=0, guard=0;   // 가장 비어 있는 곳부터 채우므로 북쪽 넓은 빈터가 먼저 채워져 맵 전체가 고르게 분산됨
+    while(extra<1100&&guard++<20000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
       var px=X0+(bi%nx)*ST, pz=Z0+Math.floor(bi/nx)*ST, k2=nb, hwv2=2.1+hash(k2*3+9)*.9, hdv2=1.9+hash(k2*5+4)*.8, r3=Math.max(hwv2,hdv2)+2.2;
       if(!clear(px,pz,r3)){ clr[bi]=-1; continue; }
       var ct2=CAT[ci%CAT.length]; ci++;

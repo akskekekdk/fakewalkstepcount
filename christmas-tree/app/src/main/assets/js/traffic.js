@@ -122,7 +122,8 @@
         // 앞에 플레이어가 서 있으면 서행(너무 가까우면 부딪힘은 그대로 — 달리는 건 못 멈춘다)
         v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt?0.9:2.2)); v.s+=v.dir*v.speed*dt;
         if(v.s<0||v.s>v.route.L){ v.dir=-v.dir; v.s=clamp(v.s,0,v.route.L); v.speed*=0.4; }
-        posOn(v.route,v.s,v.dir,v.lane,o); v.x=o.x; v.z=o.z; v.h=o.h; }
+        posOn(v.route,v.s,v.dir,v.lane,o); v.x=o.x; v.z=o.z; v.h=o.h;
+        if(v.ox||v.oz){ var kk=Math.exp(-dt*0.7); v.ox*=kk; v.oz*=kk; if(Math.abs(v.ox)+Math.abs(v.oz)<0.01) v.ox=v.oz=0; v.x+=v.ox; v.z+=v.oz; } }   // 부딪혀 밀린 만큼은 서서히 차선으로 복귀
       var near=Math.abs(v.x-P.px)<60&&Math.abs(v.z-P.pz)<60;
       var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
       if(!g.visible) continue;
@@ -130,6 +131,34 @@
       for(var w=0;w<v.mesh.wheels.length;w++){ var wh=v.mesh.wheels[w]; if(v.type==='car') wh.children[0].rotation.x=v.spin; else wh.rotation.x=v.spin; }
       if(v.mesh.rider && v.type==='bike'){ v.mesh.rider.rotation.z=Math.sin(v.spin*0.5)*0.05; } }
   }
+
+  /* ───────── 차량끼리 충돌: 내 탈것(자동차·자전거·킥보드) ↔ NPC 탈것 ─────────
+   *  서로 통과하지 못한다. 내 차는 무거워서 상대보다 훨씬 덜 밀리고, 상대(특히 자전거·킥보드)는 더 밀려난다. */
+  var MASS={car:2.2,bike:0.7,kick:0.5}, crashCD=0, toastCD=0, AC0=null;
+  function crashSound(v){ try{ AC0=AC0||new (window.AudioContext||window.webkitAudioContext)(); if(AC0.state==='suspended') AC0.resume(); var t=AC0.currentTime, o=AC0.createOscillator(), g=AC0.createGain(); o.type='sawtooth'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+0.25); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(Math.min(0.35,0.1+v*0.04),t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.connect(g); g.connect(AC0.destination); o.start(t); o.stop(t+0.32); }catch(e){} }
+  function circlesOf(x,z,h,type){ var sx=Math.sin(h), cz=Math.cos(h); if(type==='car') return [[x+sx*0.5,z+cz*0.5,0.62],[x-sx*0.5,z-cz*0.5,0.62]]; return [[x,z,type==='bike'?0.5:0.42]]; }
+  function collidePlayerVehicle(dt){
+    crashCD-=dt; toastCD-=dt; var me=null;
+    if(window.CAR&&CAR.driving) me={o:CAR,h:CAR.h,type:'car',mass:6,rad:0.55,vx:Math.sin(CAR.h)*CAR.speed,vz:Math.cos(CAR.h)*CAR.speed};
+    else if(RID) me={o:RID,h:RID.h,type:RID.type,mass:RID.type==='bike'?1.3:1.1,rad:0.36,vx:Math.sin(RID.h)*RID.speed,vz:Math.cos(RID.h)*RID.speed};
+    if(!me) return;
+    for(var i=0;i<TR.V.length;i++){ var v=TR.V[i];
+      if(v.taken||v.ridden||(v.type==='car'&&v.hiddenCar)||!v.mesh.g.visible) continue;
+      if(Math.abs(v.x-me.o.x)>3.4||Math.abs(v.z-me.o.z)>3.4) continue;
+      var cA=circlesOf(me.o.x,me.o.z,me.h,me.type), cB=circlesOf(v.x,v.z,v.h,v.type), best=0, nx=0, nz=0;
+      for(var a=0;a<cA.length;a++) for(var b=0;b<cB.length;b++){ var dx=cB[b][0]-cA[a][0], dz=cB[b][1]-cA[a][1], d=Math.hypot(dx,dz), ov=cA[a][2]+cB[b][2]-d; if(ov>best){ best=ov; if(d<1e-4){ dx=Math.sin(me.h); dz=Math.cos(me.h); d=1; } nx=dx/d; nz=dz/d; } }
+      if(best<=0) continue;
+      var mA=me.mass, mB=MASS[v.type]||1, fB=mA/(mA+mB), fA=mB/(mA+mB);
+      // 상대 밀기
+      var px=nx*best*fB, pz=nz*best*fB, ox=v.x, oz=v.z; v.x+=px; v.z+=pz;
+      var q=COL.resolve(v.x,v.z,0.6); if(COL.inWater(q[0],q[1])){ v.x=ox; v.z=oz; } else { v.x=q[0]; v.z=q[1]; }
+      if(v.route&&!v.parked){ v.ox=(v.ox||0)+(v.x-ox); v.oz=(v.oz||0)+(v.z-oz); }
+      // 내 탈것은 조금만 밀림
+      var mx0=me.o.x, mz0=me.o.z; me.o.x-=nx*best*fA; me.o.z-=nz*best*fA; var q2=COL.resolve(me.o.x,me.o.z,me.rad); if(COL.inWater(q2[0],q2[1])){ me.o.x=mx0; me.o.z=mz0; } else { me.o.x=q2[0]; me.o.z=q2[1]; }
+      // 충격: 접근 속도가 크면 쾅 + 상대는 멈칫, 나는 살짝 감속
+      var rel=(me.vx-Math.sin(v.h)*(v.speed||0))*nx+(me.vz-Math.cos(v.h)*(v.speed||0))*nz;
+      if(rel>0.4){ v.stopT=Math.max(v.stopT||0,rel>2?1.4:0.6); v.speed*=0.5; me.o.speed*=1-Math.min(0.35,0.06*rel*fA+0.03);
+        if(rel>1.2&&crashCD<=0){ crashCD=0.5; crashSound(rel); if(toastCD<=0){ toastCD=2.5; toast(v.type==='car'?'💥 쾅! 차끼리 부딪혔어요':'💥 쿵! 부딪혔어요'); } } } } }
 
   /* ───────── 플레이어 ───────── */
   var FLY=null, RID=null;
@@ -238,7 +267,7 @@
     },
     update:function(dt,G3){
       if(!ready) return; if(dt>0.1) dt=0.1; var P=G3.state().P;
-      updateVehicles(dt,P); stepEj(dt); if(HEAD) HEAD.emissiveIntensity=0.1+1.6*Math.max(0,Math.min(1,(G3b.night()-0.25)/0.5)); honk(dt,P);
+      updateVehicles(dt,P); collidePlayerVehicle(dt); stepEj(dt); if(HEAD) HEAD.emissiveIntensity=0.1+1.6*Math.max(0,Math.min(1,(G3b.night()-0.25)/0.5)); honk(dt,P);
     }
   });
 })();

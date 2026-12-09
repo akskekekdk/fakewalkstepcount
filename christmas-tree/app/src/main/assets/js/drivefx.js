@@ -4,7 +4,7 @@
 (function(){
   var BASE_FOV=36, fov=BASE_FOV, ready=false, THREE, scene, cam;
   var dust=[], skids=[], tails=[], skidI=0, dustI=0, emitAcc=0, skidAcc=0, brakeK=0;
-  var AC=null, osc=null, osc2=null, gain=null, filt=null, vig=null;
+  var hud=null, AC=null, osc=null, osc2=null, gain=null, filt=null, vig=null;
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
   function radTex(inner,outer){ var c=document.createElement('canvas'); c.width=c.height=64; var g=c.getContext('2d');
     var gr=g.createRadialGradient(32,32,2,32,32,32); gr.addColorStop(0,inner); gr.addColorStop(1,outer); g.fillStyle=gr; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); }
@@ -34,6 +34,8 @@
     for(i=0;i<2;i++){ var s=new THREE.Sprite(new THREE.SpriteMaterial({map:tTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0})); s.visible=false; s.scale.setScalar(0.5); scene.add(s); tails.push(s); }
     vig=document.createElement('div'); vig.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .25s;background:radial-gradient(ellipse at center,rgba(255,255,255,0) 52%,rgba(255,255,255,.22) 100%)';
     document.body.appendChild(vig);
+    hud=document.createElement('div'); hud.style.cssText='position:fixed;right:14px;bottom:92px;z-index:5;pointer-events:none;display:none;padding:6px 12px;border-radius:14px;background:rgba(20,24,32,.55);color:#fff;font:700 20px/1 system-ui,sans-serif;text-align:center;backdrop-filter:blur(4px)';
+    document.body.appendChild(hud);
     ready=true; }
 
   function puff(x,y,z,vx,vz,big){ var p=dust[dustI=(dustI+1)%dust.length]; p.life=p.max=0.6+Math.random()*0.5; p.vx=vx+(Math.random()-0.5)*0.5; p.vz=vz+(Math.random()-0.5)*0.5; p.vy=0.5+Math.random()*0.5;
@@ -50,6 +52,7 @@
     var sp=on?Math.abs(C.speed):0, tf=BASE_FOV+(on?clamp(sp/8.4,0,1)*7:0);
     fov+=(tf-fov)*Math.min(1,dt*3); if(Math.abs(cam.fov-fov)>0.05){ cam.fov=fov; cam.updateProjectionMatrix(); }
     vig.style.opacity=on?String(clamp((sp-5)/3.4,0,1)):'0';
+    if(hud){ if(on){ hud.style.display='block'; hud.innerHTML=Math.round(sp*11)+'<span style="font-size:11px;opacity:.75"> km/h</span><div style="font-size:11px;opacity:.8;margin-top:3px">'+(C.gear||3)+'단'+(brakeK>0.5?' 🛑':'')+'</div>'; } else hud.style.display='none'; }
     // ─ 엔진음 ─
     if(on&&!AC) engineStart(); if(AC) engineSet(sp,8.4,on);
     // ─ 브레이크/후미등 ─

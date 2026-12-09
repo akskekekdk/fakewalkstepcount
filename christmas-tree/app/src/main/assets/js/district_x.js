@@ -176,7 +176,7 @@ G3.register('dx_district',{
   update:function(dt,G3b){
     if(!built) return; var P=G3b.state().P, na=G3b.night(), t=performance.now()*0.001;
     wmat.emissiveIntensity=0.12+na*0.9;
-    for(var i=0;i<groups.length;i++){ var g=groups[i], d=Math.hypot(P.px-g.position.x,P.pz-g.position.z); g.visible=d<120; if(!g.visible) continue;
+    for(var i=0;i<groups.length;i++){ var g=groups[i], d=Math.hypot(P.px-g.position.x,P.pz-g.position.z); g.visible=d<200; if(!g.visible) continue;
       var st=g.userData.steam; if(st) for(var k=0;k<st.length;k++){ var u=((t*0.35+k/st.length)%1); st[k].position.y=g.userData.b.h+2+u*3.2; st[k].scale.setScalar(0.5+u*1.4); st[k].material.opacity=0.5*(1-u); } }
   }
 });

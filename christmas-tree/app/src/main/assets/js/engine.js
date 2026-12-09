@@ -9,7 +9,7 @@
 
   // ── 조정 상수(카메라/곡률) ──
   var FOV=36, CAM_H=7.2, CAM_BACK=6.2, LOOK_AHEAD=2.6, LOOK_H=0.35;
-  var CURVE=0.0042;        // 뷰공간 곡률(깊이²에 곱)
+  var CURVE=0.0016;        // 뷰공간 곡률(깊이²에 곱)
   var FOLLOW=0.22;        // 카메라 추적(클수록 바짝 따라옴 → 캐릭터가 중앙 유지)
 
   var gl=document.getElementById('gl');
@@ -19,8 +19,8 @@
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
   renderer.outputEncoding=THREE.sRGBEncoding;
   var scene=new THREE.Scene();
-  scene.fog=new THREE.Fog(0xbfd7ea, 70, 175);
-  var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 360);
+  scene.fog=new THREE.Fog(0xbfd7ea, 120, 330);   // 멀리까지 보이도록 안개를 멀리
+  var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 620);
   var gyS=0, upS=0, camK={d:0,l:0,e:0};   // 이동 기반 카메라 보정(아래 이동량, 좌우 이동량, 운전 여유)
   var camPos=new THREE.Vector3(0,CAM_H,-CAM_BACK), camLook=new THREE.Vector3(0,LOOK_H,LOOK_AHEAD);
 

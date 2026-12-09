@@ -188,6 +188,6 @@ G3.register('underground',{
       window.WORLD_RESERVE.push([p[0],p[1],7]); window.BLD_REG.push({id:d.id,name:d.name,x:p[0],z:p[1]+1,hw:hw,hd:hd,door:{x:p[0],z:dz},theme:'landmark'});
       d.at=p; });
     window.UG_PLACED=placed; },
-  update:function(dt,G3b){ var P=G3b.state().P; for(var i=0;i<placed.length;i++){ var o=placed[i]; o.g.visible=Math.abs(o.x-P.px)<100&&Math.abs(o.z-P.pz)<100; } }
+  update:function(dt,G3b){ var P=G3b.state().P; for(var i=0;i<placed.length;i++){ var o=placed[i]; o.g.visible=Math.abs(o.x-P.px)<190&&Math.abs(o.z-P.pz)<190; } }
 });
 })();

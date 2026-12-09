@@ -969,7 +969,7 @@ G3.register('landmarks',{
     if(!NPC||typeof P==='undefined') return;
     var px=P.px, pz=P.pz, near=pz>40, i;
     var nv=G3.night();
-    for(i=0;i<CHUNKS.length;i++){ var c=CHUNKS[i], dx=px-c.cx, dz=pz-c.cz, d=Math.sqrt(dx*dx+dz*dz)-c.rad; c.group.visible=near&&(d<56||c.name==='ground'&&d<90); }
+    for(i=0;i<CHUNKS.length;i++){ var c=CHUNKS[i], dx=px-c.cx, dz=pz-c.cz, d=Math.sqrt(dx*dx+dz*dz)-c.rad; c.group.visible=near&&(d<130||c.name==='ground'&&d<180); }
     var vis=near&&pz>70;
     for(var k in NPC.parts) NPC.parts[k].visible=vis;
     if(this._steam) this._steam.visible=vis;

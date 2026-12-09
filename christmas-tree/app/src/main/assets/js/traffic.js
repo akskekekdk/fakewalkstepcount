@@ -124,7 +124,7 @@
         if(v.s<0||v.s>v.route.L){ v.dir=-v.dir; v.s=clamp(v.s,0,v.route.L); v.speed*=0.4; }
         posOn(v.route,v.s,v.dir,v.lane,o); v.x=o.x; v.z=o.z; v.h=o.h;
         if(v.ox||v.oz){ var kk=Math.exp(-dt*0.7); v.ox*=kk; v.oz*=kk; if(Math.abs(v.ox)+Math.abs(v.oz)<0.01) v.ox=v.oz=0; v.x+=v.ox; v.z+=v.oz; } }   // 부딪혀 밀린 만큼은 서서히 차선으로 복귀
-      var near=Math.abs(v.x-P.px)<60&&Math.abs(v.z-P.pz)<60;
+      var near=Math.abs(v.x-P.px)<110&&Math.abs(v.z-P.pz)<110;
       var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
       if(!g.visible) continue;
       v.spin+=v.speed*dt/0.28; g.position.set(v.x,gy(v.x,v.z)+(v.type==='car'?Math.sin(v.ph+performance.now()*0.012)*0.01*Math.min(1,v.speed/4):0),v.z); g.rotation.y=v.h;

@@ -2054,6 +2054,7 @@ function drawMapInto(R,full,lv){
       ['🌊 동쪽 바다',105,400],['⛰️ 서북 산지',-190,400],['⛰️ 동북 산지',200,420],
       ['🏯 수원',0,515],['🌆 서울',0,665],['🌉 한강공원',0,830],['🇳🇱 네덜란드',0,990],
       ['북서 초원',-190,640],['북동 초원',190,640],['북서 고원',-190,880],['북동 고원',190,880],['서쪽 끝 숲',-215,1000],['동쪽 끝 숲',215,1000]];
+    (window.LM_PINS||[]).forEach(function(p){ LB.push([p[0],p[1],p[2]]); });
     ctx.font='800 '+Math.max(9,Math.min(14,R.w*0.07))+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineWidth=3.5; ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.fillStyle='#2a3a4a';
     for(const l of LB){ const c=mp(l[1],l[2]); ctx.strokeText(l[0],c[0],c[1]); ctx.fillText(l[0],c[0],c[1]); } }
   const pp=mp(P.px,P.pz); ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(pp[0],pp[1],full?5.5:3.8,0,6.2832); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.stroke();
@@ -2574,6 +2575,8 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/fashion.js"></script>
 <script src="js/northland.js"></script>
 <script src="js/terrain_more.js"></script>
+<script src="js/lmkit.js"></script>
+<script src="js/lm_r1.js"></script>
 <script src="js/fillmap.js"></script>
 <script src="js/paint.js"></script>
 <script src="js/traffic.js"></script>

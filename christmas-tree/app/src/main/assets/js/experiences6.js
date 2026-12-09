@@ -186,7 +186,7 @@ EXP.reg({id:'swirl',match:/^(nl_vangogh|nl_rijks|nl_annefrank|ddp_hall|ddp_media
 
 /* ═════════ 🔦 동굴 탐험 ═════════ */
 EXP.reg({id:'cavelight',match:/^(cave_\d+|cave_.*|tunnel_.*|dx_mushroom.*)$/,label:'🔦 동굴 탐험',open:function(done){
-  var id=curRoom(), nm=roomName(id)||id, kind='crystal';
+  var id=EXP.roomOverride||curRoom(), nm=roomName(id)||id, kind='crystal';
   if(/박쥐/.test(nm)) kind='bat'; else if(/광산/.test(nm)) kind='mine'; else if(/이끼/.test(nm)) kind='moss'; else if(/얼음/.test(nm)) kind='ice'; else if(/호박/.test(nm)) kind='amber';
   var K={crystal:{bg:'#241a3a',em:['💎','🔮','✨'],tx:'수정'},bat:{bg:'#1a1a24',em:['🦇','🦇','🕷️'],tx:'박쥐'},mine:{bg:'#2a2218',em:['⛏️','🪨','🔦','🪙'],tx:'광석'},moss:{bg:'#142418',em:['🍄','🌿','🐛'],tx:'이끼 버섯'},ice:{bg:'#18283a',em:['❄️','🧊','🐧'],tx:'얼음'},amber:{bg:'#2a1a10',em:['🟠','🪲','🦂'],tx:'호박'}}[kind];
   var S=ov('🔦 '+nm+' — 손전등을 움직이며 숨은 '+K.tx+'을(를) 찾아 눌러요',K.bg,done), g=S.g;

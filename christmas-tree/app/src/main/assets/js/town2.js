@@ -5,8 +5,12 @@
 'use strict';
 var T2=window.T2=window.T2||{};
 var KEY='town2_v1', DATA=null;
-function load(){ if(DATA) return DATA; try{ DATA=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} if(!DATA||typeof DATA!=='object') DATA={}; DATA.stamps=DATA.stamps||{}; DATA.fish=DATA.fish||{}; DATA.photos=DATA.photos||[]; DATA.best=DATA.best||{}; DATA.titles=DATA.titles||{}; return DATA; }
-T2.data=load; T2.persist=function(){ try{ localStorage.setItem(KEY,JSON.stringify(DATA)); }catch(e){} };
+/* 저장 안전장치: 본 저장(town2_v1) + 백업(town2_v1_bak) 이중 저장. 본 저장이 깨져도 백업에서 복구(옷·신발·펫·집 꾸밈이 업데이트/오류에도 유지). */
+function readKey(k){ try{ var o=JSON.parse(localStorage.getItem(k)||'null'); return (o&&typeof o==='object')?o:null; }catch(e){ return null; } }
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+function load(){ if(DATA) return DATA; DATA=readKey(KEY)||readKey(KEY+'_bak'); if(!DATA||typeof DATA!=='object') DATA={}; DATA.stamps=DATA.stamps||{}; DATA.fish=DATA.fish||{}; DATA.photos=DATA.photos||[]; DATA.best=DATA.best||{}; DATA.titles=DATA.titles||{}; return DATA; }
+T2.data=load; T2.persist=function(){ try{ var j=JSON.stringify(DATA); localStorage.setItem(KEY,j); localStorage.setItem(KEY+'_bak',j); }catch(e){} };
+try{ document.addEventListener('visibilitychange',function(){ if(document.hidden&&DATA) T2.persist(); }); addEventListener('pagehide',function(){ if(DATA) T2.persist(); }); }catch(e){}
 T2.toast=T2.toast||function(t){ try{ if(window.showToast) showToast(t); }catch(e){} };
 var toast=function(t){ T2.toast(t); };
 T2.hour=function(){ if(T2.fakeHour!=null) return T2.fakeHour; var d=new Date(); return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600; };

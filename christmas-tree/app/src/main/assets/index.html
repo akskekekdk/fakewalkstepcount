@@ -1262,6 +1262,7 @@ function setPiggy(v){ PIGGY.on=!!v; const b=document.getElementById('actPiggy');
 const WALK=1.87;  // 걷는 속도(월드단위/초) — 기존 5.6에서 1/3로 낮춤
 function updateHub3(dt){
   if(transitioning){ joy.active=false; return; }
+  if(window.TAXI && TAXI.active){ joy.active=false; joy.dx=joy.dy=0; TAXI.drive(dt,P,M3,D3); updateNearest(); return; }   // 🚕 택시 이동 중(기사님이 운전)
   if(window.TRAFFIC && TRAFFIC.hub(dt,joy,P,M3,D3)){ updateNearest(); return; }   // 🚲 NPC 탈것 충돌/탑승
   // ⛵ 보트 탑승 중(여수): 조이스틱이 배를 몬다
   if(PIGGY.on && ((window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CAR&&CAR.driving)||(window.RIDE&&RIDE.riding))) setPiggy(false);
@@ -2119,6 +2120,7 @@ function updateNearest(){
   updateBldName();
   nearest=null; let bestD=1e9;
   if(window.CAR && CAR.driving) return;   // 운전 중엔 상호작용 칩 없음
+  if(window.TAXI && TAXI.active) return;   // 택시 탑승 중엔 상호작용 없음
   if(window.RIDE){ if(RIDE.riding) return; for(let ri=0;ri<RIDE.stops.length;ri++){ const sp=RIDE.stops[ri]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r && (!sp.when||sp.when())){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:(typeof sp.label==='function'?sp.label():sp.label),kind:'ride',rid:sp.id,stop:sp}; } } }
   if(window.CABLE){ if(CABLE.riding) return; for(let ci=0;ci<CABLE.stops.length;ci++){ const sp=CABLE.stops[ci]; if(Math.hypot(P.px-sp.x,P.pz-sp.z)<sp.r){ bestD=-1; nearest={px:sp.x,pz:sp.z,verb:sp.label,kind:'cable',to:sp.to}; } } }
   if(window.BALLOON){ if(BALLOON.riding) return; const bp=BALLOON.pad; if(bp){ const d=Math.hypot(P.px-bp.x,P.pz-bp.z); if(d<(bp.r||2.8)){ bestD=-1; nearest={px:bp.x,pz:bp.z,verb:'🎈 열기구 타기',kind:'balloon'}; } } }
@@ -2580,6 +2582,7 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/fashion.js"></script>
 <script src="js/northland.js"></script>
 <script src="js/terrain_more.js"></script>
+<script src="js/luxury.js"></script>
 <script src="js/lmkit.js"></script>
 <script src="js/lm_r1.js"></script>
 <script src="js/lm_r2.js"></script>
@@ -2600,3 +2603,4 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/terrain_acts.js"></script>
 <script src="js/drivefx.js"></script>
 <script src="js/roadpolish.js"></script>
+<script src="js/taxi.js"></script>

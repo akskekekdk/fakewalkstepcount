@@ -19,19 +19,19 @@ function apply(THREE, mat, P, kind){
 
   /* ── 1. 변위된 머리 구 ── */
   var NY=W?-0.30:-0.33, MY=W?-0.58:-0.74;            // 코끝·입 높이(사진 기준, 머리 반경 단위)
-  var geo=new THREE.SphereGeometry(R,72,52); var p=geo.attributes.position, n=p.count, i;
+  var geo=new THREE.SphereGeometry(R,96,72); var p=geo.attributes.position, n=p.count, i;
   for(i=0;i<n;i++){
     var x=p.getX(i)/R, y=p.getY(i)/R, z=p.getZ(i)/R, fz=-z;         // fz>0: 앞(-z)쪽. 변위는 앞쪽에서만
     var f=Math.max(0,Math.min(1,(fz+0.1)/0.5));                      // 앞면 가중
     var d=0;
-    d+=0.075*g2(x,y+0.05,0.09,0.20);                                  // 콧대
-    d+=0.150*g2(x,y-NY,0.105,0.085);                                  // 코끝
-    d+=0.070*(g2(x-0.13,y-NY-0.03,0.06,0.05)+g2(x+0.13,y-NY-0.03,0.06,0.05));   // 콧방울
-    d+=0.035*g2(x,y-MY,0.20,0.05);                                    // 입술
-    d+=0.045*g2(x,y-0.32,0.55,0.08);                                  // 눈썹뼈
-    d-=0.030*(g2(x-0.34,y-0.13,0.13,0.10)+g2(x+0.34,y-0.13,0.13,0.10));         // 눈두덩 안쪽
+    d+=0.065*g2(x,y+0.05,0.11,0.22);                                  // 콧대
+    d+=0.125*g2(x,y-NY,0.125,0.10);                                  // 코끝
+    d+=0.050*(g2(x-0.14,y-NY-0.03,0.08,0.065)+g2(x+0.14,y-NY-0.03,0.08,0.065));   // 콧방울
+    d+=0.028*g2(x,y-MY,0.22,0.07);                                    // 입술
+    d+=0.035*g2(x,y-0.32,0.6,0.10);                                  // 눈썹뼈
+    d-=0.022*(g2(x-0.34,y-0.13,0.16,0.12)+g2(x+0.34,y-0.13,0.16,0.12));         // 눈두덩 안쪽
     d+=0.035*(g2(x-0.52,y+0.12,0.20,0.17)+g2(x+0.52,y+0.12,0.20,0.17));         // 광대
-    d+=0.110*g2(x,y+0.93,0.22,0.15);                                  // 턱 끝
+    d+=0.090*g2(x,y+0.93,0.26,0.18);                                  // 턱 끝
     d*=f;
     // 턱선: 아래로 갈수록 좁게 + 약간 길게
     var low=Math.max(0,Math.min(1,(-y-0.05)/0.95)); var sx=1-0.17*low*low*(3-2*low)*(0.6+0.4*f);
@@ -83,13 +83,13 @@ function apply(THREE, mat, P, kind){
     cx.restore();
     // ---- 정면 원판(왼쪽 절반) ----
     var fx=256; cx.save(); cx.beginPath(); cx.arc(fx,256,256,0,7); cx.clip();
-    if(W){ cx.fillStyle=hex(hairC); cx.fillRect(0,0,512,512); cx.fillStyle=skinNow; cx.beginPath(); cx.ellipse(256,256+0.06*256,0.88*256,0.98*256,0,0,7); cx.fill(); }
+    if(W){ cx.fillStyle=hex(hairC); cx.fillRect(0,0,512,512); cx.save(); cx.filter='blur(16px)'; cx.fillStyle=skinNow; cx.beginPath(); cx.ellipse(256,256+0.62*256,0.48*256,0.38*256,0,0,7); cx.fill(); cx.restore(); }
     else { cx.fillStyle=skinNow; cx.fillRect(0,0,512,512); cx.fillStyle=hex(hairC); cx.fillRect(0,0,512,Math.floor(256-0.28*256)); }
     if(img){ // 사진: 반경 0.97R 원 안 + 가장자리 페더
       var S=Math.min(img.naturalWidth,img.naturalHeight), off=document.createElement('canvas'); off.width=off.height=512; var oc=off.getContext('2d');
       var pr=0.97*256; oc.drawImage(img,0,0,img.naturalWidth,img.naturalHeight,256-pr,256-pr,pr*2,pr*2);
       // 얼굴형 타원 마스크(배경/옷이 옆·아래로 새지 않게) + 부드러운 가장자리
-      oc.globalCompositeOperation='destination-in'; oc.save(); oc.translate(256,256+0.02*256); oc.scale(0.92,1.0); var gr=oc.createRadialGradient(0,0,256*0.55,0,0,256*0.93); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); oc.fillStyle=gr; oc.fillRect(-300,-300,600,600); oc.restore();
+      oc.globalCompositeOperation='destination-in'; oc.save(); oc.translate(256,256+0.02*256); oc.scale(W?0.92:0.80,1.0); var gr=oc.createRadialGradient(0,0,256*0.30,0,0,256*0.95); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); oc.fillStyle=gr; oc.fillRect(-300,-300,600,600); oc.restore();
       cx.drawImage(off,0,0); }
     cx.restore();
     tex.needsUpdate=true;
@@ -98,7 +98,7 @@ function apply(THREE, mat, P, kind){
   var skinM=null, innerM=null;
   paint(null);
 
-  var headMat=new THREE.MeshStandardMaterial({map:tex,roughness:0.62,metalness:0.0,side:THREE.FrontSide});
+  var headMat=new THREE.MeshStandardMaterial({map:tex,roughness:0.82,metalness:0.0,side:THREE.FrontSide}); headMat.emissive=new THREE.Color(0x2a1a14); headMat.emissiveMap=tex;
   if(window.G3&&G3.curveMat) headMat=G3.curveMat(headMat);
   var head=new THREE.Mesh(ng,headMat); head.position.y=HEAD_Y; head.rotation.x=TILT; head.userData.part='realhead'; g.add(head);
 
@@ -114,8 +114,8 @@ function apply(THREE, mat, P, kind){
 
   /* ── 4. 머리카락(가닥 텍스처) ── */
   function strandTex(base){ var c=document.createElement('canvas'); c.width=256; c.height=256; var x=c.getContext('2d'), r=rnd(W?5:9); x.fillStyle=hex(base); x.fillRect(0,0,256,256); for(var k=0;k<170;k++){ x.strokeStyle=shade(base,0.55+r()*1.2); x.lineWidth=0.7+r()*1.8; var u=r()*256; x.beginPath(); x.moveTo(u,0); x.bezierCurveTo(u+(r()-0.5)*10,80,u+(r()-0.5)*14,170,u+(r()-0.5)*8,256); x.stroke(); } var t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(2,1); if(THREE.sRGBEncoding) t.encoding=THREE.sRGBEncoding; return t; }
-  var ht=strandTex(hairC), hairM=mat(0xffffff,{roughness:0.42}); hairM.map=ht;
-  var hairHM=mat(0xffffff,{roughness:0.35}); hairHM.map=strandTex(W?0x4a342a:0x30251d);
+  var ht=strandTex(hairC), hairM=mat(0xffffff,{roughness:0.72}); hairM.map=ht;
+  var hairHM=mat(0xffffff,{roughness:0.62}); hairHM.map=strandTex(W?0x4a342a:0x30251d);
   var hg=new THREE.Group(); hg.position.y=HEAD_Y; g.add(hg);
   function H(r,x,y,z,sx,sy,sz,m,rx,rz){ var me=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),m||hairM); me.position.set(x,y,z); me.scale.set(sx,sy,sz); if(rx||rz) me.rotation.set(rx||0,0,rz||0); me.userData.part='hair'; hg.add(me); return me; }
   H(R*(W?1.07:1.045),0,0.035,0.09,1.0,1.0,0.97);                 // 두피 볼륨(뒤통수)

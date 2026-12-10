@@ -1328,7 +1328,7 @@ function updateRoom3(dt){
   const _wide=!!(window.ROOM_WIDE&&ROOM_WIDE[MODE]), _minZ=_wide?WINGS.MINZ:ROOM3.minZ, _lim=ROOM3.maxX;
   if(P.pz<=_minZ+0.03 && joy.dy>0.35){ roomBack(); return; }  // 앞으로 밀면 상위 방/허브로
   P.px=Math.max(-_lim,Math.min(_lim,P.px));
-  P.pz=Math.max(_minZ,Math.min(ROOM3.maxZ,P.pz));
+  P.pz=Math.max(_minZ,Math.min(_wide?ROOM3.maxZ:ROOM3.maxZ*0.78,P.pz));
   { const PT=window.ROOM_PORTALS&&ROOM_PORTALS[MODE]; if(PT) for(const q of PT){ if(Math.hypot(P.px-q.x,P.pz-q.z)<q.r){ const mt=(window.ROOM_META||{})[q.to], sp=(mt&&mt.spawn)||[0,0.6]; gotoRoom(q.to,sp[0],sp[1]); return; } } }
   P.moving=Math.hypot(P.vx,P.vz)>0.08;
   if(P.vx<-0.05)P.dir=-1; else if(P.vx>0.05)P.dir=1;

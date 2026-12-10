@@ -37,7 +37,7 @@ function busy(x,z,r){ var R=allReserved(); for(var i=0;i<R.length;i++){ var q=R[
 function clear(x,z,r){ if(busy(x,z,r)) return false; var g0=window.GH?GH(x,z):0, n=12; for(var i=0;i<n;i++){ var a=i/n*PI*2, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r; if(COL.inWater(px,pz)) return false; var q=COL.resolve(px,pz,.3); if(Math.abs(q[0]-px)+Math.abs(q[1]-pz)>.05) return false; if(window.GH&&Math.abs(GH(px,pz)-g0)>.35) return false; } if(COL.inWater(x,z)) return false; var q2=COL.resolve(x,z,.3); if(Math.abs(q2[0]-x)+Math.abs(q2[1]-z)>.05) return false; return true; }
 G3.register('fillmap',{ build:function(G){
   var root=new T.Group(); root.name='fillmap'; G.scene.add(root); this._r=root;
-  var T3=G.state().TOWN, cand=[], gi=0;
+  var T3=G.state().TOWN, cand=[], gi=0; try{ (window.BLD_REG||[]).forEach(function(b){ BLDVAR.reserve(b.name); }); }catch(e){}
   /* 지역 사이 물길: 건물 배치(clear 검사) 전에 먼저 물로 등록해 물 위에 건물·출입구가 생기지 않게 함 */
   var gaps=[[743,759],[901,917],[458,467]]; gaps.forEach(function(g2){ COL.water(function(x,z){ return z>g2[0]&&z<g2[1]; }); });
   for(var gx=-292;gx<=292;gx+=11) for(var gz=0;gz<=332;gz+=11){ var x=gx+(hash(gi*3+1)-.5)*8, z=gz+(hash(gi*5+2)-.5)*8; gi++; cand.push([x,z,hash(gi*7+3)]); }
@@ -50,7 +50,7 @@ G3.register('fillmap',{ build:function(G){
       spot('fm_'+lm[0]+'_q',cx+3,cz-lm[3]+1.6,2.2,'❓ '+lm[2]+' 퀴즈',function(){ CG.quiz({title:lm[1].split(' · ')[0]+' 퀴즈',emoji:lm[2],qs:QZ.world,n:3},function(ok,n){ CG.reward({bells:ok*130}); CG.res('퀴즈 결과',['정답 '+ok+' / '+n,'🔔 +'+ok*130]); }); }); })(lm,c[0],c[1]); }
   /* 2) 건물 */ var nb=0, ci=0, maxB=110, bl=[];
   for(var j=0;j<cand.length&&nb<maxB;j++){ var c2=cand[(j*13)%cand.length]; if(c2[0]<T3.minX+7||c2[0]>T3.maxX-7||c2[1]<4||c2[1]>330) continue; var hwv=2.1+hash(j*3+9)*.9, hdv=1.9+hash(j*5+4)*.8, r2=Math.max(hwv,hdv)+2.2; if(!bl.every(function(p){ return Math.hypot(c2[0]-p[0],c2[1]-p[1])>12.5; })) continue; if(!clear(c2[0],c2[1],r2)) continue;
-    var ct=CAT[ci%CAT.length]; ci++; var k=nb;
+    var ct=CAT[ci%CAT.length].slice(); ci++; var k=nb; ct[0]=BLDVAR.name(ct[0],k);
     var d={id:'fm_'+(nb+1),name:ct[0],e:ct[1],x:c2[0],z:c2[1],hw:hwv,hd:hdv,style:STY[Math.floor(hash(k*11+1)*STY.length)],wall:WALL[Math.floor(hash(k*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k*17+3)*ROOF.length)],theme:ct[2],floors:hash(k*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct[2],ct[3]),sign:[ct[1]+' '+ct[0],'',SB[Math.floor(hash(k*23+7)*SB.length)]]};
     if(d.style==='cube'){ d.hw=2.4; d.hd=2.4; } if(hash(k*29+1)>.6) d.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k%4]; if(hash(k*31+2)>.7) d.opt.lamp=1; if(hash(k*37+3)>.75) d.opt.garden=1; if(hash(k*41+4)>.8) d.opt.chim=1;
     d.at=[c2[0],c2[1]]; BL.add(d); try{ T2.reserve(c2[0],c2[1],r2); }catch(e){} bl.push([c2[0],c2[1]]); nb++; }
@@ -62,7 +62,7 @@ G3.register('fillmap',{ build:function(G){
     while(extra<1100&&guard++<20000){ var bi=-1, bv=TH; for(var i3=0;i3<clr.length;i3++){ if(clr[i3]>bv){ bv=clr[i3]; bi=i3; } } if(bi<0) break;
       var px=X0+(bi%nx)*ST, pz=Z0+Math.floor(bi/nx)*ST, k2=nb, hwv2=2.1+hash(k2*3+9)*.9, hdv2=1.9+hash(k2*5+4)*.8, r3=Math.max(hwv2,hdv2)+2.2;
       if(!clear(px,pz,r3)){ clr[bi]=-1; continue; }
-      var ct2=CAT[ci%CAT.length]; ci++;
+      var ct2=CAT[ci%CAT.length].slice(); ci++; ct2[0]=BLDVAR.name(ct2[0],nb);
       var d2={id:'fm_'+(nb+1),name:ct2[0],e:ct2[1],x:px,z:pz,hw:hwv2,hd:hdv2,style:STY[Math.floor(hash(k2*11+1)*STY.length)],wall:WALL[Math.floor(hash(k2*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k2*17+3)*ROOF.length)],theme:ct2[2],floors:hash(k2*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct2[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct2[2],ct2[3]),sign:[ct2[1]+' '+ct2[0],'',SB[Math.floor(hash(k2*23+7)*SB.length)]]};
       if(d2.style==='cube'){ d2.hw=2.4; d2.hd=2.4; } if(hash(k2*29+1)>.6) d2.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k2%4]; if(hash(k2*37+3)>.5) d2.opt.garden=1; if(hash(k2*31+2)>.6) d2.opt.lamp=1;
       d2.at=[px,pz]; BL.add(d2); try{ T2.reserve(px,pz,r3); }catch(e){} nb++; extra++;

@@ -378,7 +378,7 @@ function stall(B,cx,cz,s,kind,id,nm){
   S.box(cx-s*1.3,-0.05,cz-0.7,0.5,0.6,0.5,0xc8a878); S.cyl(cx-s*1.3,-0.05,cz+0.8,0.2,0.2,0.7,0xb8bcc4,8);
   // 주방 입장: 골목(x 16.2..21.8) 쪽 앞마당에 문 — 충돌은 뒷판~카운터까지만
   COL.box(cx,cz,1.1,1.5);
-  var dxs=cx+s*1.9; doorMark(B,id,id,dxs,cz,st.awn,1.5); regB(id,nm+' 노점 (주방)',cx,cz,1.1,1.5,dxs,cz,'landmark');
+  var dxs=cx+s*1.9; doorMark(B,id,id,dxs,cz,st.awn,1.5); regB(id,(window.BLDVAR?BLDVAR.name(nm+' 노점',id.length*7+cz+cx):nm+' 노점')+' (주방)',cx,cz,1.1,1.5,dxs,cz,'landmark');
 }
 function buildMarket(){
   var B=new Batch('nm',19,108,28,2048,1024), S=B.s, G=B.g, cx=19;

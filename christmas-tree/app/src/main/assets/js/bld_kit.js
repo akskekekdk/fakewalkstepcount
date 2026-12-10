@@ -61,8 +61,9 @@ function mkStations(d,id){ var L=lay(d.st.length), emj={}; return d.st.map(funct
 var STAMPED={};
 function regRoom(d){ var th=TH[d.theme]||TH.shop, id=d.id; if(!STAMPED[id]){ STAMPED[id]=1; T2.STAMPS.push(['bl_'+id,d.e||'🏠',d.name,'건물 안에서 활동하기']); }
   var who=(d.who||th.who||[]).map(function(w,i){ return [w[0],w[1],w[2],w[3],i?(i%2?1:-1):0,1.0+(i%2)*.4]; });
-  RM.room({id:id,f:d.f||th.f,w:d.w||th.w,b:d.b||th.b,r:d.r||th.r,lc:th.lc,t:[d.name,d.sub||'',d.bg||'#3a3a52',d.col||'#ffe0a0'],story:d.story,who:who,B:{x0:-1.2,x1:1.2,z0:.5,z1:1.5},
-    deco:function(g,X,S){ th.deco&&th.deco(g,X,S); if(d.deco) d.deco(g,X,S); },st:mkStations(d,id),link:d.link&&[d.link.kind,d.link.label,0x9a7040]});
+  var VR=(window.BLDVAR&&!d.f&&/^fm_/.test(id))?BLDVAR.room(d,th):null; if(VR) who=VR.who.map(function(w,i){ return [w[0],w[1],w[2],w[3],i?(i%2?1:-1):0,1.0+(i%2)*.4]; });
+  RM.room({id:id,f:d.f||(VR?VR.f:th.f),w:d.w||(VR?VR.w:th.w),b:d.b||(VR?VR.b:th.b),r:d.r||(VR?VR.r:th.r),lc:th.lc,t:[d.name,d.sub||'',d.bg||'#3a3a52',d.col||'#ffe0a0'],story:d.story,who:who,B:{x0:-1.2,x1:1.2,z0:.5,z1:1.5},
+    deco:function(g,X,S){ th.deco&&th.deco(g,X,S); if(VR) VR.deco(g,X,S); if(d.deco) d.deco(g,X,S); },st:mkStations(d,id),link:d.link&&[d.link.kind,d.link.label,0x9a7040]});
   if(d.link) RM.link(id,d.link.to,d.link.kind,d.link.label); if(d.parent) RM.META[id]={parent:d.parent,spawn:[0,.9],backAt:d.link&&d.link.kind==='stairs'?[-1.35,1.5]:[1.35,1.5]}; }
 TH.cave={f:0x4a4658,w:0x5a5468,b:0x2a2832,r:0x3a3642,lc:0xb8a8ff,who:[['광부 돌이','광부','worker',['여기 수정이 반짝여요','헬멧은 꼭 써야 해요']],['탐험가 해나','탐험가','traveler',['박쥐가 날아다녀요','벽에서 빛이 나요']]],deco:function(g,X,S){ var c1=0xb870ff,i;
   for(i=0;i<11;i++){ var sx=-2.2+i*.44+((i*7)%3)*.1, h=.4+((i*5)%4)*.16; X.cy(g,.17,.01,h,0x7a7688,sx,3.05-h/2,3.3-(i%3)*.9); }

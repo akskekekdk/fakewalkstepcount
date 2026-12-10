@@ -81,13 +81,14 @@ function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본
   var base=acc.pos.length/3, n=0;
   for(var i=from;i<=to;i++){ var a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1, nx=-dz/l, nz=dx/l, cx=P[i][0]+nx*off, cz=P[i][1]+nz*off;
     var x1=cx+nx*hw, z1=cz+nz*hw, x2=cx-nx*hw, z2=cz-nz*hw;
-    acc.pos.push(x1,gy(x1,z1)+y,z1, x2,gy(x2,z2)+y,z2); n++; }
+    acc.pos.push(x1,gy(x1,z1)+y+0.105,z1, x2,gy(x2,z2)+y+0.105,z2); n++; }
   for(i=0;i<n-1;i++){ var q=base+i*2; acc.idx.push(q,q+1,q+2, q+1,q+3,q+2); } }
 
 G3.register('citynet',{ build:function(G){
   var T=G.THREE, g=new T.Group(); g.name='citynet'; G.scene.add(g); this._g=g;
   window.__reserve0=(window.WORLD_RESERVE||[]).slice();
   var M={ asp:G.mat(0x585b63,{roughness:0.95}), walk:G.mat(0xcfc9bb,{roughness:1}), curb:G.mat(0xa8a49a,{roughness:1}), yel:G.mat(0xf4d03a,{roughness:0.8}), wht:G.mat(0xeeeeee,{roughness:0.8}), med:G.mat(0x6aa860,{roughness:1}) };
+  var PO={asp:-16,walk:-17,curb:-17,yel:-18,wht:-18,med:-17}; Object.keys(PO).forEach(function(k){ var m=M[k]; m.polygonOffset=true; m.polygonOffsetFactor=PO[k]; m.polygonOffsetUnits=PO[k]; });
   var chunks={};
   function acc(key,mk){ var c=chunks[key]||(chunks[key]={}); return c[mk]||(c[mk]=mkAcc()); }
   // 모든 도로의 중심 샘플 공간해시(교차로에서 차선·인도 생략용)

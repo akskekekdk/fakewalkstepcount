@@ -55,6 +55,7 @@ function room(d,th){
   };
   return out;
 }
+window.KNOWN_WATER=function(x,z,m){ m=m||0; var B=[[-2,142,326,474],[143,212,52,128],[-300,300,452-m,472+m],[-300,300,738-m,764+m],[-300,300,896-m,922+m],[-300,300,596-m,626+m],[-300,300,804-m,842+m],[-300,300,958-m,974+m]]; for(var i=0;i<B.length;i++){ var q=B[i]; if(x>q[0]-m&&x<q[1]+m&&z>q[2]&&z<q[3]) return true; } return false; };
 window.BLDVAR={name:name,room:room,reserve:reserve,core:core};
 /* 마지막 안전망: 모든 모듈이 지어진 뒤 BLD_REG 에서 이름이 겹치는 항목(택시 목록·지도용)을 서로 다르게 바꾼다(luxury_ext 의 첫 update 에서 1회 호출) */
 window.BLDVAR.fixDup=function(){ var seen={}, R=window.BLD_REG||[]; R.forEach(function(b,i){ var k=(b.name||'').replace(/\s+/g,''); if(!k) return; if(!seen[k]) seen[k]=1; else { b.name=name(b.name,i*3+7); seen[b.name.replace(/\s+/g,'')]=1; } }); };

@@ -55,9 +55,11 @@
     for(var i=0;i<bridges.length;i++){ var b=bridges[i]; if(Math.abs(x-b.x)<=b.hw && Math.abs(z-b.z)<=b.hd) return true; }
     return false;
   }
+  var _over=null;
   function inWater(x,z){
     if(waters.length===0) return false;
     if(onBridge(x,z)) return false;
+    if(_over){ var ov=_over(x,z); if(ov!==undefined) return ov; }
     for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; }
     return false;
   }
@@ -67,6 +69,8 @@
     box:function(x,z,hw,hd){ var s={t:1,x:x,z:z,hw:hw,hd:hd}; put(s, x-hw,x+hw,z-hd,z+hd); return s; },
     fence:function(x1,z1,x2,z2,t){ t=(t==null?0.25:t); put({t:2,x1:x1,z1:z1,x2:x2,z2:z2,th:t}, Math.min(x1,x2)-t,Math.max(x1,x2)+t,Math.min(z1,z2)-t,Math.max(z1,z2)+t); },
     water:function(fn){ waters.push(fn); },
+    overrideWater:function(fn){ _over=fn; },
+    rawWater:function(x,z){ for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; } return false; },
     bridge:function(x,z,hw,hd){ bridges.push({x:x,z:z,hw:hw,hd:hd}); },
     door:function(d){ doors.push(d); },
     doors:function(){ return doors; },

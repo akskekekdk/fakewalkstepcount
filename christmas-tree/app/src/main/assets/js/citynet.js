@@ -86,7 +86,7 @@ function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본
 
 G3.register('citynet',{ build:function(G){
   var T=G.THREE, g=new T.Group(); g.name='citynet'; G.scene.add(g); this._g=g;
-  window.__reserve0=(window.WORLD_RESERVE||[]).slice();
+  window.__reserve0=(window.WORLD_RESERVE||[]).slice(); try{ if(window.WATERROUND) WATERROUND.compute(); }catch(e){ console.warn('[waterround]',e); }
   var M={ asp:G.mat(0x585b63,{roughness:0.95}), walk:G.mat(0xcfc9bb,{roughness:1}), curb:G.mat(0xa8a49a,{roughness:1}), yel:G.mat(0xf4d03a,{roughness:0.8}), wht:G.mat(0xeeeeee,{roughness:0.8}), med:G.mat(0x6aa860,{roughness:1}) };
   var PO={asp:-16,walk:-17,curb:-17,yel:-18,wht:-18,med:-17}; Object.keys(PO).forEach(function(k){ var m=M[k]; m.polygonOffset=true; m.polygonOffsetFactor=PO[k]; m.polygonOffsetUnits=PO[k]; });
   var chunks={};
@@ -95,7 +95,53 @@ G3.register('citynet',{ build:function(G){
   var HS=10, hash={};
   var plans=[];
   LINES.sort(function(a,b){ return b.k.nl-a.k.nl; });
-  LINES.forEach(function(L){ var pcs=planLine(L)||[]; pcs.forEach(function(P){ plans.push({L:L,P:P}); P.forEach(function(p){ var key=Math.floor(p[0]/HS)+','+Math.floor(p[1]/HS); (hash[key]||(hash[key]=[])).push([p[0],p[1],L]); }); }); });
+  LINES.forEach(function(L){ var pcs=planLine(L)||[]; pcs.forEach(function(P){ plans.push({L:L,P:P}); }); });
+  /* ── 끊어진 길 이어 붙이기: 막다른 끝(물가·맵 가장자리 제외)을 A* 로 가까운 도로에 연결, 못 잇는 짧은 토막은 제거 ── */
+  (function heal(){
+    function Heap(){ this.a=[]; } Heap.prototype.push=function(v){ var a=this.a,i=a.length; a.push(v); while(i>0){ var p=(i-1)>>1; if(a[p][0]<=a[i][0]) break; var t=a[p]; a[p]=a[i]; a[i]=t; i=p; } }; Heap.prototype.pop=function(){ var a=this.a, top=a[0], last=a.pop(); if(a.length){ a[0]=last; var i=0,n=a.length; for(;;){ var l=i*2+1,r=l+1,m=i; if(l<n&&a[l][0]<a[m][0]) m=l; if(r<n&&a[r][0]<a[m][0]) m=r; if(m===i) break; var t=a[m]; a[m]=a[i]; a[i]=t; i=m; } } return top; }; Heap.prototype.size=function(){ return this.a.length; };
+    var CELL=3, LC={k:KIND.L2}, HW=half(KIND.L2)+0.3, HS2=12, H2={};
+    function rebuildHash(){ H2={}; plans.forEach(function(pl,pi){ pl.P.forEach(function(p,si){ var key=Math.floor(p[0]/HS2)+','+Math.floor(p[1]/HS2); (H2[key]||(H2[key]=[])).push([p[0],p[1],pi,si,half(pl.L.k)]); }); }); }
+    function nearRoad(x,z,pi,skipEnd,P){ var cx=Math.floor(x/HS2), cz=Math.floor(z/HS2), best=null;
+      for(var i=-2;i<=2;i++) for(var j=-2;j<=2;j++){ var l=H2[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(q[2]===pi && Math.abs(q[3]-skipEnd)<12) continue; var d=Math.hypot(x-q[0],z-q[1]); if(d<q[4]+2.5 && (!best||d<best[0])) best=[d,q]; } }
+      return best; }
+    function pass(x,z){ if(COL.inWater(x,z)||COL.inWater(x+3,z)||COL.inWater(x-3,z)||COL.inWater(x,z+3)||COL.inWater(x,z-3)) return false; if(solid(x,z,HW)) return false; if(bigReserved(x,z,2)) return false; if(Math.abs(gy(x+CELL,z)-gy(x,z))>0.9||Math.abs(gy(x,z+CELL)-gy(x,z))>0.9) return false; return true; }
+    function astar(sx,sz,pi,skipEnd){ var open=new Heap(), came={}, g={}, closed={}, N=0;
+      function key(ix,iz){ return ix+','+iz; } var six=Math.round(sx/CELL), siz=Math.round(sz/CELL), sk=key(six,siz); g[sk]=0; open.push([0,six,siz]); came[sk]=null;
+      var cache={}; function ok(ix,iz){ var k=key(ix,iz); if(cache[k]===undefined) cache[k]=pass(ix*CELL,iz*CELL); return cache[k]; }
+      while(open.size()&&N<3500){ var cur=open.pop(), ck=key(cur[1],cur[2]); if(closed[ck]) continue; closed[ck]=1; N++;
+        var cx=cur[1]*CELL, cz=cur[2]*CELL; if(N>8){ var nr=nearRoad(cx,cz,pi,skipEnd); if(nr){ var path=[], k=ck; while(k){ var ps=k.split(','); path.push([+ps[0]*CELL,+ps[1]*CELL]); k=came[k]; } path.reverse(); path.push([nr[1][0],nr[1][1]]); return path; } }
+        if(g[ck]>40) continue;
+        for(var dx=-1;dx<=1;dx++) for(var dz=-1;dz<=1;dz++){ if(!dx&&!dz) continue; var nx=cur[1]+dx, nz=cur[2]+dz, nk=key(nx,nz); if(closed[nk]) continue; if(!(nx===six&&nz===siz)&&!ok(nx,nz)) continue; var ng=g[ck]+(dx&&dz?1.41:1); if(g[nk]===undefined||ng<g[nk]){ g[nk]=ng; came[nk]=ck; open.push([ng,nx,nz]); } } }
+      return null; }
+    function smooth(path){ var P=path.map(function(q){ return q.slice(); }); for(var it=0;it<3;it++) for(var i=1;i<P.length-1;i++){ P[i]=[(P[i-1][0]+P[i][0]*2+P[i+1][0])/4,(P[i-1][1]+P[i][1]*2+P[i+1][1])/4]; } return P; }
+    for(var round=0;round<3;round++){ rebuildHash(); var added=0, drop=[];
+      plans.forEach(function(pl,pi){ var P=pl.P; [0,P.length-1].forEach(function(ei){ var q=P[ei], q2=P[ei===0?Math.min(2,P.length-1):Math.max(0,P.length-3)]; var dx=q[0]-q2[0], dz=q[1]-q2[1], l=Math.hypot(dx,dz)||1; dx/=l; dz/=l;
+          if(nearRoad(q[0],q[1],pi,ei,P)) return; var edge=Math.abs(q[0])>278||q[1]<12||q[1]>1042; if(edge) return; for(var d=2;d<=14;d+=3) if(COL.inWater(q[0]+dx*d,q[1]+dz*d)) return;
+          var path=astar(q[0],q[1],pi,ei); if(path&&path.length>=2){ var sm=smooth([q].concat(path.slice(1))); var dense=[]; for(var i=0;i<sm.length-1;i++){ var a=sm[i], b2=sm[i+1], n=Math.max(1,Math.round(Math.hypot(b2[0]-a[0],b2[1]-a[1])/3)); for(var k=0;k<n;k++){ var f=k/n; dense.push([a[0]+(b2[0]-a[0])*f,a[1]+(b2[1]-a[1])*f]); } } dense.push(sm[sm.length-1]); if(dense.length>=3){ plans.push({L:LC,P:dense}); added++; } }
+          else if(P.length*3<70) drop.push(pi); }); });
+      drop.forEach(function(pi){ if(plans[pi]) plans[pi]=null; }); plans=plans.filter(Boolean);
+      window.__cnHeal=(window.__cnHeal||[]); window.__cnHeal.push([round,added,drop.length]); if(!added&&!drop.length) break; }
+    /* 서로 떨어진 도로망(성분)을 이어 붙이기: 작은 성분에서 다른 성분 쪽으로 A* */
+    function comps(){ rebuildHash(); var n=plans.length, par=[]; for(var i=0;i<n;i++) par.push(i); function f(a){ while(par[a]!==a){ par[a]=par[par[a]]; a=par[a]; } return a; }
+      plans.forEach(function(pl,pi){ pl.P.forEach(function(q){ var cx=Math.floor(q[0]/HS2), cz=Math.floor(q[1]/HS2); for(var a=-1;a<=1;a++) for(var c=-1;c<=1;c++){ var l=H2[(cx+a)+','+(cz+c)]; if(!l) continue; for(var k=0;k<l.length;k++){ var o=l[k]; if(o[2]!==pi&&Math.hypot(q[0]-o[0],q[1]-o[1])<half(pl.L.k)+o[4]+1.5) par[f(pi)]=f(o[2]); } } }); });
+      var id=plans.map(function(_,pi){ return f(pi); }), len={}; plans.forEach(function(pl,pi){ len[id[pi]]=(len[id[pi]]||0)+pl.P.length*3; }); return {id:id,len:len}; }
+    function astar2(sx,sz,myComp,C){ var open=new Heap(), came={}, g={}, closed={}, N=0; function key(ix,iz){ return ix+','+iz; }
+      var six=Math.round(sx/CELL), siz=Math.round(sz/CELL), sk=key(six,siz); g[sk]=0; open.push([0,six,siz]); came[sk]=null; var cache={}; function ok(ix,iz){ var k=key(ix,iz); if(cache[k]===undefined) cache[k]=pass(ix*CELL,iz*CELL); return cache[k]; }
+      function hit(x,z){ var cx=Math.floor(x/HS2), cz=Math.floor(z/HS2); for(var i=-2;i<=2;i++) for(var j=-2;j<=2;j++){ var l=H2[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(C.id[q[2]]!==myComp&&Math.hypot(x-q[0],z-q[1])<q[4]+2.5) return q; } } return null; }
+      while(open.size()&&N<4500){ var cur=open.pop(), ck=key(cur[1],cur[2]); if(closed[ck]) continue; closed[ck]=1; N++;
+        var h=hit(cur[1]*CELL,cur[2]*CELL); if(h){ var path=[], k=ck; while(k){ var ps=k.split(','); path.push([+ps[0]*CELL,+ps[1]*CELL]); k=came[k]; } path.reverse(); path.push([h[0],h[1]]); return path; }
+        if(g[ck]>70) continue;
+        for(var dx=-1;dx<=1;dx++) for(var dz=-1;dz<=1;dz++){ if(!dx&&!dz) continue; var nx=cur[1]+dx, nz=cur[2]+dz, nk=key(nx,nz); if(closed[nk]) continue; if(!(nx===six&&nz===siz)&&!ok(nx,nz)) continue; var ng=g[ck]+(dx&&dz?1.41:1); if(g[nk]===undefined||ng<g[nk]){ g[nk]=ng; came[nk]=ck; open.push([ng,nx,nz]); } } }
+      return null; }
+    var tried={}; for(var r2=0;r2<5;r2++){ var C=comps(), made=0, order=Object.keys(C.len).sort(function(a,b){ return C.len[a]-C.len[b]; });
+      order.forEach(function(cid){ if(tried[cid+'_'+C.len[cid]]) return; tried[cid+'_'+C.len[cid]]=1; var members=[]; plans.forEach(function(pl,pi){ if(String(C.id[pi])===cid) members.push(pl); });
+        var cand=[]; members.forEach(function(pl){ var P=pl.P; cand.push(P[0],P[P.length-1]); if(P.length>14) cand.push(P[Math.floor(P.length/2)]); });
+        cand=cand.slice(0,8);
+        for(var ci=0;ci<cand.length;ci++){ var q=cand[ci]; var path=astar2(q[0],q[1],+cid,C); if(path&&path.length>=2){ var sm=smooth([q].concat(path.slice(1))), dense=[]; for(var i2=0;i2<sm.length-1;i2++){ var a=sm[i2], b2=sm[i2+1], n=Math.max(1,Math.round(Math.hypot(b2[0]-a[0],b2[1]-a[1])/3)); for(var k=0;k<n;k++){ var f2=k/n; dense.push([a[0]+(b2[0]-a[0])*f2,a[1]+(b2[1]-a[1])*f2]); } } dense.push(sm[sm.length-1]); if(dense.length>=3){ plans.push({L:LC,P:dense}); made++; break; } } } });
+      window.__cnHeal.push(['comp',r2,made]); if(!made) break; }
+    { var C2=comps(); var before=plans.length; plans=plans.filter(function(pl,pi){ return C2.len[C2.id[pi]]>=250; }); window.__cnHeal.push(['prune',before-plans.length]); }
+  })();
+  plans.forEach(function(pl){ pl.P.forEach(function(p){ var key=Math.floor(p[0]/HS)+','+Math.floor(p[1]/HS); (hash[key]||(hash[key]=[])).push([p[0],p[1],pl.L]); }); });
   function nearOther(x,z,L,pad){ var cx=Math.floor(x/HS), cz=Math.floor(z/HS);
     for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=hash[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(q[2]===L) continue; if(Math.hypot(x-q[0],z-q[1])<half(q[2].k)+pad) return true; } }
     return false; }

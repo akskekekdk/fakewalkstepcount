@@ -58,5 +58,6 @@ function room(d,th){
 window.BLDVAR={name:name,room:room,reserve:reserve,core:core};
 /* 마지막 안전망: 모든 모듈이 지어진 뒤 BLD_REG 에서 이름이 겹치는 항목(택시 목록·지도용)을 서로 다르게 바꾼다(luxury_ext 의 첫 update 에서 1회 호출) */
 window.BLDVAR.fixDup=function(){ var seen={}, R=window.BLD_REG||[]; R.forEach(function(b,i){ var k=(b.name||'').replace(/\s+/g,''); if(!k) return; if(!seen[k]) seen[k]=1; else { b.name=name(b.name,i*3+7); seen[b.name.replace(/\s+/g,'')]=1; } }); };
-var _n=0, _t=setInterval(function(){ _n++; if(window.__luxExt||_n>80){ clearInterval(_t); setTimeout(function(){ try{ window.BLDVAR.fixDup(); }catch(e){} },1200); } },250);
+window.BLDVAR.clearDoors=function(){ var C=window.T2&&T2.COL||window.COL; if(!C||!C._at) return; (window.BLD_REG||[]).forEach(function(b){ if(!b.door) return; C._at(b.door.x,b.door.z,0.45).forEach(function(s){ if(s.t===0&&s.r<1.2&&Math.hypot(s.x-b.x,s.z-b.z)>Math.max(b.hw||2,b.hd||2)*0.5) s.dead=true; }); }); };
+var _n=0, _t=setInterval(function(){ _n++; if(window.__luxExt||_n>80){ clearInterval(_t); setTimeout(function(){ try{ window.BLDVAR.fixDup(); window.BLDVAR.clearDoors(); }catch(e){} },1200); } },250);
 })();

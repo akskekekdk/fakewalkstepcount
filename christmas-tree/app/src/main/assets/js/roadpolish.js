@@ -39,7 +39,7 @@ G3.register('roadpolish',{
       var sp=new T.Mesh(new T.CylinderGeometry(0.035,0.035,2.2,6),pole); sp.position.set(1.25,1.1,0.1); gg.add(sp);
       var st=new T.Mesh(new T.PlaneGeometry(0.5,0.5),new T.MeshBasicMaterial({map:signTex('bus'),side:T.DoubleSide})); st.position.set(1.25,2.0,0.1); gg.add(st);
       var lamp=new T.Mesh(new T.BoxGeometry(1.7,0.04,0.2),white); lamp.position.set(0,1.84,-0.25); lamp.material=new T.MeshBasicMaterial({color:0xfff2c0}); lamp.userData.lampy=1; gg.add(lamp); eyes.push(lamp);
-      g.add(gg); COL.box?COL.box(x-1.0,z-0.5,x+1.0,z+0.1):COL.circle(x,z,0.9); }
+      g.add(gg); COL.circle(x-0.55,z,0.5); COL.circle(x+0.55,z,0.5); /* COL.box 는 (x,z,반폭,반깊이) — 예전엔 모서리 좌표를 넣어 거대한 벽이 생겼음 */ }
     function zebra(x,z,dx,dz,w){ // 도로 진행방향 (dx,dz)에 수직으로 줄무늬
       var nx=-dz, nz=dx, n=Math.floor(w/0.7);
       for(var i=-n/2;i<=n/2;i++){ var o=i*0.6, px=x+nx*o, pz=z+nz*o; var s=new T.Mesh(new T.PlaneGeometry(0.34,1.6),new T.MeshBasicMaterial({color:0xf0f0ea,transparent:true,opacity:0.92,polygonOffset:true,polygonOffsetFactor:-3}));

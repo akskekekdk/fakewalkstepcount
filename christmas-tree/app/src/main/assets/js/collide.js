@@ -91,6 +91,7 @@
       for(var i=0;i<doors.length;i++){ var d=doors[i]; if(d.dead||d.closed) continue; var dx=x-d.x, dz=z-d.z; if(dx*dx+dz*dz<d.r*d.r) return d; }
       return null;
     },
+    _at:function(x,z,r){ var l=grid[key(Math.floor(x/CELL),Math.floor(z/CELL))]||[]; return l.filter(function(s){ if(s.dead) return false; if(s.t===0) return Math.hypot(x-s.x,z-s.z)<s.r+r; if(s.t===1) return Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r; return false; }); },   // 디버그
     count:function(){ return {solids:n, waters:waters.length, bridges:bridges.length, doors:doors.length}; }
   };
 })();

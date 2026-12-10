@@ -236,9 +236,9 @@ EXP.reg({id:'homedeco',match:/^(home\d+|hut\d+|cabin\d+|jai)$/,label:'🛋️ �
   S.ptr.down=function(x,y){ var G=geo(); if(x<G.x||x>G.x+G.w||y<G.y||y>G.y+G.h) return;
     // 이미 놓인 것 위를 누르면 치움
     for(var i=st.it.length-1;i>=0;i--){ var it=st.it[i]; if(Math.hypot(x-it.x,y-it.y)<it.s*0.55){ st.it.splice(i,1); save(); tone(260,0.1,'triangle',0.15); return; } }
-    var sz=26+Math.max(0,(y-G.hz))/(G.y+G.h-G.hz)*40; st.it.push({e:sel,x:x,y:y,s:sz}); if(st.it.length>60) st.it.shift(); save(); tone(520,0.1,'triangle',0.18); };
+    var sz=26+Math.max(0,(y-G.hz))/(G.y+G.h-G.hz)*40; if(window.IKEA&&IKEA.byId[sel]) sz*=IKEA.scale(sel)*1.1; st.it.push({e:sel,x:x,y:y,s:sz}); if(st.it.length>80) st.it.shift(); save(); tone(520,0.1,'triangle',0.18); };
   var bar1=items.map(function(e){ return [e,function(){ sel=e; tone(400,0.05,'sine',0.1); },'font-size:22px;padding:4px 9px']; });
-  S.bar(bar1);
+  var pn=window.IKEA?IKEA.panel(S.cv.parentNode,function(id){ sel=id; tone(400,0.05,'sine',0.1); },items):null; if(!pn) S.bar(bar1); else sel=IKEA.items[0].id;
   var wallBtns=walls.map(function(c){ return ['벽',function(){ st.wall=c; save(); },'background:'+c+';color:#222;padding:5px 10px']; }).concat(floors.map(function(c){ return ['바닥',function(){ st.floor=c; save(); },'background:'+c+';color:#222;padding:5px 10px']; })).concat([['🧹 비우기',function(){ st.it=[]; save(); }]]);
   S.bar(wallBtns,'top');
   S.loop(function(dt,t){ var W=S.W,H=S.H, G=geo(); g.fillStyle='#3a2a20'; g.fillRect(0,0,W,H);
@@ -246,7 +246,7 @@ EXP.reg({id:'homedeco',match:/^(home\d+|hut\d+|cabin\d+|jai)$/,label:'🛋️ �
     g.strokeStyle='rgba(0,0,0,.08)'; g.lineWidth=1; for(var k=1;k<10;k++){ g.beginPath(); g.moveTo(G.x+G.w/2+(k-5)*G.w*0.05,G.hz); g.lineTo(G.x+G.w/2+(k-5)*G.w*0.14,G.y+G.h); g.stroke(); }
     // 창문
     g.fillStyle='#bfe4ff'; g.fillRect(G.x+G.w*0.38,G.y+(G.hz-G.y)*0.18,G.w*0.24,(G.hz-G.y)*0.5); g.strokeStyle='#fff'; g.lineWidth=5; g.strokeRect(G.x+G.w*0.38,G.y+(G.hz-G.y)*0.18,G.w*0.24,(G.hz-G.y)*0.5); g.beginPath(); g.moveTo(G.x+G.w*0.5,G.y+(G.hz-G.y)*0.18); g.lineTo(G.x+G.w*0.5,G.y+(G.hz-G.y)*0.68); g.stroke();
-    var L=st.it.slice().sort(function(a,b){ return a.y-b.y; }); L.forEach(function(it){ g.fillStyle='rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(it.x,it.y+it.s*0.4,it.s*0.45,it.s*0.12,0,0,PI*2); g.fill(); g.fillStyle='#fff'; g.font=fontKR(it.s); g.textAlign='center'; g.fillText(it.e,it.x,it.y+it.s*0.35); });
-    S.text('선택한 가구 '+sel+' · 놓인 가구를 다시 누르면 치워요 · 꾸민 모습은 저장돼요',W/2,H-78,Math.min(14,W/26),'rgba(255,255,255,.7)'); });
+    var L=st.it.slice().sort(function(a,b){ return a.y-b.y; }); L.forEach(function(it){ g.fillStyle='rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(it.x,it.y+it.s*0.4,it.s*0.45,it.s*0.12,0,0,PI*2); g.fill(); if(window.IKEA&&IKEA.byId[it.e]){ IKEA.draw(g,it.e,it.x,it.y,it.s*1.0); return; } g.fillStyle='#fff'; g.font=fontKR(it.s); g.textAlign='center'; g.fillText(it.e,it.x,it.y+it.s*0.35); });
+    S.text('선택: '+((window.IKEA&&IKEA.byId[sel])?IKEA.byId[sel].name:sel)+' · 다시 누르면 치워요',W/2,G.y+G.h+22,12,'rgba(255,255,255,.7)'); });
 }});
 })();

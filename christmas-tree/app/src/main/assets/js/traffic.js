@@ -23,17 +23,19 @@
   };
 
   /* ───────── 경로 ───────── */
-  function mkRoute(pts,types,w){ var cum=[0], L=0, i; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
-    return {pts:pts,cum:cum,L:L,types:types,w:w||3}; }
+  function mkRoute(pts,types,w,nl,med){ var cum=[0], L=0, i; for(i=1;i<pts.length;i++){ L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); cum.push(L); }
+    return {pts:pts,cum:cum,L:L,types:types,w:w||3,nl:nl||0,med:med||0}; }
+  function laneOf(rt,type){ if(!rt.nl) return type==='car'?1.0:0.8; var m=rt.med, W=2.9; if(type==='car') return m+((rnd()*rt.nl)|0)*W+W/2; return m+rt.nl*W-0.65; }
   function posOn(rt,s,dir,lane,out){
     s=clamp(s,0,rt.L); var i=1; while(i<rt.pts.length-1 && rt.cum[i]<s) i++;
     var a=rt.pts[i-1], b=rt.pts[i], seg=rt.cum[i]-rt.cum[i-1]||1, f=(s-rt.cum[i-1])/seg;
     var tx=(b[0]-a[0])/seg*dir, tz=(b[1]-a[1])/seg*dir;
-    out.x=a[0]+(b[0]-a[0])*f+tz*lane; out.z=a[1]+(b[1]-a[1])*f-tx*lane; out.h=Math.atan2(tx,tz); return out; }
+    out.x=a[0]+(b[0]-a[0])*f-tz*lane; out.z=a[1]+(b[1]-a[1])*f+tx*lane; out.h=Math.atan2(tx,tz); return out; }
 
   function buildRoutes(){
     var R=TR.routes, i, k;
     (window.ROADS||[]).forEach(function(r){ R.push(mkRoute(r.pts,['car','car','bike','kick'],r.w)); });
+    (window.ROADS2||[]).forEach(function(r){ var rt=mkRoute(r.pts,['car','car','car','bike','kick'],r.w,r.nl,r.med); rt.grid=true; R.push(rt); });
     // 마을 골목(도로가 없는 중심부): 막힌 구간(건물·물)을 잘라 내고 남은 직선 구간만 자전거/킥보드용으로 사용
     var cand=[]; for(i=-3;i<=3;i++){ cand.push([[-60,4+i*5.5],[60,4+i*5.5]]); }
     for(i=-5;i<=5;i++){ cand.push([[i*11,-14],[i*11,150]]); }
@@ -49,11 +51,11 @@
 
   /* 모든 모듈(명품가·랜드마크 등)이 지은 뒤 첫 프레임에: 건물·모형에 막히는 구간을 잘라 낸다 → NPC 탈것이 통과하지 못함 */
   function blockedAt(x,z,rad){ var q=COL.resolve(x,z,rad); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.06 || COL.inWater(x,z); }
-  function subRoute(rt,s0,s1){ var o={x:0,z:0,h:0}, pts=[], i; posOn(rt,s0,1,0,o); pts.push([o.x,o.z]); for(i=1;i<rt.pts.length-1;i++) if(rt.cum[i]>s0+0.5&&rt.cum[i]<s1-0.5) pts.push(rt.pts[i]); posOn(rt,s1,1,0,o); pts.push([o.x,o.z]); return mkRoute(pts,rt.types,rt.w); }
+  function subRoute(rt,s0,s1){ var o={x:0,z:0,h:0}, pts=[], i; posOn(rt,s0,1,0,o); pts.push([o.x,o.z]); for(i=1;i<rt.pts.length-1;i++) if(rt.cum[i]>s0+0.5&&rt.cum[i]<s1-0.5) pts.push(rt.pts[i]); posOn(rt,s1,1,0,o); pts.push([o.x,o.z]); var sr=mkRoute(pts,rt.types,rt.w,rt.nl,rt.med); sr.grid=rt.grid; return sr; }
   function sanitizeRoutes(){
     var out=[], o={x:0,z:0,h:0};
     TR.routes.forEach(function(rt){ if(rt.alley){ out.push(rt); return; }
-      var rad=rt.types.indexOf('car')>=0?0.8:0.45, lane=rt.types.indexOf('car')>=0?1.0:0.8, run=null, runs=[], s, step=0.8;
+      var rad=rt.types.indexOf('car')>=0?0.8:0.45, lane=rt.nl?(rt.med+(rt.nl-0.5)*2.9):(rt.types.indexOf('car')>=0?1.0:0.8), run=null, runs=[], s, step=0.8;
       for(s=0;s<=rt.L+0.01;s+=step){ var ok=true; for(var d=-1;d<=1&&ok;d+=2){ posOn(rt,s,1,d*lane,o); if(blockedAt(o.x,o.z,rad)) ok=false; }
         if(ok){ if(!run) run=[s,s]; else run[1]=s; } else { if(run) runs.push(run); run=null; } }
       if(run) runs.push(run);
@@ -98,19 +100,20 @@
 
   /* ───────── 탈것 목록 ───────── */
   function addVehicle(type,rt,s,dir){
-    var o=mkVehicle(type), cr=TYPES[type].cruise, v={type:type,route:rt,s:s,dir:dir,speed:0,v0:cr[0]+rnd()*(cr[1]-cr[0]),lane:(type==='car'?1.0:0.8),
+    var o=mkVehicle(type), cr=TYPES[type].cruise, v={type:type,route:rt,s:s,dir:dir,speed:0,v0:cr[0]+rnd()*(cr[1]-cr[0]),lane:laneOf(rt,type),
       x:0,z:0,h:0,mesh:o,stopT:0,taken:false,respawnT:0,parked:false,spin:0,ph:rnd()*6};
     TR.V.push(v); return v; }
+  var GRIDV=0, GRIDMAX=110;
   function seed(){
     var R=TR.routes; R.forEach(function(rt){
       var nCar=0,nBike=0; rt.types.forEach(function(t){ if(t==='car') nCar++; else nBike++; });
-      var n=Math.max(1,Math.min(5,Math.round(rt.L/(rt.types.indexOf('car')>=0?55:45))));
+      var n=Math.max(1,Math.min(5,Math.round(rt.L/(rt.types.indexOf('car')>=0?55:45)))); if(rt.grid){ n=Math.min(2,Math.round(rt.L/140)); if(GRIDV>=GRIDMAX) n=0; GRIDV+=n; }
       for(var i=0;i<n;i++){ var t=rt.types[(rnd()*rt.types.length)|0]; addVehicle(t,rt,rnd()*rt.L,rnd()<0.5?1:-1); }
     }); }
   function respawn(v){ var P=G3.state().P, tries=0, o={};
     do{ v.route=TR.routes[(rnd()*TR.routes.length)|0]; if(v.route.types.indexOf(v.type)<0){ tries++; if(tries<40) continue; }
       v.s=rnd()*v.route.L; v.dir=rnd()<0.5?1:-1; posOn(v.route,v.s,v.dir,0,o); tries++; }while((Math.hypot(o.x-P.px,o.z-P.pz)<30 && tries<12) || (v.route.types.indexOf(v.type)<0 && tries<40));
-    v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
+    v.lane=laneOf(v.route,v.type); v.taken=false; v.ridden=false; v.hiddenCar=false; v.parked=false; v.speed=0; v.stopT=0; if(v.mesh.rider) v.mesh.rider.visible=true; v.mesh.g.visible=true; }
 
   /* ───────── 매 프레임(시각) ───────── */
   function stepEj(dt){

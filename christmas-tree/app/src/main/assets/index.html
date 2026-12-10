@@ -2042,8 +2042,7 @@ function drawMapInto(R,full,lv){
   for(const l of (WE.lakes||[])){ const c=mp(l[0],l[1]); ctx.fillStyle='#8dbfe0'; ctx.beginPath(); ctx.ellipse(c[0],c[1],l[2]*scx,l[2]*scz,0,0,6.2832); ctx.fill(); }
   for(const d of (window.MINI_EXTRA||[])){ const c=mp(d.px,d.pz); ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.ellipse(c[0],c[1],Math.max(1,(d.r||2)*scx),Math.max(1,(d.r||2)*scz),0,0,6.2832); ctx.fill(); }
   const TC={landmark:'#d9825b',campus:'#4f9a66',nightmarket:'#e0a030',surf:'#5ab0d0',mail:'#c06a7a',inn:'#a07858',herbs:'#6ab070',general:'#b09060',flowers:'#e08aa8',farm:'#a8b050',bread:'#d8a060'};
-  for(const b of (window.BLD_REG||[])){ const c=mp(b.x,b.z), w=Math.max(full?4:2.2,(b.hw||2)*2*scx), h=Math.max(full?4:2.2,(b.hd||2)*2*scz); ctx.fillStyle=TC[b.theme]||'#c0a080'; ctx.fillRect(c[0]-w/2,c[1]-h/2,w,h); }
-  for(const b of BUILDINGS){ const c=mp(b.px,b.pz); ctx.fillStyle=b.c1; rr(c[0]-3,c[1]-3,6,6,1.5); ctx.fill(); }
+  // (건물 점 표시는 지도가 지저분해져서 제거 — 지역·명소 이름만 겹치지 않게 작게 표시)
   if(window.CAR && !CAR.driving){ const c=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.2; rr(c[0]-2.5,c[1]-4,5,8,1.5); ctx.fill(); ctx.stroke(); }
   if(window.BOAT && BOAT.x!=null && !BOAT.riding){ const c=mp(BOAT.x,BOAT.z); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(c[0],c[1],2.5,0,6.2832); ctx.fill(); }
   if(lv>=1){
@@ -2055,8 +2054,14 @@ function drawMapInto(R,full,lv){
       ['🏯 수원',0,515],['🌆 서울',0,665],['🌉 한강공원',0,830],['🇳🇱 네덜란드',0,990],
       ['북서 초원',-190,640],['북동 초원',190,640],['북서 고원',-190,880],['북동 고원',190,880],['서쪽 끝 숲',-215,1000],['동쪽 끝 숲',215,1000]];
     (window.LM_PINS||[]).forEach(function(p){ LB.push([p[0],p[1],p[2]]); });
-    ctx.font='800 '+Math.max(9,Math.min(14,R.w*0.07))+'px system-ui,sans-serif'; ctx.textAlign='center'; ctx.lineWidth=3.5; ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.fillStyle='#2a3a4a';
-    for(const l of LB){ const c=mp(l[1],l[2]); ctx.strokeText(l[0],c[0],c[1]); ctx.fillText(l[0],c[0],c[1]); } }
+    const EMO=/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F\u200D]/gu, base=Math.max(8,Math.min(11,R.w*0.05))*(full?1.15:1);
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineWidth=3; ctx.strokeStyle='rgba(255,255,255,0.92)'; ctx.fillStyle='#2a3a4a';
+    const placed=[], hit=(x0,y0,x1,y1)=>placed.some(p=>x0<p[2]&&x1>p[0]&&y0<p[3]&&y1>p[1]);
+    for(const l of LB){ const name=String(l[0]).replace(EMO,'').trim(); if(!name) continue; const c=mp(l[1],l[2]); let done=false;
+      for(const k of [1,0.86,0.74]){ const fs=base*k; ctx.font='800 '+fs+'px system-ui,sans-serif'; const w=ctx.measureText(name).width+2, h=fs+1;
+        for(const dy of [0,-h,h,-h*2,h*2]){ const x0=c[0]-w/2, y0=c[1]+dy-h/2; if(x0<R.x+1||x0+w>R.x+R.w-1||y0<R.y+1||y0+h>R.y+R.h-1) continue;
+          if(hit(x0,y0,x0+w,y0+h)) continue; placed.push([x0,y0,x0+w,y0+h]); ctx.strokeText(name,c[0],c[1]+dy); ctx.fillText(name,c[0],c[1]+dy); done=true; break; }
+        if(done) break; } } ctx.textBaseline='alphabetic'; }
   const pp=mp(P.px,P.pz); ctx.fillStyle='#e8453f'; ctx.beginPath(); ctx.arc(pp[0],pp[1],full?5.5:3.8,0,6.2832); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=1.6; ctx.stroke();
   ctx.restore();
 }

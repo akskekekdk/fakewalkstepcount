@@ -11,10 +11,10 @@ window.G3.register('worldfix',{ build:function(G){
   var root=new T.Group(); root.name='worldfix'; G.scene.add(root); this._r=root;
   var wood=G.mat(0xb8946a), rail=G.mat(0x8a6a44), pile=G.mat(0x7a5a3a), lamp=G.mat(0xffe08a,{roughness:0.4}); lamp.emissive=new T.Color(0xffe08a); lamp.emissiveIntensity=0.5;
   function box(w,h,d,m,x,y,z){ var o=new T.Mesh(new T.BoxGeometry(w,h,d),m); o.position.set(x,y,z); root.add(o); return o; }
-  var made=[], ZS=[4,26,50,100,128,152,176];
-  ZS.forEach(function(z0){
+  var made=[], ZS=[4,26,50,100,128,152,176, 190,215,240,265,290,312,330, [352,2,148],[385,2,148],[418,2,148],[446,2,148]];
+  ZS.forEach(function(zz){ var z0=zz.length?zz[0]:zz, sx0=zz.length?zz[1]:16, sx1=zz.length?zz[2]:110;
     // 이미 걸을 수 있는 다리(해상 대교 등)가 있으면 건너뜀: 이 z 에서 x=20..90 구간을 걸어 보며 끊기는지 확인
-    var ws=null, we=null; for(var x=16;x<=110;x+=0.5){ if(COL.inWater(x,z0)){ if(ws==null) ws=x; we=x; } }
+    var ws=null, we=null; for(var x=sx0;x<=sx1;x+=0.5){ if(COL.inWater(x,z0)){ if(ws==null) ws=x; we=x; } }
     if(ws==null) return;                    // 물이 없음
     ws-=2.5; we+=2.5; var len=we-ws, cx=(ws+we)/2;
     COL.bridge(cx,z0,len/2,2.0);

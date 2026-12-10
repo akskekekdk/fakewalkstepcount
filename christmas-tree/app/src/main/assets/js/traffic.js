@@ -39,13 +39,27 @@
     for(i=-5;i<=5;i++){ cand.push([[i*11,-14],[i*11,150]]); }
     cand.forEach(function(c){
       var a=c[0], b=c[1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/1.5), run=null;
-      function flush(){ if(run && run.length>=8){ var p=[run[0],run[run.length-1]]; R.push(mkRoute(p,['bike','kick','bike'],2)); } run=null; }
+      function flush(){ if(run && run.length>=8){ var p=[run[0],run[run.length-1]]; var ar=mkRoute(p,['bike','kick','bike'],2); ar.alley=true; R.push(ar); } run=null; }
       for(k=0;k<=n;k++){ var f=k/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f, ok=true;
         var q=COL.resolve(x,z,0.9); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) ok=false;
         if(ok && COL.inWater(x,z)) ok=false; if(ok && Math.abs(gy(x,z)-gy(x+1,z))>0.35) ok=false;
         if(ok){ (run||(run=[])).push([x,z]); } else flush(); }
       flush(); });
   }
+
+  /* 모든 모듈(명품가·랜드마크 등)이 지은 뒤 첫 프레임에: 건물·모형에 막히는 구간을 잘라 낸다 → NPC 탈것이 통과하지 못함 */
+  function blockedAt(x,z,rad){ var q=COL.resolve(x,z,rad); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.06 || COL.inWater(x,z); }
+  function subRoute(rt,s0,s1){ var o={x:0,z:0,h:0}, pts=[], i; posOn(rt,s0,1,0,o); pts.push([o.x,o.z]); for(i=1;i<rt.pts.length-1;i++) if(rt.cum[i]>s0+0.5&&rt.cum[i]<s1-0.5) pts.push(rt.pts[i]); posOn(rt,s1,1,0,o); pts.push([o.x,o.z]); return mkRoute(pts,rt.types,rt.w); }
+  function sanitizeRoutes(){
+    var out=[], o={x:0,z:0,h:0};
+    TR.routes.forEach(function(rt){ if(rt.alley){ out.push(rt); return; }
+      var rad=rt.types.indexOf('car')>=0?0.8:0.45, lane=rt.types.indexOf('car')>=0?1.0:0.8, run=null, runs=[], s, step=0.8;
+      for(s=0;s<=rt.L+0.01;s+=step){ var ok=true; for(var d=-1;d<=1&&ok;d+=2){ posOn(rt,s,1,d*lane,o); if(blockedAt(o.x,o.z,rad)) ok=false; }
+        if(ok){ if(!run) run=[s,s]; else run[1]=s; } else { if(run) runs.push(run); run=null; } }
+      if(run) runs.push(run);
+      if(runs.length===1&&runs[0][0]<=0.01&&runs[0][1]>=rt.L-step){ out.push(rt); return; }
+      runs.forEach(function(r){ if(r[1]-r[0]>=14) out.push(subRoute(rt,r[0],r[1])); }); });
+    TR.routes=out; }
 
   /* ───────── 모델 ───────── */
   var mats={};
@@ -122,7 +136,9 @@
         // 앞에 플레이어가 서 있으면 서행(너무 가까우면 부딪힘은 그대로 — 달리는 건 못 멈춘다)
         v.speed+=(tgt-v.speed)*Math.min(1,dt*(tgt?0.9:2.2)); v.s+=v.dir*v.speed*dt;
         if(v.s<0||v.s>v.route.L){ v.dir=-v.dir; v.s=clamp(v.s,0,v.route.L); v.speed*=0.4; }
-        posOn(v.route,v.s,v.dir,v.lane,o); v.x=o.x; v.z=o.z; v.h=o.h;
+        posOn(v.route,v.s,v.dir,v.lane,o);
+        if(v.speed>0.2 && Math.abs(o.x-P.px)<120 && Math.abs(o.z-P.pz)<120){ var qa=COL.resolve(o.x+Math.sin(o.h)*0.9,o.z+Math.cos(o.h)*0.9,v.type==='car'?0.7:0.4); if(Math.abs(qa[0]-o.x-Math.sin(o.h)*0.9)+Math.abs(qa[1]-o.z-Math.cos(o.h)*0.9)>0.12){ v.s-=v.dir*v.speed*dt; v.speed=0; v.stopT=0.3; v.blk=(v.blk||0)+dt; if(v.blk>3){ v.dir=-v.dir; v.blk=0; } posOn(v.route,v.s,v.dir,v.lane,o); } else v.blk=0; }
+        v.x=o.x; v.z=o.z; v.h=o.h;
         if(v.ox||v.oz){ var kk=Math.exp(-dt*0.7); v.ox*=kk; v.oz*=kk; if(Math.abs(v.ox)+Math.abs(v.oz)<0.01) v.ox=v.oz=0; v.x+=v.ox; v.z+=v.oz; } }   // 부딪혀 밀린 만큼은 서서히 차선으로 복귀
       var near=Math.abs(v.x-P.px)<110&&Math.abs(v.z-P.pz)<110;
       var g=v.mesh.g; g.visible=near&&!(v.type==='car'&&v.hiddenCar);
@@ -263,10 +279,11 @@
   G3.register('traffic',{
     build:function(G3){
       THREE=G3.THREE; root=new THREE.Group(); root.name='traffic'; G3.scene.add(root); HEAD=G3.mat(0xfff0b0,{roughness:0.3}); HEAD.emissive=new THREE.Color(0xfff0b0); HEAD.emissiveIntensity=0.1;
-      try{ buildRoutes(); seed(); ready=TR.V.length>0; }catch(e){ console.warn('[traffic] build',e); }
+      try{ buildRoutes(); }catch(e){ console.warn('[traffic] build',e); }
     },
     update:function(dt,G3){
-      if(!ready) return; if(dt>0.1) dt=0.1; var P=G3.state().P;
+      if(!ready){ if(this._tried||!TR.routes.length) return; this._tried=true; try{ sanitizeRoutes(); seed(); ready=TR.V.length>0; }catch(e){ console.warn('[traffic] seed',e); } if(!ready) return; }
+      if(dt>0.1) dt=0.1; var P=G3.state().P;
       updateVehicles(dt,P); collidePlayerVehicle(dt); stepEj(dt); if(HEAD) HEAD.emissiveIntensity=0.1+1.6*Math.max(0,Math.min(1,(G3b.night()-0.25)/0.5)); honk(dt,P);
     }
   });

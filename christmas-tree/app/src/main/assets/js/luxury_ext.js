@@ -144,7 +144,9 @@ G3.register('luxury_ext',{ build:function(G){
     var H=4.5; try{ if(bk){ rc.set(new T.Vector3(B.x,40,B.z),new T.Vector3(0,-1,0)); var h=rc.intersectObject(bk,true); if(h[0]) H=h[0].point.y; } }catch(e){}
     var fx=B.door.x-B.x, fz=B.door.z-B.z, ang=Math.atan2(fx,fz), g=new T.Group(); g.position.set(B.x,gy(B.x,B.z),B.z); g.rotation.y=ang; root.add(g);
     var o={name:st[0],sub:B.name,bg:st[1],fg:st[2],trim:st[3],carpet:st[4],emb:st[5]}, info={hw:B.hw,hd:Math.hypot(fx,fz)+0.1,H:H};   // 정면 기준면 = 문 앞(건물 외벽보다 살짝 앞)
-    try{ common(g,info,o); art(g,info); vitrines(g,info,B.id); doorman(g,info); made++; }catch(e){ console.warn('[luxury_ext] '+B.id,e); } });
+    try{ common(g,info,o); art(g,info); vitrines(g,info,B.id); doorman(g,info); made++;
+      var ca=Math.cos(ang), sa=Math.sin(ang); function lc(lx,lz,r){ try{ COL.circle(B.x+lx*ca+lz*sa,B.z-lx*sa+lz*ca,r); }catch(e){} }
+      [-1,1].forEach(function(sd){ lc(sd*(B.hw-0.1),info.hd+0.35,0.26); var vx=sd*(Math.min(B.hw,3)+0.2)*0.78; lc(vx-0.25,info.hd+1.2,0.38); lc(vx+0.25,info.hd+1.2,0.38); }); }catch(e){ console.warn('[luxury_ext] '+B.id,e); } });
   window.__luxExt={made:made}; },
  update:function(dt,G){ if(!this._r) return; var hub=G.state().MODE==='hub'; this._r.visible=hub; if(!hub) return; var t=performance.now()/1000, n=G.night(), k=0.4+1.1*Math.max(0,Math.min(1,(n-0.2)/0.5));
   for(var i=0;i<anim.length;i++) anim[i](t); for(i=0;i<glows.length;i++) glows[i][0].emissiveIntensity=glows[i][1]*k; }

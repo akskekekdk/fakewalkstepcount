@@ -110,7 +110,14 @@
   G3.registerRooms=function(m){ roomsMod=m; if(built && m.build){ try{m.build(G3);}catch(e){console.warn('[rooms] build',e);} } };
   // 마을(지형/건물/지면/길) 표시 토글. 캐릭터(charactersRoot)와 조명은 유지.
   var HIDE=['terrain','buildings','life','_ground','_path'];
-  function townVisible(v){ scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=v; }); }
+  // 실내에서는 방/캐릭터/조명만 그린다. 마을 모듈이 수십 개로 늘어서(건물·명소·도로·파티클 등 수백 개 오브젝트)
+  // 이름 목록으로는 못 숨기므로, 유지할 것(KEEP)만 남기고 전부 숨겼다가 나갈 때 원래 가시성으로 되돌린다.
+  var KEEP=['charactersRoot','roomsRoot','fashion'], hidden=null;
+  function townVisible(v){
+    if(!v){ if(hidden) return; hidden=[];
+      scene.children.forEach(function(c){ if(c.isLight||KEEP.indexOf(c.name)>=0) return; if(c.visible){ hidden.push(c); c.visible=false; } }); }
+    else { if(hidden){ hidden.forEach(function(c){ c.visible=true; }); hidden=null; }
+      scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=true; }); } }
   function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=roomFov(); camera.updateProjectionMatrix();
     camera.position.set(0,3.6,-5.9); roomCamPos.set(0,3.6,-5.9); roomCamLook.set(0,1.25,0.85);
     if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }

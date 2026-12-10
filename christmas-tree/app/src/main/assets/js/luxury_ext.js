@@ -54,6 +54,19 @@ function common(g,B,o){ var hw=B.hw, hd=B.hd, H=B.H;
   [-1,1].forEach(function(s){ for(var i=0;i<3;i++){ cyl(g,0.05,0.05,0.7,o.trim,s*0.95,0.35,hd+1.0+i*1.0,8); sph(g,0.09,o.trim,s*0.95,0.75,hd+1.0+i*1.0); } box(g,0.03,0.03,2.0,o.trim,s*0.95,0.68,hd+2.0); });   // 줄 기둥
   var lamp=GLOW(0xfff0c8,0.9); [-1,1].forEach(function(s){ add(g,new T.SphereGeometry(0.13,10,8),lamp,s*(hw-0.1),3.98,hd+0.45); }); }
 
+/* ── 측면·후면 장식: 브랜드 패턴 패널 · 창 조명 · 지붕 난간/조명 띠 · 정면 클래딩 ── */
+function sides(g,B,o,bhw,bhd){ var H=B.H, pat=cv(256,256,function(c,w,h){ c.fillStyle=o.bg; c.fillRect(0,0,w,h); c.strokeStyle=o.fg; c.globalAlpha=0.35; c.lineWidth=2; for(var i=-4;i<8;i++){ c.beginPath(); c.moveTo(i*40,0); c.lineTo(i*40+h,h); c.stroke(); c.beginPath(); c.moveTo(i*40+h,0); c.lineTo(i*40,h); c.stroke(); } c.globalAlpha=0.7; c.fillStyle=o.fg; c.font='900 30px serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText((o.name||'').charAt(0),64,64); c.fillText((o.name||'').charAt(0),192,192); }); pat.wrapS=pat.wrapT=T.RepeatWrapping; pat.repeat.set(2,1.5);
+  var pm=new T.MeshBasicMaterial({map:pat}); function panel(w,h,x,y,z,ry){ var m=new T.Mesh(new T.PlaneGeometry(w,h),pm); m.position.set(x,y,z); m.rotation.y=ry; g.add(m); }
+  var ph=Math.min(H*0.55,2.4); [-1,1].forEach(function(sd){ panel(2*bhd-0.6,ph,sd*(bhw+0.04),ph/2+0.3,0,sd*PI/2); });  panel(2*bhw-0.6,ph,0,ph/2+0.3,-(bhd+0.04),PI);
+  // 창 조명(측면 쇼윈도)
+  var wl=GLOW(0xfff0c8,0.8); [-1,1].forEach(function(sd){ for(var k=-1;k<=1;k+=1){ var w=box(g,0.04,0.7,0.8,wl,sd*(bhw+0.06),H*0.55,k*(bhd*0.55)); } });
+  // 지붕 난간 + 조명 띠
+  var rim=GLOW(o.trim,0.6); box(g,2*bhw+0.3,0.1,0.1,rim,0,H+0.05,bhd+0.1); box(g,2*bhw+0.3,0.1,0.1,rim,0,H+0.05,-bhd-0.1); [-1,1].forEach(function(sd){ box(g,0.1,0.1,2*bhd+0.3,rim,sd*(bhw+0.1),H+0.05,0); });
+  for(var i=-3;i<=3;i++){ box(g,0.05,0.35,0.05,o.trim,i*(bhw*0.3),H+0.22,bhd+0.1); box(g,0.05,0.35,0.05,o.trim,i*(bhw*0.3),H+0.22,-bhd-0.1); }
+  box(g,2*bhw+0.3,0.05,0.05,o.trim,0,H+0.42,bhd+0.1); box(g,2*bhw+0.3,0.05,0.05,o.trim,0,H+0.42,-bhd-0.1);
+  // 정면 클래딩(문 위 얇은 패널 두 장)
+  [-1,1].forEach(function(sd){ var cl=box(g,Math.max(0.3,bhw-0.9),H*0.5,0.05,pm,sd*(bhw*0.5+0.45),H*0.3+0.9,B.hd-0.02); }); }
+
 /* ── 상점별 상징 조형물 (로컬 좌표: 문 방향이 +z, 지붕 높이 H) ── */
 var ART={
  lux_1:function(g,B){ // 샤넬: 흑백 줄무늬 차양 + 맞물린 C 조형물
@@ -144,7 +157,7 @@ G3.register('luxury_ext',{ build:function(G){
     var H=4.5; try{ if(bk){ rc.set(new T.Vector3(B.x,40,B.z),new T.Vector3(0,-1,0)); var h=rc.intersectObject(bk,true); if(h[0]) H=h[0].point.y; } }catch(e){}
     var fx=B.door.x-B.x, fz=B.door.z-B.z, ang=Math.atan2(fx,fz), g=new T.Group(); g.position.set(B.x,gy(B.x,B.z),B.z); g.rotation.y=ang; root.add(g);
     var o={name:st[0],sub:B.name,bg:st[1],fg:st[2],trim:st[3],carpet:st[4],emb:st[5]}, info={hw:B.hw,hd:Math.hypot(fx,fz)+0.1,H:H};   // 정면 기준면 = 문 앞(건물 외벽보다 살짝 앞)
-    try{ common(g,info,o); art(g,info); vitrines(g,info,B.id); doorman(g,info); made++;
+    try{ common(g,info,o); art(g,info); sides(g,info,o,B.hw,B.hd); vitrines(g,info,B.id); doorman(g,info); made++;
       var ca=Math.cos(ang), sa=Math.sin(ang); function lc(lx,lz,r){ try{ COL.circle(B.x+lx*ca+lz*sa,B.z-lx*sa+lz*ca,r); }catch(e){} }
       [-1,1].forEach(function(sd){ lc(sd*(B.hw-0.1),info.hd+0.35,0.26); var vx=sd*(Math.min(B.hw,3)+0.2)*0.78; lc(vx-0.25,info.hd+1.2,0.38); lc(vx+0.25,info.hd+1.2,0.38); }); }catch(e){ console.warn('[luxury_ext] '+B.id,e); } });
   window.__luxExt={made:made}; },

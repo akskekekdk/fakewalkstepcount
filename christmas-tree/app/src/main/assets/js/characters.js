@@ -248,10 +248,16 @@ G3.register('characters', {
       else { bounce=Math.sin(performance.now()*0.002 + (k.length))*0.006; }
       g.position.y=bounce+(s.yoff||0)+(window.GH?GH(s.px,s.pz):0);
 
-      // 바라보는 방향: 정면은 카메라(-z) 쪽 유지하되 dir 로 살짝 비틂.
+      // 바라보는 방향: 실제로 걸어가는 방향을 본다(북=뒷머리, 남=정면, 동/서=옆얼굴, 대각선=45°).
+      // 얼굴은 로컬 -z → rotation.y=θ 일 때 얼굴 방향 = (-sinθ, -cosθ). 가만히 서 있으면 잠시 뒤 카메라(정면)로 천천히 돌아선다.
       var isDog=(k==='D3');
-      var target=(-(s.dir||1))*(isDog?0.38:0.55);
-      this._yaw[k]+=(target - this._yaw[k])*Math.min(1, dt*9);
+      var pp=this._pp||(this._pp={}), hp=pp[k]||(pp[k]={x:s.px,z:s.pz,idle:0,hd:0});
+      var mdx=s.px-hp.x, mdz=s.pz-hp.z; hp.x=s.px; hp.z=s.pz;
+      var spd=Math.sqrt(mdx*mdx+mdz*mdz)/Math.max(dt,1e-3), target;
+      if(spd>0.25 && spd<40 && !s.carried){ hp.hd=Math.atan2(-mdx,-mdz); hp.idle=0; target=hp.hd; }
+      else { hp.idle+=dt; target=(hp.idle>2.5)?0:hp.hd; if(hp.idle>2.5) hp.hd=this._yaw[k]; }
+      var dA=target-this._yaw[k]; while(dA>Math.PI) dA-=Math.PI*2; while(dA<-Math.PI) dA+=Math.PI*2;
+      this._yaw[k]+=dA*Math.min(1, dt*(spd>0.25?10:3.5));
       g.rotation.y=this._yaw[k]; g.rotation.x=s.tumble||0;   // 차에 치여 날아갈 때 공중제비
 
       // 걷기 애니메이션

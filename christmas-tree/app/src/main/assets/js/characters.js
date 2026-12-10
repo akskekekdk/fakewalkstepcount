@@ -182,6 +182,7 @@ G3.register('characters', {
     man.group.scale.setScalar(1.08);     // 남자 ≈1.08 키
     var dog  =makeDog();
 
+    try{ if(window.RealHead){ woman.real=RealHead.apply(THREE,G3.mat,woman,'woman'); man.real=RealHead.apply(THREE,G3.mat,man,'man'); } }catch(e){ console.warn('[realhead]',e); }
     root.add(woman.group); root.add(man.group); root.add(dog.group);
     G3.scene.add(root);
 
@@ -210,6 +211,7 @@ G3.register('characters', {
         rec.mat.color.set(0xffffff);
         rec.mat.needsUpdate=true;
         rec.done=true;
+        if(this._chars[k].real){ try{ this._chars[k].real.setPhoto(img); }catch(e){} }
       }
     }
   },

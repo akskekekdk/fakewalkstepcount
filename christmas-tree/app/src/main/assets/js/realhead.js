@@ -18,7 +18,7 @@ function apply(THREE, mat, P, kind){
   P.face.mesh.visible=false;
 
   /* ── 1. 변위된 머리 구 ── */
-  var NY=W?-0.30:-0.33, MY=W?-0.58:-0.74;            // 코끝·입 높이(사진 기준, 머리 반경 단위)
+  var NY=W?-0.23:-0.29, MY=W?-0.58:-0.82;            // 코끝·입 높이(사진 기준, 머리 반경 단위)
   var geo=new THREE.SphereGeometry(R,96,72); var p=geo.attributes.position, n=p.count, i;
   for(i=0;i<n;i++){
     var x=p.getX(i)/R, y=p.getY(i)/R, z=p.getZ(i)/R, fz=-z;         // fz>0: 앞(-z)쪽. 변위는 앞쪽에서만
@@ -85,11 +85,12 @@ function apply(THREE, mat, P, kind){
     var fx=256; cx.save(); cx.beginPath(); cx.arc(fx,256,256,0,7); cx.clip();
     if(W){ cx.fillStyle=hex(hairC); cx.fillRect(0,0,512,512); cx.save(); cx.filter='blur(16px)'; cx.fillStyle=skinNow; cx.beginPath(); cx.ellipse(256,256+0.62*256,0.48*256,0.38*256,0,0,7); cx.fill(); cx.restore(); }
     else { cx.fillStyle=skinNow; cx.fillRect(0,0,512,512); cx.fillStyle=hex(hairC); cx.fillRect(0,0,512,Math.floor(256-0.28*256)); }
-    if(img){ // 사진: 반경 0.97R 원 안 + 가장자리 페더
-      var S=Math.min(img.naturalWidth,img.naturalHeight), off=document.createElement('canvas'); off.width=off.height=512; var oc=off.getContext('2d');
-      var pr=0.97*256; oc.drawImage(img,0,0,img.naturalWidth,img.naturalHeight,256-pr,256-pr,pr*2,pr*2);
-      // 얼굴형 타원 마스크(배경/옷이 옆·아래로 새지 않게) + 부드러운 가장자리
-      oc.globalCompositeOperation='destination-in'; oc.save(); oc.translate(256,256+0.02*256); oc.scale(W?0.92:0.80,1.0); var gr=oc.createRadialGradient(0,0,256*0.30,0,0,256*0.95); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); oc.fillStyle=gr; oc.fillRect(-300,-300,600,600); oc.restore();
+    if(img){ // 사진의 얼굴형을 머리 앞면 가득 채운다: 눈 높이·코 중심을 캐릭터의 눈 위치(+0.10R)에 맞추고 얼굴 폭이 ±0.8R 가 되게 확대
+      var off=document.createElement('canvas'); off.width=off.height=512; var oc=off.getContext('2d');
+      var sc=W?1.66:1.63, refW=W?360:300, u0=(W?185:145)/refW, v0=(W?185:133)/refW, dw=sc*refW*(img.naturalWidth?1:1), dh=dw*(img.naturalHeight/img.naturalWidth);
+      oc.drawImage(img,256-u0*dw,230-v0*dh,dw,dh);
+      // 머리 앞면 전체(타원) 마스크 + 아주 얇은 페더
+      oc.globalCompositeOperation='destination-in'; oc.save(); oc.translate(256,256+0.10*256); oc.scale(W?0.93:0.78,1.0); var gr=oc.createRadialGradient(0,0,256*(W?0.80:0.62),0,0,256*(W?0.99:0.97)); gr.addColorStop(0,'rgba(0,0,0,1)'); gr.addColorStop(1,'rgba(0,0,0,0)'); oc.fillStyle=gr; oc.fillRect(-300,-300,600,600); oc.restore();
       cx.drawImage(off,0,0); }
     cx.restore();
     tex.needsUpdate=true;

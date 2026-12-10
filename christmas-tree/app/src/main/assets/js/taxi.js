@@ -35,12 +35,12 @@ function search(G,s,t,goalFn,limit){
     for(var n=0;n<8;n++){ var d=NB[n], ni=ci+d[0], nj=cj+d[1]; if(!cellOpen(G,ni,nj)) continue; if(d[0]&&d[1]&&(!cellOpen(G,ci+d[0],cj)||!cellOpen(G,ci,cj+d[1]))) continue;
       var nk=ni*G.nz+nj; if(closed[nk]) continue; var ng=g[c]+d[2]*G.step; if(ng<g[nk]){ g[nk]=ng; par[nk]=c; var h=t?Math.hypot(ni-t[0],nj-t[1])*G.step:0; H.push(ng+h,nk); } } }
   return null; }
-function segFree(ax,az,bx,bz,R){ var L=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(L/0.6)); for(var i=1;i<n;i++){ var f=i/n, x=ax+(bx-ax)*f, z=az+(bz-az)*f; if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,R); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) return false; } return true; }
+function segFree(ax,az,bx,bz,R){ var L=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(L/0.3)); for(var i=1;i<n;i++){ var f=i/n, x=ax+(bx-ax)*f, z=az+(bz-az)*f; if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,R); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) return false; } return true; }
 function smooth(P,R){ if(P.length<3) return P; var out=[P[0]], a=0; while(a<P.length-1){ var b=Math.min(a+45,P.length-1); while(b>a+1&&!segFree(P[a][0],P[a][1],P[b][0],P[b][1],R)) b--; out.push(P[b]); a=b; } return out; }
 function plan(sx,sz,tx,tz){
-  var tries=[[2,0.52],[1.2,0.4]];
+  var tries=[[2,0.9],[1.4,0.78],[1.0,0.66]];
   for(var k=0;k<tries.length;k++){ var G=mkGrid(tries[k][0],tries[k][1]), s=nearestOpen(G,sx,sz,10), t=nearestOpen(G,tx,tz,14); if(!s||!t) continue;
-    var P=search(G,s,t,null,k?260000:160000); if(P){ P[0]=[sx,sz]; var sm=smooth(P,0.45); return sm; } }
+    var P=search(G,s,t,null,k?260000:160000); if(P){ P[0]=[sx,sz]; var sm=smooth(P,tries[k][1]-0.06); return sm; } }
   return null; }
 function pathLen(P){ var L=0; for(var i=1;i<P.length;i++) L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]); return L; }
 function mkFollower(P){ var cum=[0]; for(var i=1;i<P.length;i++) cum.push(cum[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1])); var L=cum[cum.length-1], seg=0;
@@ -108,7 +108,7 @@ function openList(){ if(!canCall()) return; closeList(); var P=G3.state().P, D=d
   var q=document.createElement('input'); q.placeholder='건물 이름 검색'; q.style.cssText='margin:0 16px 8px;padding:10px 14px;border:2px solid #f0d9a8;border-radius:14px;font:700 15px system-ui;outline:none;background:#fff';
   var bar=document.createElement('div'); bar.style.cssText='display:flex;gap:6px;overflow-x:auto;padding:0 16px 8px;flex:none';
   var list=document.createElement('div'); list.style.cssText='flex:1;overflow-y:auto;padding:0 12px 18px;-webkit-overflow-scrolling:touch';
-  card.appendChild(hd); card.appendChild(q); card.appendChild(bar); card.appendChild(list); o.appendChild(card); document.body.appendChild(o); ui=o;
+  var mrow=document.createElement('div'); mrow.style.cssText='display:flex;align-items:center;gap:8px;padding:0 16px 8px;font:800 12px system-ui;color:#8a6a30'; mrow.appendChild(document.createTextNode('주행 속도')); mrow.appendChild(modeBar()); card.appendChild(hd); card.appendChild(mrow); card.appendChild(q); card.appendChild(bar); card.appendChild(list); o.appendChild(card); document.body.appendChild(o); ui=o; refreshModeBtns();
   ['pointerdown','touchstart','mousedown','click'].forEach(function(ev){ o.addEventListener(ev,function(e){ e.stopPropagation(); }); });
   o.addEventListener('click',function(e){ if(e.target===o) closeList(); });
   var heads={};
@@ -122,8 +122,13 @@ function openList(){ if(!canCall()) return; closeList(); var P=G3.state().P, D=d
   render(''); q.addEventListener('input',function(){ render(q.value); list.scrollTop=0; }); }
 function closeList(){ if(ui&&ui.parentNode) ui.parentNode.removeChild(ui); ui=null; }
 
+var SPD={slow:{m:0.55,t:'🐢 느리게'},normal:{m:1.0,t:'🚕 보통'},fast:{m:1.7,t:'🚀 빠르게'}};
+TX.mode=(function(){ try{ var m=localStorage.getItem('taxi_speed'); return SPD[m]?m:'normal'; }catch(e){ return 'normal'; } })();
+TX.setMode=function(m){ if(!SPD[m]) return; TX.mode=m; try{ localStorage.setItem('taxi_speed',m); }catch(e){} refreshModeBtns(); };
+function modeBar(){ var d=document.createElement('div'); d.className='txModes'; d.style.cssText='display:flex;gap:5px'; Object.keys(SPD).forEach(function(k){ var b=document.createElement('button'); b.dataset.m=k; b.textContent=SPD[k].t; b.style.cssText='border:0;border-radius:12px;padding:5px 9px;font:900 12px system-ui;cursor:pointer'; b.onclick=function(e){ e.stopPropagation(); TX.setMode(k); }; d.appendChild(b); }); return d; }
+function refreshModeBtns(){ [].forEach.call(document.querySelectorAll('.txModes button'),function(b){ var on=b.dataset.m===TX.mode; b.style.background=on?'#f4c20d':'#eadfc8'; b.style.color='#3a2a10'; }); }
 var badge=null;
-function showBadge(txt,cancelable){ if(!badge){ badge=document.createElement('div'); badge.style.cssText='position:fixed;left:50%;top:max(70px,env(safe-area-inset-top,0px) + 60px);transform:translateX(-50%);z-index:70;background:rgba(36,30,18,.82);color:#ffe9a8;padding:9px 16px;border-radius:22px;font:800 14px system-ui,"Noto Sans KR",sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 3px 12px rgba(0,0,0,.3)'; badge.innerHTML='<span id="txMsg"></span><button id="txCancel" style="border:0;border-radius:12px;padding:4px 10px;background:#f4c20d;color:#3a2a10;font:900 12px system-ui">취소</button>'; document.body.appendChild(badge); ['pointerdown','touchstart','click'].forEach(function(ev){ badge.addEventListener(ev,function(e){ e.stopPropagation(); }); }); badge.querySelector('#txCancel').onclick=function(){ TX.cancel(); }; }
+function showBadge(txt,cancelable){ if(!badge){ badge=document.createElement('div'); badge.style.cssText='position:fixed;left:50%;top:max(70px,env(safe-area-inset-top,0px) + 60px);transform:translateX(-50%);z-index:70;background:rgba(36,30,18,.82);color:#ffe9a8;padding:9px 16px;border-radius:22px;font:800 14px system-ui,"Noto Sans KR",sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 3px 12px rgba(0,0,0,.3)'; badge.innerHTML='<span id="txMsg"></span><button id="txCancel" style="border:0;border-radius:12px;padding:4px 10px;background:#f4c20d;color:#3a2a10;font:900 12px system-ui">취소</button>'; badge.appendChild(modeBar()); document.body.appendChild(badge); refreshModeBtns(); ['pointerdown','touchstart','click'].forEach(function(ev){ badge.addEventListener(ev,function(e){ e.stopPropagation(); }); }); badge.querySelector('#txCancel').onclick=function(){ TX.cancel(); }; }
   badge.style.display='flex'; badge.querySelector('#txMsg').textContent=txt; badge.querySelector('#txCancel').style.display=cancelable?'':'none'; }
 function hideBadge(){ if(badge) badge.style.display='none'; }
 
@@ -132,13 +137,13 @@ var J=null;   // 진행 중 여정
 function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(J) return '이미 택시를 이용 중이에요'; return null; }
 function canCall(){ var r=busyReason(); if(r){ toast('🚕 '+r); return false; } return true; }
 
-TX.openList=openList;
+TX.openList=openList; TX.car=function(){ return (ST&&ST.root&&ST.root.visible&&J&&(J.state==='riding'||J.state==='coming'))?{x:ST.x,z:ST.z,h:ST.h,v:ST.speed||0}:null; };
 TX.call=function(dest){ if(!canCall()) return; build(); var P=G3.state().P;
   // 5초 안에 도착하는 택시: 플레이어 근처의 도달 가능한 길 위에서 출발
-  var G=mkGrid(2,0.52), s=nearestOpen(G,P.px,P.pz,12); if(!s){ toast('🚕 이 자리는 택시가 들어올 수 없어요. 길 근처에서 불러주세요'); return; }
+  var G=mkGrid(2,0.9), s=nearestOpen(G,P.px,P.pz,12); if(!s){ toast('🚕 이 자리는 택시가 들어올 수 없어요. 길 근처에서 불러주세요'); return; }
   var back=search(G,s,null,function(i,j,gc){ return gc>=26&&G.z0+j*G.step>P.pz+6; },40000)||search(G,s,null,function(i,j,gc){ return gc>=26; },20000), approach=null;   // 화면 앞쪽(+z)에서 오는 길을 우선
-  if(back&&back.length>3){ back.reverse(); back[back.length-1]=[P.px,P.pz]; approach=smooth(back,0.45); }
-  else approach=[[P.px+(Math.random()<.5?-14:14),P.pz],[P.px,P.pz]];
+  if(back&&back.length>3){ back.reverse(); back[back.length-1]=[P.px,P.pz]; approach=smooth(back,0.84); }
+  else { toast('🚕 이 근처는 택시가 들어올 길이 없어요. 넓은 길 근처에서 불러주세요'); return; }
   // 플레이어 2미터 앞에서 멈춤
   var f0=mkFollower(approach); var stopL=Math.max(1,f0.L-2.3), pickup=[]; (function(){ var n=Math.max(2,Math.ceil(stopL/2)); for(var i=0;i<=n;i++){ var q=f0.at(stopL*i/n); pickup.push([q[0],q[1]]); } })();
   J={dest:dest,state:'coming',t:0,pick:mkFollower(pickup),route:null,s:0,v:0,cancel:false}; TX.state='coming';
@@ -157,7 +162,7 @@ TX.drive=function(dt,P,M3,D3){ if(!J||J.state==='coming'||J.state==='waiting') r
 function stepJourney(dt,P,M3,D3){
   if(J.state==='boarding'){ J.t+=dt; setSeats(P,M3,D3); if(J.t>1.1){ J.state='riding'; TX.state='riding'; J.s=0; J.v=0; } return; }
   if(J.state==='riding'){ var f=J.fol, L=f.L, dtA=Math.min(dt,0.05), moved=0;
-    var vmax=J.vmax, rem=L-J.s, look=f.at(Math.min(L,J.s+5)), cur=f.at(J.s), turn=Math.abs(wrap(look[2]-cur[2])), cap=vmax*(1-0.62*Math.min(1,turn/1.1));
+    var vmax=J.vbase*SPD[TX.mode].m, rem=L-J.s, look=f.at(Math.min(L,J.s+5)), cur=f.at(J.s), turn=Math.abs(wrap(look[2]-cur[2])), cap=vmax*(1-0.62*Math.min(1,turn/1.1));
     var brake=Math.sqrt(2*Math.max(4,vmax*0.6)*Math.max(0,rem))+1.0, target=Math.min(vmax,cap,brake);
     J.v+=clamp(target-J.v,-Math.max(10,vmax*1.2)*dt,Math.max(5,vmax*0.45)*dt); if(J.v<0.6&&rem>0.6) J.v=0.6;
     var ds=J.v*dt; J.s=Math.min(L,J.s+ds); moved=ds; var p=f.at(J.s), hh=ST.h+wrap(p[2]-ST.h)*Math.min(1,dt*7), steerT=wrap(p[2]-ST.h);
@@ -180,7 +185,7 @@ G3.register('taxi',{
         // 탑승
         J.state='thinking'; toast('🚕 기사님: 어서 오세요! '+J.dest.name+' 으로 모실게요'); J.t=0; } return; }
     if(J.state==='thinking'){ J.t+=dt; ST.speed=0; animateCar(dt,0,0);
-      if(J.t>0.15&&!J.route){ var route=plan(ST.x,ST.z,J.dest.sx,J.dest.sz); if(!route||route.length<2){ route=[[ST.x,ST.z],[J.dest.sx,J.dest.sz]]; J.straight=true; } J.route=route; J.fol=mkFollower(route); J.vmax=clamp(J.fol.L/22,9,42); }
+      if(J.t>0.15&&!J.route){ var route=plan(ST.x,ST.z,J.dest.sx,J.dest.sz); if(!route||route.length<2){ toast('🚕 기사님: 그곳으로 가는 길을 못 찾겠어요… 호출을 취소할게요'); end(true); return; } J.route=route; J.fol=mkFollower(route); J.vbase=clamp(J.fol.L/40,6,16); }
       if(J.route){ J.state='boarding'; J.t=0; TX.active=true; TX.state='boarding'; joy.active=false; joy.dx=joy.dy=0; if(window.PIGGY&&PIGGY.on&&window.setPiggy) setPiggy(false); showBadge('🚕 출발합니다!',false);
         if(J.straight){ toast('🚕 길이 복잡해서 직선으로 안내해요'); } } return; }
     if(J.state==='leaving'){ J.t+=dt; var k=1-clamp((J.t-0.4)/0.9,0,1); if(J.t>0.4){ ST.root.scale.setScalar(SC*Math.max(0.001,k)); ST.speed=0; } if(J.t>=1.4){ ST.root.visible=false; ST.root.scale.setScalar(SC); J=null; TX.state='idle'; } } }

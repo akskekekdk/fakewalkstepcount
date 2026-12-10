@@ -1285,7 +1285,7 @@ function updateHub3(dt){
   const tvz = joy.active? -joy.dy*WALK*spdK : 0;   // 위로 밀면 앞으로(+z)
   const s=Math.min(1,dt*(joy.active?20:28));       // 더 즉각적으로(놓으면 빨리 멈춤) → 원하는 곳에 정확히
   P.vx += (tvx-P.vx)*s; P.vz += (tvz-P.vz)*s;
-  { const nx=P.px+P.vx*dt, nz=P.pz+P.vz*dt; const r=COL.move(P.px,P.pz,nx,nz,0.28); P.px=r[0]; P.pz=r[1]; }
+  { const SW=window.SWIM, k=(SW&&SW.on)?SW.speedK:1, nx=P.px+P.vx*dt*k, nz=P.pz+P.vz*dt*k; const r=SW?SW.step(P,nx,nz,0.28):COL.move(P.px,P.pz,nx,nz,0.28); P.px=r[0]; P.pz=r[1]; }
   P.px=Math.max(TOWN.minX,Math.min(TOWN.maxX,P.px));
   P.pz=Math.max(TOWN.minZ,Math.min(TOWN.maxZ,P.pz));
   P.moving = Math.hypot(P.vx,P.vz)>0.08;
@@ -1298,10 +1298,10 @@ function updateHub3(dt){
       vx:(Math.random()-0.5)*50 - P.dir*36, vy:-26-Math.random()*44, life:0, max:0.42+Math.random()*0.26, sz:1.4+Math.random()*2.2}); } }
   // 남자(두 번째 사람): 여자 왼쪽 옆을 따라 걸음
   { const tx=P.px-0.46, tz=P.pz-0.1, mdx=tx-M3.px, mdz=tz-M3.pz, mdd=Math.hypot(mdx,mdz);
-    M3.moving=mdd>0.12; if(M3.moving){ const k=Math.min(1,dt*5); { const r=COL.move(M3.px,M3.pz,M3.px+mdx*k,M3.pz+mdz*k,0.22); M3.px=r[0]; M3.pz=r[1]; } if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7; }
+    M3.moving=mdd>0.12; if(M3.moving){ const k=Math.min(1,dt*5); { const r=COL.move(M3.px,M3.pz,M3.px+mdx*k,M3.pz+mdz*k,0.22,{swim:(window.SWIM&&SWIM.wet(M3))}); M3.px=r[0]; M3.pz=r[1]; } if(mdx<-0.02)M3.dir=-1; else if(mdx>0.02)M3.dir=1; M3.bob+=dt*10; } else M3.bob*=0.7; }
   // 강아지: 뒤쪽 가운데로 살짝 떨어져 따라옴
   if(!PIGGY.on){ const tgx=P.px+0.12, tgz=P.pz-0.4, dx=tgx-D3.px, dz=tgz-D3.pz, dd=Math.hypot(dx,dz);
-    D3.moving=dd>0.2; if(D3.moving){ const k=Math.min(1,dt*4.5); { const r=COL.move(D3.px,D3.pz,D3.px+dx*k,D3.pz+dz*k,0.16); D3.px=r[0]; D3.pz=r[1]; } if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; } else D3.bob*=0.7; }
+    D3.moving=dd>0.2; if(D3.moving){ const k=Math.min(1,dt*4.5); { const r=COL.move(D3.px,D3.pz,D3.px+dx*k,D3.pz+dz*k,0.16,{swim:(window.SWIM&&SWIM.wet(D3))}); D3.px=r[0]; D3.pz=r[1]; } if(dx<-0.02)D3.dir=-1; else if(dx>0.02)D3.dir=1; D3.bob+=dt*12; } else D3.bob*=0.7; }
   // 출입구 입장(건물 앞 문). 출입구가 하나도 등록 안 됐으면 예전처럼 건물 중심 접근으로 입장.
   { const dr=COL.doorAt(P.px,P.pz);
     if(dr){ enterRoom(dr.room||dr.id, dr); }
@@ -2610,3 +2610,4 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/roadpolish.js"></script>
 <script src="js/taxi.js"></script>
 <script src="js/carhit.js"></script>
+<script src="js/swim.js"></script>

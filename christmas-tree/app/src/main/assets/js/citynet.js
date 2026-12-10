@@ -166,6 +166,11 @@ G3.register('citynet',{ build:function(G){
   });
   Object.keys(chunks).forEach(function(key){ var c=chunks[key]; Object.keys(c).forEach(function(mk){ var A=c[mk]; if(!A.idx.length) return; var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(A.pos,3)); geo.setIndex(A.idx); geo.computeVertexNormals();
     var mat=M[mk]; var mesh=new T.Mesh(geo,mat); mesh.material.side=T.DoubleSide; mesh.name='cn_'+mk; g.add(mesh); }); });
+  // 도로 위에 놓인(충돌 없는) 소품 치우기: 도로 폭 안에 들어온 detail 소품을 접어 없앤다
+  try{ if(window.DETAIL_CLEAR){ var RH={}, RS=window.WORLD_RESERVE||[], R0=(window.__reserve0||[]).length;
+      for(var ri=R0;ri<RS.length;ri++){ var q=RS[ri], kk=Math.floor(q[0]/8)+','+Math.floor(q[1]/8); (RH[kk]||(RH[kk]=[])).push(q); }
+      window.__propsCleared=window.DETAIL_CLEAR(function(x,z,r){ var cx=Math.floor(x/8), cz=Math.floor(z/8);
+        for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l=RH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i]; if(Math.hypot(q[0]-x,q[1]-z)<q[2]-1.0+r) return true; } } return false; }); } }catch(e){ console.warn('[citynet] props',e); }
   window.__citynet={pieces:plans.length,len:Math.round(len),reserve:nRes};
 }, update:function(dt,G){ if(this._g) this._g.visible=G.state().MODE==='hub'; } });
 })();

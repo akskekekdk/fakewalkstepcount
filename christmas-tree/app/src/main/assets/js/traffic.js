@@ -161,6 +161,41 @@
     if(off>12+Math.abs(v.lane)*2.5){ v.x=o.x; v.z=o.z; v.h=o.h; v.speed*=0.3; }
   }
 
+  /* ───────── 택시용 도로망 API ───────── */
+  function tlane(rt){ return rt.nl?rt.med+1.45:1.0; }
+  // 가장 가까운(자동차 통행 가능) 도로 위 차선 지점
+  TR.nearestRoad=function(x,z,h,maxD){ var R=TR.routes, best=null, bd=maxD||90, o={x:0,z:0,h:0};
+    for(var ri=0;ri<R.length;ri++){ var rt=R[ri]; if(rt.types.indexOf('car')<0) continue;
+      for(var i=1;i<rt.pts.length;i++){ var a=rt.pts[i-1], b=rt.pts[i], bx=b[0]-a[0], bz=b[1]-a[1], L2=bx*bx+bz*bz||1e-6, t=clamp(((x-a[0])*bx+(z-a[1])*bz)/L2,0,1), d=Math.hypot(x-a[0]-bx*t,z-a[1]-bz*t);
+        if(d>=bd) continue; var s=rt.cum[i-1]+t*(rt.cum[i]-rt.cum[i-1]), dir=1;
+        if(h!=null){ dir=(Math.sin(h)*bx+Math.cos(h)*bz)>=0?1:-1; } else { posOn(rt,s,1,tlane(rt),o); var d1=Math.hypot(o.x-x,o.z-z); posOn(rt,s,-1,tlane(rt),o); dir=d1<=Math.hypot(o.x-x,o.z-z)?1:-1; }
+        bd=d; best={ri:ri,rt:rt,s:s,dir:dir}; } }
+    if(best){ posOn(best.rt,best.s,best.dir,tlane(best.rt),o); best.x=o.x; best.z=o.z; best.h=o.h; best.d=bd; }
+    return best; };
+  var STEPN=4, RG=null;
+  function rgBuild(){ var R=TR.routes; RG={ links:[] }; R.forEach(function(rt,ri){ var m={}; (rt.links||[]).forEach(function(lk){ var k=Math.round(lk.s/STEPN); (m[k]||(m[k]=[])).push(lk); }); RG.links[ri]=m; rt._ri=ri; }); }
+  // 도로 그래프 A*: 차선 위 점들의 목록([[x,z],…]) 또는 null
+  TR.roadPath=function(A,B){ if(!RG) rgBuild(); var R=TR.routes, o={x:0,z:0,h:0};
+    function nid(ri,k,d){ return (ri*4000+k)*2+(d>0?0:1); }
+    var goalSet={}, gx=B.x, gz=B.z; var gk=Math.round(B.s/STEPN);
+    var open=[], g={}, par={}, closed={}, push=function(f,k){ open.push([f,k]); var i=open.length-1; while(i>0){ var p=(i-1)>>1; if(open[p][0]<=open[i][0]) break; var t=open[p]; open[p]=open[i]; open[i]=t; i=p; } },
+        pop=function(){ var top=open[0], last=open.pop(); if(open.length){ open[0]=last; var i=0; for(;;){ var l=i*2+1, r=l+1, m=i; if(l<open.length&&open[l][0]<open[m][0]) m=l; if(r<open.length&&open[r][0]<open[m][0]) m=r; if(m===i) break; var t=open[m]; open[m]=open[i]; open[i]=t; i=m; } } return top; };
+    function info(id){ var d=(id&1)?-1:1, q=id>>1, ri=(q/4000)|0, k=q-ri*4000; return [ri,k,d]; }
+    function xy(ri,k,d){ var rt=R[ri]; posOn(rt,Math.min(rt.L,k*STEPN),d,tlane(rt),o); return [o.x,o.z]; }
+    var s0=nid(A.ri,Math.round(A.s/STEPN),A.dir); g[s0]=0; var p0=xy(A.ri,Math.round(A.s/STEPN),A.dir); push(Math.hypot(p0[0]-gx,p0[1]-gz),s0); var it=0, found=-1;
+    while(open.length&&it<60000){ var cur=pop()[1]; if(closed[cur]) continue; closed[cur]=1; it++; var c=info(cur), ri=c[0], k=c[1], d=c[2], rt=R[ri];
+      if(ri===B.ri&&Math.abs(k-gk)<=1&&d===B.dir){ found=cur; break; }
+      var nb=[], k2=k+d, km=Math.floor(rt.L/STEPN);
+      if(k2>=0&&k2<=km) nb.push([nid(ri,k2,d),STEPN]); else nb.push([nid(ri,k,-d),40]);
+      var ls=RG.links[ri]; for(var dk=-1;dk<=1;dk++){ var l=ls[k+dk]; if(!l) continue; for(var li=0;li<l.length;li++){ var lk=l[li]; if(lk.rt.types.indexOf('car')<0) continue; var ri2=lk.rt._ri, k3=Math.round(lk.s2/STEPN), t1=Math.sin(xy2h(rt,k*STEPN,d)), t2=Math.cos(xy2h(rt,k*STEPN,d)); var h2=xy2h(lk.rt,lk.s2,1), dt=Math.sin(h2)*t1+Math.cos(h2)*t2; var dir2=dt>=0?1:-1; if(Math.abs(dt)<0.35) { nb.push([nid(ri2,k3,1),8],[nid(ri2,k3,-1),8]); } else nb.push([nid(ri2,k3,dir2),8]); } }
+      for(var ni=0;ni<nb.length;ni++){ var n=nb[ni][0], ng=g[cur]+nb[ni][1]; if(closed[n]) continue; if(g[n]===undefined||ng<g[n]){ g[n]=ng; par[n]=cur; var ci=info(n), p=xy(ci[0],ci[1],ci[2]); push(ng+Math.hypot(p[0]-gx,p[1]-gz)*0.95,n); } } }
+    if(found<0) return null; var path=[], c2=found; while(c2!==undefined){ var ii=info(c2), pp=xy(ii[0],ii[1],ii[2]); path.push(pp); c2=par[c2]; } path.reverse(); return path; };
+  function xy2h(rt,s,d){ var o={x:0,z:0,h:0}; posOn(rt,s,d,0,o); return o.h; }
+  // 택시를 도로 위를 도는 일반 차량으로 편입
+  TR.adopt=function(g,x,z,h,wheels){ var A=TR.nearestRoad(x,z,h,60); if(!A) return null; var v={type:'car',route:A.rt,s:A.s,dir:A.dir,speed:0,v0:7.5,lane:tlane(A.rt),x:x,z:z,h:h,mesh:{g:g,wheels:wheels||[],rider:null},stopT:0,taken:false,respawnT:0,parked:false,spin:0,ph:0,_init:1,taxi:true,cool:1};
+    TR.V.push(v); return v; };
+  TR.release=function(v){ var i=TR.V.indexOf(v); if(i>=0) TR.V.splice(i,1); };
+
   function updateVehicles(dt,P){
     var o={x:0,z:0,h:0}, i;
     for(i=0;i<TR.V.length;i++){ var v=TR.V[i];

@@ -85,7 +85,7 @@
         if(Math.abs(GH(x,z)-h0)>lim){ if(Math.abs(GH(x,oz)-h0)<=1.25*Math.abs(x-ox)+0.03) z=oz; else if(Math.abs(GH(ox,z)-h0)<=1.25*Math.abs(z-oz)+0.03) x=ox; else { x=ox; z=oz; } } }
       { var D=COL.dyn; for(var q=0;q<D.length;q++){ var c=D[q]; if(c.skip) continue; if(opt&&opt.nodyn&&!c.hard) continue; var dx=x-c.x, dz=z-c.z, m=c.r+r, dd=dx*dx+dz*dz;
         if(dd<m*m){ var d=Math.sqrt(dd); if(d<1e-5){ dx=ox-c.x; dz=oz-c.z; d=Math.sqrt(dx*dx+dz*dz)||1; } var k=(m-d)/d; x+=dx*k; z+=dz*k; } } }
-      if(inWater(x,z)){
+      if(!(opt&&opt.swim)&&inWater(x,z)){
         if(!inWater(x,oz)) z=oz; else if(!inWater(ox,z)) x=ox; else { x=ox; z=oz; }
         p=resolve(x,z,r); x=p[0]; z=p[1];
       }

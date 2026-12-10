@@ -259,6 +259,19 @@ G3.register('characters', {
       var dA=target-this._yaw[k]; while(dA>Math.PI) dA-=Math.PI*2; while(dA<-Math.PI) dA+=Math.PI*2;
       this._yaw[k]+=dA*Math.min(1, dt*(spd>0.25?10:3.5));
       g.rotation.y=this._yaw[k]; g.rotation.x=s.tumble||0;   // 차에 치여 날아갈 때 공중제비
+      if(g.rotation.order!=='XYZ') g.rotation.order='XYZ';
+      // 🏊 수영: 엎드려서 접영(두 팔을 동시에 크게 돌리고 돌고래 발차기). 개는 개헤엄.
+      if(s.swim && !s.carried){ s.swimPrev=true; var tt=performance.now()*0.001*(s.moving?1.0:0.45), ph=tt*(isDog?7:3.6), mv=s.moving?1:0.35;
+        g.rotation.order='YXZ'; var yawS=this._yaw[k], sY=Math.sin(yawS), cY=Math.cos(yawS);
+        if(isDog){ g.rotation.x=-0.12+Math.sin(ph*0.5)*0.04; g.position.y=(window.GH?GH(s.px,s.pz):0)-0.2+Math.sin(ph)*0.015; c.legL.rotation.x=Math.sin(ph)*0.7; c.legR.rotation.x=-Math.sin(ph)*0.7; c.legBL.rotation.x=-Math.sin(ph)*0.7; c.legBR.rotation.x=Math.sin(ph)*0.7; continue; }
+        var und=Math.sin(ph-0.9);                                   // 몸 물결(가슴→엉덩이)
+        g.rotation.x=-1.38+und*0.16*mv; g.position.x+=sY*0.46; g.position.z+=cY*0.46;
+        var rise=Math.max(0,Math.sin(ph+0.35));                      // 팔을 당길 때 상체가 솟음
+        g.position.y=(window.SWIM?SWIM.surfaceY(s.px,s.pz):0.14)+0.06+rise*0.2*mv+und*0.03;
+        var arm=1.45+Math.sin(ph)*1.55*mv; c.armL.rotation.x=arm; c.armR.rotation.x=arm;
+        if(c.armL.rotation.z!==undefined){ var sp=0.12+0.14*Math.max(0,Math.sin(ph)); c.armL.rotation.z=-sp; c.armR.rotation.z=sp; }
+        var kick=Math.sin(ph*2-0.4)*0.55*mv; c.legL.rotation.x=kick; c.legR.rotation.x=kick; continue; }
+      if(s.swimPrev){ s.swimPrev=false; if(!isDog&&c.armL){ c.armL.rotation.z=0.18; c.armR.rotation.z=-0.18; } }
 
       // 걷기 애니메이션
       var sw = (s.moving&&!s.carried) ? Math.sin(s.bob) : 0;

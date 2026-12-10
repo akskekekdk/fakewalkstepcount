@@ -26,6 +26,22 @@ var SHOPS=[
  ['에르메스 청담','👗','L',-8,640,'서울 청담동 명품 거리','rest'],
  ['까르띠에 청담','💍','J',10,660,'서울 청담동 보석 거리','craft']];
 var BRANDC={'샤넬':[0xf4f4f0,0x1a1a1e],'루이비통':[0x8a5a36,0x3a2412],'롤렉스':[0x1f6a42,0x14301f],'디올 뷰티':[0xdcdee3,0x6a6e78],'크리스찬 루부탱':[0xc8303a,0x1c1c20],'레이밴':[0xece8e2,0xa01820],'갤러리아 명품관':[0xf2ead8,0x6a1a2a],'티파니':[0xbfeee9,0x4aa89e],'드비어스':[0x1c1c22,0xc9a640],'판도라':[0xf6efe8,0xc08a70],'반클리프 아펠':[0x15463c,0xc9a640],'불가리':[0x1a1a1e,0xd9b45a],'해리 윈스턴':[0x1a2c58,0xcfe8ff],'미키모토':[0xf6f2ee,0x9a8a9a],'주대복(周大福)':[0xa21e18,0xf2c040],'에르메스 청담':[0xf28a2e,0x7a3a10],'까르띠에 청담':[0xa01c2c,0xc9a640]};
+
+/* 종류별 실내 소품: X.bx(g,w,h,d,color,x,y,z) X.cy(g,rt,rb,h,color,x,y,z) X.sp(g,r,color,x,y,z,sx,sy,sz) */
+var KIND={'샤넬':'cloth','갤러리아 명품관':'cloth','에르메스 청담':'bag','루이비통':'bag','롤렉스':'watch','디올 뷰티':'perfume','크리스찬 루부탱':'shoe','레이밴 선글라스':'glass'};
+function glassCase(g,X,x,z,w,col){ X.bx(g,w,.7,.6,0x2a2a32,x,.35,z); X.bx(g,w-.1,.08,.5,col||0xffe7a8,x,.74,z); X.bx(g,w-.1,.5,.5,0xcfe8f0,x,1.02,z); X.bx(g,w,.05,.6,0xc9a64a,x,1.29,z); }
+function deco(name,jewel){ var k=KIND[name]||(jewel?'jewel':'bag'); return function(g,X){
+  X.bx(g,5.2,.02,2.2,0x7a1a2a,0,.02,1.0); // 레드카펫
+  X.bx(g,.5,.04,5,0xc9a64a,-1.5,.03,1.3); X.bx(g,.5,.04,5,0xc9a64a,1.5,.03,1.3);
+  if(k==='cloth'){ [-2,-1,0,1,2].forEach(function(x){ X.bx(g,.5,.05,.05,0xc9a64a,x*.9,1.75,3.3); X.bx(g,.38,.9,.1,[0x1a1a1e,0xf4f4f0,0xd8b8a8,0x1a1a1e,0xf4f4f0][x+2],x*.9,1.25,3.3); }); X.cy(g,.05,.05,1.6,0xc9a64a,-2.3,.8,2.2); X.sp(g,.2,0xf0e4d4,-2.3,1.75,2.2,.8,1.2,.8); X.bx(g,.5,.9,.3,0x1a1a1e,-2.3,1.1,2.2); X.cy(g,.05,.05,1.6,0xc9a64a,2.3,.8,2.2); X.sp(g,.2,0xf0e4d4,2.3,1.75,2.2,.8,1.2,.8); X.bx(g,.5,.9,.3,0xf4f4f0,2.3,1.1,2.2); }
+  else if(k==='bag'){ [-1.6,0,1.6].forEach(function(x,i){ X.bx(g,.9,.06,.5,0xc9a64a,x,1.0,3.35); X.bx(g,.9,.06,.5,0xc9a64a,x,1.7,3.35); X.bx(g,.5,.34,.25,[0x8a5a36,0x1a1a1e,0xc8a070][i],x,1.2,3.35); X.bx(g,.45,.3,.25,[0xc8a070,0x8a5a36,0x1a1a1e][i],x,1.9,3.35); }); glassCase(g,X,-2.3,1.8,.5,0xf0e4d4); glassCase(g,X,2.3,1.8,.5,0xf0e4d4); }
+  else if(k==='watch'){ glassCase(g,X,-1.2,3.2,1.5,0x1f6a42); glassCase(g,X,1.2,3.2,1.5,0x1f6a42); [-1.5,-.9,.9,1.5].forEach(function(x){ X.cy(g,.12,.12,.04,0xc9a64a,x,1.1,3.2); }); X.bx(g,.9,.9,.1,0x1f6a42,0,1.9,3.6); X.cy(g,.3,.3,.06,0xffffff,0,1.9,3.54); X.bx(g,.04,.22,.04,0x1a1a1e,0,1.95,3.5); }
+  else if(k==='perfume'){ [0,1,2].forEach(function(r){ X.bx(g,4.6,.05,.4,0xe8e4ea,0,.7+r*.55,3.45); for(var i=-4;i<=4;i++) X.cy(g,.07,.1,.3,[0xf4a8c0,0xdcdee3,0xc9a64a][(i+r+9)%3],i*.5,.88+r*.55,3.45); }); X.sp(g,.5,0xf8d8e4,-2.3,1.0,1.8,1,1.3,1); X.cy(g,.1,.14,.5,0xf4a8c0,-2.3,1.55,1.8); X.bx(g,.7,.9,.7,0xdcdee3,2.3,.45,1.8); X.cy(g,.12,.16,.4,0xf4a8c0,2.3,1.1,1.8); }
+  else if(k==='shoe'){ [0,1,2].forEach(function(r){ X.bx(g,4.6,.05,.5,0x1c1c20,0,.6+r*.6,3.4); for(var i=-4;i<=4;i++){ X.bx(g,.26,.12,.4,0xc8303a,i*.5,.69+r*.6,3.4); X.bx(g,.26,.03,.08,0x1c1c20,i*.5,.62+r*.6,3.58); } }); X.bx(g,1.0,.35,.5,0xc8303a,-2.1,.18,1.6); X.bx(g,1.0,.35,.5,0xc8303a,2.1,.18,1.6); }
+  else if(k==='glass'){ [0,1,2].forEach(function(r){ X.bx(g,4.6,.05,.4,0xece8e2,0,.8+r*.55,3.45); for(var i=-4;i<=4;i++){ X.bx(g,.22,.1,.04,0x1a1a1e,i*.5-.1,.92+r*.55,3.45); X.bx(g,.22,.1,.04,0x1a1a1e,i*.5+.1,.92+r*.55,3.45); } }); X.cy(g,.04,.04,1.5,0xa01820,-2.2,.75,1.8); X.cy(g,.04,.04,1.5,0xa01820,2.2,.75,1.8); X.bx(g,.8,.3,.04,0xece8e2,0,1.95,3.6); }
+  else { /* jewel */ glassCase(g,X,-1.6,3.2,1.3,0x6a1a3a); glassCase(g,X,0,3.2,1.3,0x6a1a3a); glassCase(g,X,1.6,3.2,1.3,0x6a1a3a); [-1.6,0,1.6].forEach(function(x,i){ X.sp(g,.09,[0xbfeee9,0xf8f8ff,0xff9ac0][i],x,.88,3.2,1,1,1); X.cy(g,.12,.12,.03,0xc9a64a,x+.3,.8,3.2); }); X.bx(g,1.2,1.0,.1,0x1c1c22,0,1.9,3.6); X.sp(g,.12,0xf8f8ff,0,1.9,3.5,1,1,1); glassCase(g,X,-2.3,1.8,.5,0x6a1a3a); glassCase(g,X,2.3,1.8,.5,0x6a1a3a); }
+  X.sp(g,.14,0xfff0c8,-1,2.6,2.4,1,1,1); X.sp(g,.14,0xfff0c8,1,2.6,2.4,1,1,1);
+}; }
 G3.register('luxury',{ build:function(G){
   var made=0, pos=[];
   SHOPS.forEach(function(s,k){
@@ -33,7 +49,7 @@ G3.register('luxury',{ build:function(G){
     for(var rad=0; rad<=110&&!spot; rad+=5){ for(var a=0;a<12&&!spot;a++){ var an=a/12*PI*2+k, x=s[3]+Math.cos(an)*rad, z=s[4]+Math.sin(an)*rad; if(x<-295||x>295||z<4) continue; if(clear(x,z,r)&&pos.every(function(p){ return Math.hypot(x-p[0],z-p[1])>14; })) spot=[x,z]; } if(rad===0&&!spot) continue; }
     if(!spot){ console.warn('[luxury] no spot for '+s[0]); return; }
     var BC=BRANDC[s[0]]||[lux?0xf4efe6:0xfbe9ee,lux?0x2e2e36:0xc89a3a]; var d={id:'lux_'+(k+1),name:s[0],e:s[1],x:spot[0],z:spot[1],hw:hw,hd:hd,style:lux?'modern':(k%2?'cottage':'modern'),wall:BC[0],roof:BC[1],theme:'shop',floors:lux?1:0,opt:{awn:lux?0x2a2a32:0xc8a040,lamp:1,garden:0},sub:lux?'명품 부티크':'보석 · 주얼리',
-      story:[s[0],s[5]+'이에요. 반짝이는 쇼케이스를 구경하고 체험해 보세요.'],st:ED.stFor('shop',[s[6]]),sign:[s[1]+' '+s[0],'',lux?'#2a2a32':'#8a3a6a'],at:[spot[0],spot[1]]};
+      story:[s[0],s[5]+'이에요. 반짝이는 쇼케이스를 구경하고 체험해 보세요.'],st:ED.stFor('shop',[s[6]]),deco:deco(s[0],!lux),sign:[s[1]+' '+s[0],'',lux?'#2a2a32':'#8a3a6a'],at:[spot[0],spot[1]]};
     try{ BL.add(d); T2.reserve(spot[0],spot[1],r); pos.push(spot); made++; }catch(e){ console.warn('[luxury] '+s[0],e); }
   });
   window.__luxury={shops:made}; } });

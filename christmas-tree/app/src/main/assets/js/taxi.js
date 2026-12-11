@@ -35,7 +35,7 @@ function search(G,s,t,goalFn,limit){
     for(var n=0;n<8;n++){ var d=NB[n], ni=ci+d[0], nj=cj+d[1]; if(!cellOpen(G,ni,nj)) continue; if(d[0]&&d[1]&&(!cellOpen(G,ci+d[0],cj)||!cellOpen(G,ci,cj+d[1]))) continue;
       var nk=ni*G.nz+nj; if(closed[nk]) continue; var ng=g[c]+d[2]*G.step; if(ng<g[nk]){ g[nk]=ng; par[nk]=c; var h=t?Math.hypot(ni-t[0],nj-t[1])*G.step:0; H.push(ng+h,nk); } } }
   return null; }
-function segFree(ax,az,bx,bz,R){ var L=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(L/0.3)); for(var i=1;i<n;i++){ var f=i/n, x=ax+(bx-ax)*f, z=az+(bz-az)*f; if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,R); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.04) return false; } return true; }
+function segFree(ax,az,bx,bz,R){ var L=Math.hypot(bx-ax,bz-az), n=Math.max(1,Math.ceil(L/0.12)); for(var i=1;i<n;i++){ var f=i/n, x=ax+(bx-ax)*f, z=az+(bz-az)*f; if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,R); if(Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.02) return false; } return true; }
 function smooth(P,R){ if(P.length<3) return P; var out=[P[0]], a=0; while(a<P.length-1){ var b=Math.min(a+45,P.length-1); while(b>a+1&&!segFree(P[a][0],P[a][1],P[b][0],P[b][1],R)) b--; out.push(P[b]); a=b; } return out; }
 function plan(sx,sz,tx,tz){
   var tries=[[2,0.9],[1.4,0.78],[1.0,0.66]];

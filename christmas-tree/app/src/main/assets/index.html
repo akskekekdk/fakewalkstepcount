@@ -2051,6 +2051,18 @@ function drawMapInto(R,full,lv){
     if(m.h>=10&&!m.t){ ctx.fillStyle='#eef2f6'; ctx.beginPath(); ctx.ellipse(c[0],c[1],m.rx*scx*0.4,m.rz*scz*0.4,0,0,6.2832); ctx.fill(); } }
   for(const l of (WE.lakes||[])){ const c=mp(l[0],l[1]); ctx.fillStyle='#8dbfe0'; ctx.beginPath(); ctx.ellipse(c[0],c[1],l[2]*scx,l[2]*scz,0,0,6.2832); ctx.fill(); }
   for(const d of (window.MINI_EXTRA||[])){ const c=mp(d.px,d.pz); ctx.fillStyle=d.color||'rgba(120,170,200,0.6)'; ctx.beginPath(); ctx.ellipse(c[0],c[1],Math.max(1,(d.r||2)*scx),Math.max(1,(d.r||2)*scz),0,0,6.2832); ctx.fill(); }
+  { // 🛣️ 도로: 한 번 그려 캐시(대로=노란 테두리·굵게 / 중로 / 골목) + 마을버스 정류장
+    const spanXr=TOWN.maxX-TOWN.minX, spanZr=TOWN.maxZ-TOWN.minZ, nRd=(window.ROADS2||[]).length+(window.ROADS||[]).length;
+    if(nRd && (!window.__roadCv || window.__roadCvN!==nRd)){ const cw=420, ch=Math.round(cw*spanZr/spanXr), cv2=document.createElement('canvas'); cv2.width=cw; cv2.height=ch; const g=cv2.getContext('2d'); g.lineCap='round'; g.lineJoin='round';
+      const q=(x,z)=>[(TOWN.maxX-x)/spanXr*cw, ch-(z-TOWN.minZ)/spanZr*ch];
+      const all=[].concat((window.ROADS||[]).map(r=>({w:r.w,pts:r.pts})),(window.ROADS2||[]).map(r=>({w:r.w,pts:r.pts}))).sort((a,b)=>a.w-b.w);
+      const stroke=(r,lw,col)=>{ g.strokeStyle=col; g.lineWidth=lw; g.beginPath(); r.pts.forEach((p,i)=>{ const c=q(p[0],p[1]); if(i) g.lineTo(c[0],c[1]); else g.moveTo(c[0],c[1]); }); g.stroke(); };
+      all.forEach(r=>{ const big=r.w>=17, mid=r.w>=10; stroke(r,Math.max(1.5,r.w*cw/spanXr*(big?0.62:0.42)+1.1),big?'#e0a24a':mid?'#c9b79a':'#d6cdbd'); });
+      all.forEach(r=>{ const big=r.w>=17, mid=r.w>=10; stroke(r,Math.max(0.8,r.w*cw/spanXr*(big?0.62:0.42)-0.2),big?'#ffe3a1':mid?'#fffaf0':'#ffffff'); });
+      window.__roadCv=cv2; window.__roadCvN=nRd; }
+    if(window.__roadCv){ ctx.globalAlpha=full?0.95:0.88; ctx.drawImage(window.__roadCv,R.x,R.y,R.w,R.h); ctx.globalAlpha=1; }
+    if(lv>=1&&window.BUS&&BUS.stops){ ctx.fillStyle='#2f7fd0'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.2; BUS.stops.forEach(s=>{ const c=mp(s.x,s.z); ctx.beginPath(); ctx.arc(c[0],c[1],full?3:2.2,0,6.2832); ctx.fill(); ctx.stroke(); }); }
+  }
   const TC={landmark:'#d9825b',campus:'#4f9a66',nightmarket:'#e0a030',surf:'#5ab0d0',mail:'#c06a7a',inn:'#a07858',herbs:'#6ab070',general:'#b09060',flowers:'#e08aa8',farm:'#a8b050',bread:'#d8a060'};
   // (건물 점 표시는 지도가 지저분해져서 제거 — 지역·명소 이름만 겹치지 않게 작게 표시)
   if(window.CAR && !CAR.driving){ const c=mp(CAR.x,CAR.z); ctx.fillStyle='#e8d5ae'; ctx.strokeStyle='#8a6d3b'; ctx.lineWidth=1.2; rr(c[0]-2.5,c[1]-4,5,8,1.5); ctx.fill(); ctx.stroke(); }

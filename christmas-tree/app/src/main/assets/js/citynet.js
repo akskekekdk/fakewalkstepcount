@@ -92,7 +92,7 @@ function strip(acc,P,off,hw,y,from,to){   // P 의 [from,to] 구간 리본
 G3.register('citynet',{ build:function(G){
   var T=G.THREE, g=new T.Group(); g.name='citynet'; G.scene.add(g); this._g=g;
   window.__reserve0=(window.WORLD_RESERVE||[]).slice(); try{ if(window.WATERROUND) WATERROUND.compute(); }catch(e){ console.warn('[waterround]',e); }
-  var M={ asp:G.mat(0x585b63,{roughness:0.95}), walk:G.mat(0xcfc9bb,{roughness:1}), curb:G.mat(0xa8a49a,{roughness:1}), yel:G.mat(0xf4d03a,{roughness:0.8}), wht:G.mat(0xeeeeee,{roughness:0.8}), med:G.mat(0x6aa860,{roughness:1}), ball:G.mat(0x8a857c,{roughness:1}), rail:G.mat(0xc9ccd2,{roughness:0.5,metalness:0.4}), slp:G.mat(0x4a3a2c,{roughness:1}) };
+  var M={ asp:G.mat(0x585b63,{roughness:0.95}), walk:G.mat(0xcfc9bb,{roughness:1}), curb:G.mat(0xa8a49a,{roughness:1}), yel:G.mat(0xf4d03a,{roughness:0.8}), wht:G.mat(0xeeeeee,{roughness:0.8}), med:G.mat(0x6aa860,{roughness:1}), ball:G.mat(0xb3ab9c,{roughness:1}), rail:G.mat(0xc9ccd2,{roughness:0.5,metalness:0.4}), slp:G.mat(0x4a3a2c,{roughness:1}) };
   var PO={ball:-13,slp:-14,rail:-15,asp:-16,walk:-17,curb:-17,yel:-18,wht:-18,med:-17}; Object.keys(PO).forEach(function(k){ var m=M[k]; m.polygonOffset=true; m.polygonOffsetFactor=PO[k]; m.polygonOffsetUnits=PO[k]; });
   var chunks={};
   function acc(key,mk){ var c=chunks[key]||(chunks[key]={}); return c[mk]||(c[mk]=mkAcc()); }
@@ -101,6 +101,12 @@ G3.register('citynet',{ build:function(G){
   var plans=[];
   LINES.sort(function(a,b){ return b.k.nl-a.k.nl; });
   LINES.forEach(function(L){ var pcs=planLine(L)||[]; pcs.forEach(function(P){ plans.push({L:L,P:P}); }); });
+  /* 코너 라운딩: 꺾임·들쭉날쭉한 점을 이동평균으로 둥글게(끝점 고정, 이동량 제한) — 도로가 뾰족하게 꺾이지 않음 */
+  plans.forEach(function(pl){ var P=pl.P, n=P.length; if(n<5) return; var O=P.map(function(q){ return q.slice(); });
+    for(var it=0;it<4;it++){ var Q=P.map(function(q){ return q.slice(); });
+      for(var i=1;i<n-1;i++){ var a=P[Math.max(0,i-2)], b=P[i-1], c=P[i], d=P[i+1], e=P[Math.min(n-1,i+2)]; var nx=(a[0]+2*b[0]+3*c[0]+2*d[0]+e[0])/9, nz=(a[1]+2*b[1]+3*c[1]+2*d[1]+e[1])/9;
+        var mx=nx-O[i][0], mz=nz-O[i][1], m=Math.hypot(mx,mz); if(m>2.6){ nx=O[i][0]+mx/m*2.6; nz=O[i][1]+mz/m*2.6; } if(COL.inWater(nx,nz)) continue; Q[i]=[nx,nz]; }
+      pl.P=P=Q; } });
   /* ── 끊어진 길 이어 붙이기: 막다른 끝(물가·맵 가장자리 제외)을 A* 로 가까운 도로에 연결, 못 잇는 짧은 토막은 제거 ── */
   (function heal(){
     function Heap(){ this.a=[]; } Heap.prototype.push=function(v){ var a=this.a,i=a.length; a.push(v); while(i>0){ var p=(i-1)>>1; if(a[p][0]<=a[i][0]) break; var t=a[p]; a[p]=a[i]; a[i]=t; i=p; } }; Heap.prototype.pop=function(){ var a=this.a, top=a[0], last=a.pop(); if(a.length){ a[0]=last; var i=0,n=a.length; for(;;){ var l=i*2+1,r=l+1,m=i; if(l<n&&a[l][0]<a[m][0]) m=l; if(r<n&&a[r][0]<a[m][0]) m=r; if(m===i) break; var t=a[m]; a[m]=a[i]; a[i]=t; i=m; } } return top; }; Heap.prototype.size=function(){ return this.a.length; };
@@ -123,7 +129,7 @@ G3.register('citynet',{ build:function(G){
       plans.forEach(function(pl,pi){ var P=pl.P; [0,P.length-1].forEach(function(ei){ var q=P[ei], q2=P[ei===0?Math.min(2,P.length-1):Math.max(0,P.length-3)]; var dx=q[0]-q2[0], dz=q[1]-q2[1], l=Math.hypot(dx,dz)||1; dx/=l; dz/=l;
           if(nearRoad(q[0],q[1],pi,ei,P)) return; var edge=Math.abs(q[0])>278||q[1]<12||q[1]>1042; if(edge) return; for(var d=2;d<=14;d+=3) if(COL.inWater(q[0]+dx*d,q[1]+dz*d)) return;
           var path=astar(q[0],q[1],pi,ei); if(path&&path.length>=2){ var sm=smooth([q].concat(path.slice(1))); var dense=[]; for(var i=0;i<sm.length-1;i++){ var a=sm[i], b2=sm[i+1], n=Math.max(1,Math.round(Math.hypot(b2[0]-a[0],b2[1]-a[1])/3)); for(var k=0;k<n;k++){ var f=k/n; dense.push([a[0]+(b2[0]-a[0])*f,a[1]+(b2[1]-a[1])*f]); } } dense.push(sm[sm.length-1]); if(dense.length>=3){ plans.push({L:LC,P:dense}); added++; } }
-          else if(P.length*3<70) drop.push(pi); }); });
+          else if(P.length*3<100) drop.push(pi); }); });
       drop.forEach(function(pi){ if(plans[pi]) plans[pi]=null; }); plans=plans.filter(Boolean);
       window.__cnHeal=(window.__cnHeal||[]); window.__cnHeal.push([round,added,drop.length]); if(!added&&!drop.length) break; }
     /* 서로 떨어진 도로망(성분)을 이어 붙이기: 작은 성분에서 다른 성분 쪽으로 A* */
@@ -231,13 +237,14 @@ G3.register('citynet',{ build:function(G){
   if(window.__station){ var sc=document.createElement('canvas'); sc.width=192; sc.height=64; var sx2=sc.getContext('2d'); sx2.fillStyle='#2a6ac8'; sx2.fillRect(0,0,192,64); sx2.fillStyle='#fff'; sx2.font='bold 30px sans-serif'; sx2.textAlign='center'; sx2.textBaseline='middle'; sx2.fillText('🚆 새솔역',96,34); var ss=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(sc),transparent:true})); ss.scale.set(16,5.3,1); ss.position.set(window.__station.x,gy(window.__station.x,window.__station.z)+9,window.__station.z); g.add(ss); }
   parks.forEach(function(pk){ postReserve.push([pk.x,pk.z,pk.r]); });
   function resClearTree(x,z){ return resClear(x,z,3)<1.5; }
-  parks.forEach(function(pk,pi){ var pos=[], idx=[], N=40, i, y0=0.09; pos.push(pk.x,gy(pk.x,pk.z)+y0,pk.z);
+  parks.forEach(function(pk,pi){ var pos=[], idx=[], N=40, i, y0=0.13; pos.push(pk.x,gy(pk.x,pk.z)+y0,pk.z);
     for(i=0;i<=N;i++){ var an=i/N*Math.PI*2, rr=pk.r*(0.9+0.1*Math.sin(an*3+pi)+0.05*Math.sin(an*7)); var x=pk.x+Math.cos(an)*rr, z=pk.z+Math.sin(an)*rr; pos.push(x,gy(x,z)+y0,z); if(i) idx.push(0,i,i+1); }
     var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals();
-    var mat=G.mat(pk.golf?0x84c468:0x4f8f48,{roughness:1}); mat.polygonOffset=true; mat.polygonOffsetFactor=-11; mat.polygonOffsetUnits=-11; mat.side=T.DoubleSide; var me=new T.Mesh(geo,mat); me.name='cn_park'; g.add(me);
+    var mat=G.mat(pk.golf?0x78bf5c:0x3f8240,{roughness:1}); mat.polygonOffset=true; mat.polygonOffsetFactor=-13; mat.polygonOffsetUnits=-13; mat.side=T.DoubleSide; var me=new T.Mesh(geo,mat); me.name='cn_park'; g.add(me);
     var tp=[], ti=[], tc=[], nT=Math.min(260,Math.round(pk.r*pk.r*(pk.golf?0.02:0.07))), tn=0, tries=0, cc=new T.Color();
     while(tn<nT&&tries++<nT*6){ var a2=rh(pi*977+tries*3.1)*Math.PI*2, r2=Math.sqrt(rh(pi*313+tries*7.7))*pk.r*0.9, tx=pk.x+Math.cos(a2)*r2, tz=pk.z+Math.sin(a2)*r2; if(COL.inWater(tx,tz)||resClearTree(tx,tz)) continue; if(pk.golf&&Math.hypot(tx-pk.x,tz-pk.z)<pk.r*0.55&&rh(tries)>0.12) continue;
-      var h=2.4+rh(tries*5.3)*2.2, b=tp.length/3, ty=gy(tx,tz); cc.setHex([0x2f7a3a,0x3c8a44,0x286a34][tries%3]); var R=h*0.38; [[0,ty,0],[R,ty,0],[0,ty,R],[-R,ty,0],[0,ty,-R],[0,ty+h,0]].forEach(function(v,vi){ tp.push(tx+v[0],v[1],tz+v[2]); tc.push(vi===5?cc.r*1.2:cc.r,vi===5?cc.g*1.2:cc.g,vi===5?cc.b*1.2:cc.b); }); [[1,2,5],[2,3,5],[3,4,5],[4,1,5],[1,4,3],[1,3,2]].forEach(function(f){ ti.push(b+f[0]-0*0,b+f[1],b+f[2]); }); tn++; }
+      var h=2.4+rh(tries*5.3)*2.2, b=tp.length/3, ty=gy(tx,tz); cc.setHex([0x2f7a3a,0x3c8a44,0x286a34][tries%3]); var R=h*0.4, K=6, kk; for(kk=0;kk<K;kk++){ var ka=kk/K*Math.PI*2; tp.push(tx+Math.cos(ka)*R,ty,tz+Math.sin(ka)*R); tc.push(cc.r,cc.g,cc.b); } tp.push(tx,ty+h,tz); tc.push(cc.r*1.25,cc.g*1.25,cc.b*1.25); for(kk=0;kk<K;kk++){ ti.push(b+kk,b+(kk+1)%K,b+K); }
+      tn++; }
     if(tn){ var tg=new T.BufferGeometry(); tg.setAttribute('position',new T.Float32BufferAttribute(tp,3)); tg.setAttribute('color',new T.Float32BufferAttribute(tc,3)); tg.setIndex(ti.map(function(v){ return v; })); tg.computeVertexNormals(); var tm=new T.Mesh(tg,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})); tm.name='cn_parktrees'; g.add(tm); } });
 
   this.__parks=parks; this.__rhs=function(){ return RHs; };

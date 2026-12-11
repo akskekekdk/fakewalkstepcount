@@ -146,7 +146,7 @@
       var cm=window.CAM_MOVE||{vx:0,vz:0,ref:1.87,extra:0}, ref=cm.ref||1.87, kk=1-Math.exp(-Math.min(dt||0.016,0.1)*2.4);
       var dn=Math.max(0,Math.min(1.6,-cm.vz/ref)), lt=Math.max(-1.6,Math.min(1.6,cm.vx/ref)), ex=cm.extra||0;
       camK.d+=(dn-camK.d)*kk; camK.l+=(lt-camK.l)*kk; camK.e+=(ex-camK.e)*kk;
-      var back=CAM_BACK+2.2*camK.d+1.8*camK.e, hh=CAM_H+1.1*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-2.8*camK.d;
+      var cz=window.CAM_ZOOM||1, back=(CAM_BACK+2.2*camK.d+1.8*camK.e)*cz, hh=(CAM_H+1.1*camK.d+0.9*camK.e)*cz, ahead=LOOK_AHEAD-2.8*camK.d;
       camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
       camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
       var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz)+(window.CAM_Y||0); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);

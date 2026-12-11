@@ -1196,7 +1196,13 @@ function safeExitSpot(ex,ez,door){
 function exitToHub(){ hideStory(); emoteOpen=false; speech=null; bubbles.length=0; transition(()=>{ MODE='hub'; if(window.engine3d) window.engine3d.exitRoom(); { const ex=lastDoor?lastDoor.x:0, ez=lastDoor?lastDoor.z-0.95:0; { const q=safeExitSpot(ex,ez,lastDoor), q2=COL.resolve(q[0]+0.42,q[1]-0.5,0.2), q3=COL.resolve(q[0]-0.5,q[1]-0.12,0.24); P.px=q[0]; P.pz=q[1]; P.vx=0; P.vz=0; D3.px=q2[0]; D3.pz=q2[1]; M3.px=q3[0]; M3.pz=q3[1]; } } joy.active=false; spawnActors(false); setRoomUI(); }); }
 
 // ── 조이스틱(플로팅): 모든 방에서 캐릭터 이동 ──
+// 🤏 두 손가락 확대/축소(허브 카메라 거리 배율 CAM_ZOOM: 작을수록 가까이)
+const PTRS=new Map(); let pinchD=0, pinching=false; window.CAM_ZOOM=1; try{ cv.style.touchAction='none'; }catch(_){}
+function zoomBy(f){ window.CAM_ZOOM=Math.max(0.45,Math.min(2.6,window.CAM_ZOOM*f)); }
+cv.addEventListener('wheel',e=>{ if(MODE!=='hub') return; e.preventDefault(); zoomBy(Math.exp(e.deltaY*0.0012)); },{passive:false});
 function wPointerDown(e){
+  PTRS.set(e.pointerId,[e.clientX,e.clientY]);
+  if(MODE==='hub' && PTRS.size>=2){ const a=[...PTRS.values()]; pinching=true; pinchD=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1; joy.active=false; joy.dx=joy.dy=0; return; }
   if(MODE==='hub'){
     // 지도: 작은 지도를 탭하면 전체 지도, 열려 있으면 아무 데나 탭해 닫기
     if(mapLvl===2){ mapLvl=0; return; }
@@ -1208,11 +1214,13 @@ function wPointerDown(e){
   }
   joy.active=true; joy.id=e.pointerId; joy.ox=e.clientX; joy.oy=e.clientY; joy.dx=0; joy.dy=0; }
 function wPointerMove(e){
+  if(PTRS.has(e.pointerId)) PTRS.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinching){ if(PTRS.size>=2&&MODE==='hub'){ const a=[...PTRS.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1; zoomBy(pinchD/d); pinchD=d; } return; }
   if(MODE==='hub' && emoteOpen){ emoteHover=emoteSliceAt(e.clientX,e.clientY); return; }
   if(!joy.active || e.pointerId!==joy.id) return;
   const R=56; let dx=e.clientX-joy.ox, dy=e.clientY-joy.oy; const m=Math.hypot(dx,dy);
   if(m>R){ dx=dx/m*R; dy=dy/m*R; } joy.dx=dx/R; joy.dy=dy/R; }
-function wPointerUp(e){ if(e.pointerId===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; } }
+function wPointerUp(e){ PTRS.delete(e.pointerId); if(pinching){ if(PTRS.size<2) pinching=false; joy.active=false; joy.dx=joy.dy=0; return; } if(e.pointerId===joy.id){ joy.active=false; joy.dx=0; joy.dy=0; } }
 cv.addEventListener('pointerdown', wPointerDown);
 window.addEventListener('pointermove', wPointerMove, {passive:true});
 window.addEventListener('pointerup', wPointerUp);

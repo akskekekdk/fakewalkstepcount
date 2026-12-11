@@ -145,7 +145,7 @@ function hideBadge(){ if(badge) badge.style.display='none'; }
 
 /* ───────────────── 진행 ───────────────── */
 var J=null;   // 진행 중 여정
-function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(window.SWIM&&SWIM.on) return '물에서 나온 뒤에 불러주세요'; if(J) return '이미 택시를 이용 중이에요'; return null; }
+function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(window.SWIM&&SWIM.on) return '물에서 나온 뒤에 불러주세요'; if(window.BUS&&BUS.riding) return '버스에서 내린 뒤에 불러주세요'; if(J) return '이미 택시를 이용 중이에요'; return null; }
 function canCall(){ var r=busyReason(); if(r){ toast('🚕 '+r); return false; } return true; }
 
 TX.openList=openList; TX.car=function(){ return (ST&&ST.root&&ST.root.visible&&J&&(J.state==='riding'||J.state==='coming'))?{x:ST.x,z:ST.z,h:ST.h,v:ST.speed||0}:null; };

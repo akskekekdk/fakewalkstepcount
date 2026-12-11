@@ -7,7 +7,7 @@
  */
 (function(){
   var GV=[1.6,3.0,4.6,6.4,8.4];   // 1~5단 최고속도(u/s)
-  var MAXV=5.5, RAD=0.75, HW=0.70, HD=1.10;
+  var SC=0.74; var MAXV=5.5, RAD=0.75*SC, HW=0.70*SC, HD=1.10*SC;
   var CAR=window.CAR={ x:4.4, z:-1.2, h:0, speed:0, vx:0, vz:0, driving:false, gear:3, steer:0, spin:0, pitch:0, roll:0, bob:0, _t:0,
     HW:HW, HD:HD, RAD:RAD };
   function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
@@ -42,7 +42,7 @@
   }
 
   // ── 좌석(월드) ──
-  var SEATS={ P:[0.34,0.2,0.2,0.2], M3:[-0.34,0.2,0.2,0.2], D3:[0,0.74,-0.22] };
+  var SEATS={ P:[0.34*SC,0.2*SC,0.2*SC,0.2], M3:[-0.34*SC,0.2*SC,0.2*SC,0.2], D3:[0,0.74*SC,-0.22*SC] };
   function placeSeats(P,M3,D3){
     var by=CAR.bob+CAR.pitch*0+(window.GH?GH(CAR.x,CAR.z):0); // 약간의 출렁임
     var a=CAR.toWorld(SEATS.P[0],SEATS.P[2]); P.seat={x:a[0],y:SEATS.P[1]+by,z:a[1]};
@@ -66,9 +66,9 @@
       if(COL.inWater(p[0],p[1])){ w=CAR.toWorld(-lx,lz); p=COL.resolve(w[0],w[1],rr); }
       p[0]=clamp(p[0],T.minX,T.maxX); p[1]=clamp(p[1],T.minZ,T.maxZ); return p;
     }
-    var a=spot(1.2,0.25,0.3); P.px=a[0]; P.pz=a[1];
-    a=spot(-1.2,0.25,0.25); M3.px=a[0]; M3.pz=a[1];
-    a=spot(1.1,-0.7,0.18); D3.px=a[0]; D3.pz=a[1];
+    var a=spot(1.0,0.2,0.3); P.px=a[0]; P.pz=a[1];
+    a=spot(-1.0,0.2,0.25); M3.px=a[0]; M3.pz=a[1];
+    a=spot(0.9,-0.6,0.18); D3.px=a[0]; D3.pz=a[1];
     P.moving=M3.moving=D3.moving=false;
   };
 
@@ -197,6 +197,7 @@
       var poolMat=G3.curveMat(new THREE.MeshBasicMaterial({map:radTex('rgba(255,236,170,0.9)','rgba(255,236,170,0)'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       var pool=new THREE.Mesh(new THREE.PlaneGeometry(2.6,4.0),poolMat); pool.rotation.x=-Math.PI/2; pool.position.set(0,0.04,3.0); pool.visible=false; root.add(pool);
 
+      root.scale.setScalar(SC);
       G3.scene.add(root);
       this._r={root:root,tilt:tilt,wheels:wheels,pivots:pivots,headMat:headMat,pool:pool,poolMat:poolMat};
     },

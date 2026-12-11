@@ -27,7 +27,7 @@ var BL=[
  {id:'dx_apiary',name:'양봉원 "윙윙"',sub:'APIARY · 산꿀 · 벌집 · 프로폴리스',x:-24,z:191.5,hw:2.4,hd:2.0,h:2.3,wall:0xf4d868,roof:0x8a5a30,trim:0x4a3a1a,rt:'hip',ex:'hives',sg:['#6a4a10','#ffe27a']},
  {id:'dx_forge',name:'대장간 "쇠돌이"',sub:'BLACKSMITH · 호미 · 곡괭이 · 장검',x:-14,z:191.5,hw:2.6,hd:2.1,h:2.6,wall:0x8a8a92,roof:0x4a4a52,trim:0x2a2a30,rt:'gable',ex:'bigchimney,anvil',sg:['#2a2a30','#ff9a4a']},
  // ── 동쪽 평지 ──
- {id:'dx_tea',name:'폭포 찻집 "물소리"',sub:'WATERFALL TEA HOUSE · 폭포를 보며 차 한 잔',x:-1,z:205,hw:2.6,hd:2.2,h:2.6,wall:0xf0e4cc,roof:0x5a7a68,trim:0x6a4a30,rt:'hip',ex:'fall,lantern',sg:['#2f4a40','#cfeee0']},
+ {id:'dx_tea',name:'폭포 찻집 "물소리"',sub:'WATERFALL TEA HOUSE · 폭포를 보며 차 한 잔',x:-11,z:207,hw:2.6,hd:2.2,h:2.6,wall:0xf0e4cc,roof:0x5a7a68,trim:0x6a4a30,rt:'hip',ex:'fall,lantern',sg:['#2f4a40','#cfeee0']},
  {id:'dx_onsen',name:'산속 온천 "김서린"',sub:'HOT SPRING · 유황 노천탕 · 찜질방',x:-2,z:218,hw:3.2,hd:2.6,h:2.8,wall:0xc8a878,roof:0x6a5a4a,trim:0x4a3a2a,rt:'gable',ex:'steam,rocks',sg:['#5a3a2a','#ffe2c0']},
  // ── 산 정상 ──
  {id:'dx_pavilion',name:'운해정 (정상 정자)',sub:'SUMMIT PAVILION · 구름 위의 쉼터',x:-34,z:215,hw:2.2,hd:2.0,h:2.2,wall:0xb8452e,roof:0x3a5a48,trim:0x8a2a1a,rt:'pagoda1',ex:'open',sg:['#3a2418','#ffd890']},
@@ -176,7 +176,7 @@ G3.register('dx_district',{
   update:function(dt,G3b){
     if(!built) return; var P=G3b.state().P, na=G3b.night(), t=performance.now()*0.001;
     wmat.emissiveIntensity=0.12+na*0.9;
-    for(var i=0;i<groups.length;i++){ var g=groups[i], d=Math.hypot(P.px-g.position.x,P.pz-g.position.z); g.visible=d<120; if(!g.visible) continue;
+    for(var i=0;i<groups.length;i++){ var g=groups[i], d=Math.hypot(P.px-g.position.x,P.pz-g.position.z); g.visible=d<200; if(!g.visible) continue;
       var st=g.userData.steam; if(st) for(var k=0;k<st.length;k++){ var u=((t*0.35+k/st.length)%1); st[k].position.y=g.userData.b.h+2+u*3.2; st[k].scale.setScalar(0.5+u*1.4); st[k].material.opacity=0.5*(1-u); } }
   }
 });

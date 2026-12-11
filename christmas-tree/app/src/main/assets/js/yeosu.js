@@ -26,7 +26,7 @@ var DOCK={x:22,z:306.6,r:2.7};
 var XMIN=8, XMAX=67.4, ZMAX=337;
 function onIsland(x,z,m){ var dx=x-ISL.x, dz=z-ISL.z; return dx*dx+dz*dz<(ISL.r+(m||0))*(ISL.r+(m||0)); }
 function inPier(x,z,m){ m=m||0; return x>PIER.x0-m&&x<PIER.x1+m&&z>PIER.z0-m&&z<PIER.z1+m; }
-function isSea(x,z){ if(onIsland(x,z)) return false; if(inPier(x,z)) return false; return z>180 && x>=XMIN-1 && (x>shoreX(z) || z>coastZ(x)); }
+function isSea(x,z){ if(onIsland(x,z)) return false; if(inPier(x,z)) return false; return z>180 && x>=XMIN-1 && x<=XMAX+1.6 && (x>shoreX(z) || z>coastZ(x)); }
 function boatOK(x,z){ if(x>XMAX||x<XMIN+1||z>ZMAX||z<190) return false;
   var r=0.9, a=[[0,0],[r,0],[-r,0],[0,r],[0,-r]]; for(var i=0;i<5;i++){ var px=x+a[i][0], pz=z+a[i][1]; if(!isSea(px,pz)||inPier(px,pz,0.2)) return false; } return true; }
 
@@ -185,7 +185,7 @@ function decorMesh(){
   for(var j=0;j<14;j++){ var a=j/14*PI*2; ext.jets.push({x:bx0+Math.cos(a)*2.5,z:bz0+Math.sin(a)*2.5,s:j}); }
   // 가로등 + 벤치 + 나무
   function lamp(x,z){ b.cy(0x4a4a50,x,1.4,z,.06,2.8); gl.sp(0xffe8a8,x,2.9,z,.2); COL.circle(x,z,.15); }
-  function bench(x,z,ry){ b.bx(0x8a5a38,x,.45,z,1.2,.08,.4,ry); b.bx(0x8a5a38,x,.7,z+(ry? 0:.2),1.2,.4,.06,ry); b.bx(0x4a4a50,x-.5,.22,z,.06,.44,.36,ry); b.bx(0x4a4a50,x+.5,.22,z,.06,.44,.36,ry); }
+  function bench(x,z,ry){ COL.box(x,z,.65,.28); b.bx(0x8a5a38,x,.45,z,1.2,.08,.4,ry); b.bx(0x8a5a38,x,.7,z+(ry? 0:.2),1.2,.4,.06,ry); b.bx(0x4a4a50,x-.5,.22,z,.06,.44,.36,ry); b.bx(0x4a4a50,x+.5,.22,z,.06,.44,.36,ry); }
   for(var z=186;z<=212;z+=8){ lamp(32.4,z); lamp(36.6,z); }
   for(var x=14;x<=44;x+=6) lamp(x,215.8);
   for(var z3=226;z3<=290;z3+=8){ lamp(33,z3+1); lamp(39.5,z3+1); }
@@ -376,7 +376,7 @@ G3.register('yeosu',{
   update:function(dt,G){
     if(!built) return; if(dt>.1) dt=.1; ext.t+=dt; var t=ext.t, st=G.state(), P=st.P, px=P.px, pz=P.pz, night=G.night();
     var near=pz>150&&px>-10; ext.g.visible=near; if(!near) return;
-    groups.forEach(function(o){ var d=Math.hypot(px-o.x,pz-o.z); o.g.visible=d<95; });
+    groups.forEach(function(o){ var d=Math.hypot(px-o.x,pz-o.z); o.g.visible=d<180; });
     signMats.forEach(function(m){ m.emissiveIntensity=m.userData.base+night*1.1; }); MG.emissiveIntensity=.25+night*1.3; if(ext.bulbMat) ext.bulbMat.emissiveIntensity=.5+night*1.6;
     ext.waterMat.opacity=.6+Math.sin(t*.8)*.04; ext.foamMat.opacity=.35+Math.sin(t*2.2)*.2;
     // 보트

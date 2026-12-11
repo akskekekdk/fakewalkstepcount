@@ -709,7 +709,18 @@ G3.register('buildings', {
       var STALL_NAMES=['과일 노점','채소 노점','꽃 노점','과일 노점 2','채소 노점 2','꽃 노점 2','간식 노점','잡화 노점'];
       var HOME_THEMES=['painter','musician','gardener','scientist','bookworm','gamer','chef','fisher','sleepy','collector','tailor','athlete'];
       var HOME_NAMES=['민수','서연','지호','하은','도윤','수아','예준','지우','시우','나은','현우','다인','준서','유나','건우','소율','은우','채원','서진','가온','태양','보라','우진','미래','한결','다솜','이안','새봄','민재','아린','시현','초롱','주원','하늘','영재','별이','동하','소망','라온','푸름'];
+      // 🏘️ 집들을 남쪽 마을에 몰아 두지 않고 육지 곳곳에 흩뿌린다 (물·알려진 호수/바다·다른 집과 일정 거리 확보)
+      var SC_USED=[], SC_N=0;
+      function scat(x,z){ if(!window.COL||!COL.inWater) return null; var EX=[[70,400,60],[178,90,45],[-166,112,26],[262,262,40],[16,500,20],[-46,556,20],[-46,531,24],[0,5,22],[30,150,14],[16,176,12]];
+        for(var tr=0;tr<400;tr++){ var k=SC_N*57+tr*13+1, rx=Math.abs(Math.sin(k*12.9898+78.233)*43758.5453)%1, rz=Math.abs(Math.sin(k*39.346+11.135)*24634.6345)%1;
+          var nx=rx<0.45?-262+rx/0.45*250:(rx<0.8?-6+(rx-0.45)/0.35*40:-262+((rx-0.8)/0.2)*400), nz=rx<0.8?(140+rz*300):(480+rz*110); if(rx>=0.8){ nx=-250+rz*480; nz=480+((rx-0.8)/0.2)*115; }
+          if((window.KNOWN_WATER&&KNOWN_WATER(nx,nz,8))||COL.inWater(nx,nz)||COL.inWater(nx+4,nz)||COL.inWater(nx-4,nz)||COL.inWater(nx,nz+4)||COL.inWater(nx,nz-4)) continue;
+          var bad=false; for(var e=0;e<EX.length;e++) if(Math.hypot(nx-EX[e][0],nz-EX[e][1])<EX[e][2]) bad=true; if(bad) continue;
+          for(var u=0;u<SC_USED.length;u++) if(Math.hypot(nx-SC_USED[u][0],nz-SC_USED[u][1])<22) bad=true; if(bad) continue;
+          SC_USED.push([nx,nz]); SC_N++; return [nx,nz]; }
+        return null; }
       function cottage(x,z,seed,to){
+        { var sc_=scat(x,z); if(sc_){ x=sc_[0]; z=sc_[1]; to=null; } }
         var hn=++HOME_N, htheme=HOME_THEMES[(hn-1)%HOME_THEMES.length];
         var r=rng(Math.floor(Math.abs(x*13+z*7+(seed||0)*31))+3);
         var kinds=['gable','gable','hip','thatch','mansard','gable','flat'];

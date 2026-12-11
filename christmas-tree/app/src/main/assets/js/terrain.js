@@ -1019,7 +1019,7 @@
 
       // ── 물 충돌 (해안에서 약간 안쪽에서 막는다) ──
       if(COLL){
-        COLL.water(function(x,z){ return x > xs(z) - 0.2; });
+        COLL.water(function(x,z){ return x > xs(z) - 0.2 && !(window.NORTH_W && z>338 && x>69.5); });
         COLL.water(function(x,z){
           if(x < -17 || x > 9 || z < 44 || z > 73) return false;
           var dx = x-IS.x, dz = z-IS.z; if(dx*dx+dz*dz < 9.0) return false;   // 섬은 걸을 수 있다
@@ -1045,7 +1045,7 @@
       var hv = Math.tan(cam.fov*PI/360) * cam.aspect * 1.15 + 0.12, cpx = cam.position.x, cpz = cam.position.z;
       for(var i=0;i<chunkArr.length;i++){
         var c = chunkArr[i], dz = c.mz - cpz, dx = c.mx - cpx, d = Math.hypot(c.mx-P.px, c.mz-P.pz) - c.r;
-        c.g.visible = d < 60 && (dz + c.r) > 0 && (Math.abs(dx) - c.r) < (Math.max(dz,0) + c.r)*hv + 3;
+        c.g.visible = d < 130 && (dz + c.r) > 0 && (Math.abs(dx) - c.r) < (Math.max(dz,0) + c.r)*hv + 3;
       }
       for(var s=0;s<swayers.length;s++){ var sw = swayers[s]; sw.o.rotation.z = Math.sin(T*sw.spd + sw.ph)*sw.amp; }
       if(lamps.length){

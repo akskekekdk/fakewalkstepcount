@@ -97,6 +97,71 @@ G3.register('citynet',{ build:function(G){
   var chunks={};
   function acc(key,mk){ var c=chunks[key]||(chunks[key]={}); return c[mk]||(c[mk]=mkAcc()); }
   // 모든 도로의 중심 샘플 공간해시(교차로에서 차선·인도 생략용)
+  /* ── 🏞️ 하천(신갈천 풍): 곡선으로 굽이치는 개울. 양안 둑·산책 보도, 다리 4곳. 건물/솔리드를 DP 로 피해 흐른다 ── */
+  var RIVER=null;
+  (function(){
+    var ZS=127, ZE=397, DZ=6, nz=Math.round((ZE-ZS)/DZ)+1, NK=24, KS=3, i, j, k;
+    function corridorFree(x,z){ if(z>=ZE-4) return x>=127&&x<=145; var dxs=[-11,-5.5,0,5.5,11], dzs=[-3,0,3], a, b; for(a=0;a<dxs.length;a++) for(b=0;b<dzs.length;b++){ var px=x+dxs[a], pz=z+dzs[b]; if(COL.inWater(px,pz)||solid(px,pz,1.3)||bigReserved(px,pz,2)) return false; } if(Math.abs(gy(x+13,z)-gy(x,z))>1.2||Math.abs(gy(x-13,z)-gy(x,z))>1.2) return false; return true; }
+    var bases=[135,160,185,110,215,90,-185], xs=null, bi;
+    for(bi=0;bi<bases.length&&!xs;bi++){
+      var bx=bases[bi], base=[], mask=[], cost=[], from=[], ok=true;
+      for(i=0;i<nz;i++){ var z=ZS+i*DZ, b0=bx+20*Math.sin(z/58+bi)+9*Math.sin(z/23+1.3+bi); base.push(b0); var m=[]; for(k=-NK;k<=NK;k++) m.push(corridorFree(b0+k*KS,z)); mask.push(m); if(m.indexOf(true)<0){ ok=false; (window.__riverFail=window.__riverFail||[]).push([bx,z]); break; } }
+      if(!ok) continue;
+      for(i=0;i<nz;i++){ cost.push(new Array(2*NK+1).fill(1e9)); from.push(new Array(2*NK+1).fill(-1)); for(j=0;j<=2*NK;j++){ if(!mask[i][j]) continue; if(i===0){ cost[i][j]=Math.abs(j-NK)*0.2; continue; } var best=1e9, bf=-1; for(var d=-3;d<=3;d++){ var pj=j+d; if(pj<0||pj>2*NK) continue; var c=cost[i-1][pj]; if(c>=1e9) continue; c+=Math.abs(d)*0.9+Math.abs(j-NK)*0.12; if(c<best){ best=c; bf=pj; } } cost[i][j]=best; from[i][j]=bf; } }
+      (function(){ for(var r2=0;r2<nz;r2++){ if(Math.min.apply(null,cost[r2])>=1e9){ (window.__riverDP=window.__riverDP||[]).push([bx,ZS+r2*DZ]); return; } } })(); var ej=-1, ec=1e9; for(j=0;j<=2*NK;j++) if(cost[nz-1][j]<ec){ ec=cost[nz-1][j]; ej=j; } if(ej<0) continue;
+      var js=new Array(nz); js[nz-1]=ej; for(i=nz-1;i>0;i--) js[i-1]=from[i][js[i]];
+      xs=js.map(function(jj,ii){ return base[ii]+(jj-NK)*KS; }); window.__riverBase=bx;
+    }
+    if(!xs){ window.__river={fail:true}; return; }
+    for(var it=0;it<6;it++){ var q=xs.slice(); for(i=1;i<nz-1;i++) q[i]=(xs[i-1]+xs[i]*2+xs[i+1])/4; xs=q; }
+    // 3 단위 간격으로 조밀화(z 에 대해 단조)
+    var P=[], hwA=[], S=3; for(var zz=ZS; zz<=ZE; zz+=S){ var f=(zz-ZS)/DZ, i0=Math.min(nz-2,Math.floor(f)), t=f-i0, x=xs[i0]*(1-t)+xs[i0+1]*t; P.push([x,zz]); hwA.push(5.6+1.5*Math.sin(zz/41+0.8)+0.8*Math.sin(zz/17)); }
+    var n=P.length, TN=[]; for(i=0;i<n;i++){ var a=P[Math.max(0,i-1)], c2=P[Math.min(n-1,i+1)], dx=c2[0]-a[0], dz=c2[1]-a[1], l=Math.hypot(dx,dz)||1; TN.push([dx/l,dz/l]); }
+    // 시작: 둥근 샘못
+    var BZ=[168,236,300,362], BR=[], BH=9.5;
+    function crossFree(ii){ var nx=-TN[ii][1], nz2=TN[ii][0]; for(var s=-42;s<=42;s+=3){ var x=P[ii][0]+nx*s, z=P[ii][1]+nz2*s; if(Math.abs(s)<hwA[ii]+3) continue; if(solid(x,z,1.6)||COL.inWater(x,z)||bigReserved(x,z,2)) return false; } return true; }
+    BZ.forEach(function(bz){ var bi2=Math.round((bz-ZS)/S), pick=-1; for(var dd=0;dd<=9&&pick<0;dd++){ var c1=[bi2+dd,bi2-dd]; for(var cc=0;cc<2;cc++){ var ci=c1[cc]; if(ci>3&&ci<P.length-8&&crossFree(ci)&&BR.every(function(o){ return Math.abs(o.i-ci)>=12; })){ pick=ci; break; } } } if(pick<0) return; bi2=pick; BR.push({i:bi2,x:P[bi2][0],z:P[bi2][1],tx:TN[bi2][0],tz:TN[bi2][1],w:hwA[bi2]}); });
+    function inGap(x,z,hh){ for(var b=0;b<BR.length;b++){ var B=BR[b], dx=x-B.x, dz=z-B.z; if(Math.abs(dx*B.tx+dz*B.tz)<(hh||BH)&&Math.abs(-dx*B.tz+dz*B.tx)<B.w+6) return true; } return false; }
+    var HH={}, HC=10; P.forEach(function(p,ii){ var key=Math.floor(p[0]/HC)+','+Math.floor(p[1]/HC); (HH[key]||(HH[key]=[])).push(ii); });
+    function riverWater(x,z){ if(z>ZE+10||z<ZS-12) return false; var cx=Math.floor(x/HC), cz=Math.floor(z/HC), hit=false, a, b, l, m;
+      for(a=-1;a<=1&&!hit;a++) for(b=-1;b<=1&&!hit;b++){ l=HH[(cx+a)+','+(cz+b)]; if(!l) continue; for(m=0;m<l.length;m++){ var ii=l[m], p=P[ii], w=hwA[ii]; if(Math.hypot(x-p[0],z-p[1])<w) { hit=true; break; } } }
+      if(!hit&&Math.hypot(x-P[0][0],z-P[0][1])<ZS+0&&false) hit=true;
+      if(!hit&&Math.hypot(x-P[0][0],z-(P[0][1]-4))<9.5) hit=true;
+      return hit&&!inGap(x,z); }
+    if(COL.carve) COL.carve(riverWater); else COL.water(riverWater);
+    var prevKW=window.KNOWN_WATER; window.KNOWN_WATER=function(x,z,m){ if(prevKW&&prevKW(x,z,m)) return true; m=m||0; for(var cz2=Math.floor((z-m-8)/HC); cz2<=Math.floor((z+m+8)/HC); cz2++) for(var cx2=Math.floor((x-m-8)/HC); cx2<=Math.floor((x+m+8)/HC); cx2++){ var l=HH[cx2+','+cz2]; if(!l) continue; for(var q2=0;q2<l.length;q2++){ var p=P[l[q2]]; if(Math.hypot(x-p[0],z-p[1])<hwA[l[q2]]+m) return true; } } return false; };
+    // 다리: 하천을 가로지르는 4차선 도로(교량 구간은 물이 아님) + 난간 충돌
+    BR.forEach(function(B){ var nx=-B.tz, nz2=B.tx, pts=[]; for(var s=-80;s<=80;s+=20) pts.push([B.x+nx*s,B.z+nz2*s]); LINES.push({k:KIND.L4,P0:polyOf(pts),art:true,bridge:true});
+      for(var sd=-1;sd<=1;sd+=2){ var ex=B.x+B.tx*sd*(BH-0.2), ez=B.z+B.tz*sd*(BH-0.2), L=B.w+2.5; COL.fence(ex-nx*L,ez-nz2*L,ex+nx*L,ez+nz2*L,0.18); } });
+    // 메시
+    var M2={ water:null };
+    var cv=document.createElement('canvas'); cv.width=64; cv.height=128; var cx3=cv.getContext('2d'); cx3.fillStyle='#4f9ad6'; cx3.fillRect(0,0,64,128); cx3.strokeStyle='rgba(255,255,255,0.35)'; cx3.lineWidth=2; for(var r=0;r<14;r++){ var yy=r*9.5, xx=6+((r*37)%48); cx3.beginPath(); cx3.moveTo(xx,yy); cx3.quadraticCurveTo(xx+5,yy+6,xx+1,yy+12); cx3.stroke(); }
+    var wt=new T.CanvasTexture(cv); wt.wrapS=wt.wrapT=T.RepeatWrapping; M2.tex=wt;
+    var wm=G.mat(0x5aa4de,{roughness:0.25,metalness:0.05}); wm.map=wt; wm.polygonOffset=true; wm.polygonOffsetFactor=-14; wm.polygonOffsetUnits=-14; wm.side=T.DoubleSide;
+    function ribbon(o0,o1,y,mat,name,skipGap,vs){ var pos=[], idx=[], uv=[], ind=[], lastOk=false, side;
+      for(side=-1;side<=1;side+=2){ var base=pos.length/3, vv=0; for(i=0;i<n;i++){ var nx=-TN[i][1], nz3=TN[i][0], w=hwA[i], a0=side*(w+o0), a1=side*(w+o1); if(o0===null){ a0=-w; a1=w; }
+          var x0=P[i][0]+nx*a0, z0=P[i][1]+nz3*a0, x1=P[i][0]+nx*a1, z1=P[i][1]+nz3*a1; pos.push(x0,gy(x0,z0)+y,z0, x1,gy(x1,z1)+y,z1); uv.push(0,i*S/vs, 1,i*S/vs); }
+        for(i=0;i<n-1;i++){ var mx=(P[i][0]+P[i+1][0])/2, mz=(P[i][1]+P[i+1][1])/2; if(skipGap&&inGap(mx,mz,BH+2.2)) continue; var q=base+i*2; idx.push(q,q+1,q+2, q+1,q+3,q+2); } if(o0===null) break; }
+      var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); geo.setIndex(idx); geo.computeVertexNormals(); var me=new T.Mesh(geo,mat); me.name=name; me.frustumCulled=false; g.add(me); return me; }
+    function pm(c,po,rough){ var m=G.mat(c,{roughness:rough==null?1:rough}); m.polygonOffset=true; m.polygonOffsetFactor=po; m.polygonOffsetUnits=po; m.side=T.DoubleSide; return m; }
+    ribbon(null,null,0.135,wm,'river_water',false,16);
+    ribbon(0,0.8,0.15,pm(0xa8a49a,-17),'river_edge',true,16);          // 석축 가장자리
+    ribbon(0.8,3.4,0.145,pm(0x7fbf62,-16),'river_bank',true,16);        // 풀 둑
+    ribbon(3.4,5.7,0.15,pm(0xd2cdbf,-17),'river_walk',true,16);         // 산책 보도
+    // 다리 상판 + 난간
+    var deckM=pm(0xb4b0a6,-15), railM=G.mat(0x9a968c,{roughness:0.9});
+    BR.forEach(function(B){ var nx=-B.tz, nz2=B.tx, L=B.w+6, pos=[], idx=[], gx=B.x, gz=B.z;
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(c){ var px=gx+B.tx*c[0]*BH+nx*c[1]*L, pz=gz+B.tz*c[0]*BH+nz2*c[1]*L; pos.push(px,gy(gx,gz)+0.14,pz); }); idx.push(0,1,2,0,2,3);
+      var geo=new T.BufferGeometry(); geo.setAttribute('position',new T.Float32BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals(); var dk=new T.Mesh(geo,deckM); dk.name='river_deck'; g.add(dk);
+      for(var sd=-1;sd<=1;sd+=2){ var rl=(B.w+2.5)*2, bx2=gx+B.tx*sd*(BH-0.2), bz2=gz+B.tz*sd*(BH-0.2), bm=new T.Mesh(new T.BoxGeometry(0.36,0.9,rl),railM); bm.position.set(bx2,gy(gx,gz)+0.55,bz2); bm.rotation.y=Math.atan2(nx,nz2); bm.name='river_rail'; g.add(bm); } });
+    // 예약: 도로 계획 단계에서는 다리 부근을 비워 두고, 완료 후 건물용으로 전체 예약
+    var resFull=[], resRoad=[]; for(i=0;i<n;i+=2){ var p=P[i], r0=hwA[i]+5.2; resFull.push([p[0],p[1],r0]); var nearB=false; for(var b=0;b<BR.length;b++) if(Math.hypot(p[0]-BR[b].x,p[1]-BR[b].z)<30) nearB=true; if(!nearB) resRoad.push([p[0],p[1],r0+1]); }
+    resRoad.forEach(function(q){ window.__reserve0.push(q); });
+    RIVER={P:P,hw:hwA,BR:BR,resFull:resFull,mat:wm,tex:wt};
+    window.__river={pts:n,bridges:BR.map(function(B){ return [Math.round(B.x),Math.round(B.z)]; }),base:window.__riverBase,length:Math.round(n*S)};
+    window.RIVER={P:P,hw:hwA,bridges:BR,inWater:riverWater};
+  })();
+  this._riverTex=RIVER&&RIVER.tex;
   var HS=10, hash={};
   var plans=[];
   LINES.sort(function(a,b){ return b.k.nl-a.k.nl; });
@@ -262,6 +327,7 @@ G3.register('citynet',{ build:function(G){
       window.__propsCleared=window.DETAIL_CLEAR(function(x,z,r){ var cx=Math.floor(x/8), cz=Math.floor(z/8);
         for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l=RH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i]; if(Math.hypot(q[0]-x,q[1]-z)<q[2]-1.0+r) return true; } } return false; }); } }catch(e){ console.warn('[citynet] props',e); }
   postReserve.forEach(function(q){ WORLD_RESERVE.push(q); });
+  if(RIVER) RIVER.resFull.forEach(function(q){ WORLD_RESERVE.push(q); });
   // 🚶 도로 표면 높이 보정: 도로·보도 리본은 지면보다 ~0.17 높게 깔려 있어 걸을 때 하반신이 묻혔다 → GH 에 그만큼 더한다(가장자리에서 부드럽게)
   try{ var LH={}, LC=8, g0=window.GH, LIFT=0.17;
     plans.forEach(function(pl){ var hw=half(pl.L.k)+SW; pl.P.forEach(function(p){ var key=Math.floor(p[0]/LC)+','+Math.floor(p[1]/LC); (LH[key]||(LH[key]=[])).push([p[0],p[1],hw]); }); });
@@ -269,5 +335,5 @@ G3.register('citynet',{ build:function(G){
     if(g0&&!g0.__rl){ var g1=function(x,z){ return g0(x,z)+window.ROAD_LIFT(x,z); }; g1.__rl=1; window.GH=g1; }
   }catch(e){ console.warn('[citynet] lift',e); }
   window.__citynet={pieces:plans.length,len:Math.round(len),reserve:nRes};
-}, update:function(dt,G){ if(this._g) this._g.visible=G.state().MODE==='hub'; } });
+}, update:function(dt,G){ if(this._g) this._g.visible=G.state().MODE==='hub'; if(this._riverTex) this._riverTex.offset.y-=dt*0.12; } });
 })();

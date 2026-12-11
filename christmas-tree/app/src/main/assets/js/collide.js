@@ -56,7 +56,9 @@
     return false;
   }
   var _over=null;
+  var carves=[];   // 다리/섬 사각 영역 위라도 물로 취급하는 하천(COL.carve) — 동쪽 평원처럼 바다 위 '땅'에 하천을 팔 때 사용
   function inWater(x,z){
+    for(var ci=0;ci<carves.length;ci++){ if(carves[ci](x,z)) return true; }
     if(waters.length===0) return false;
     if(onBridge(x,z)) return false;
     if(_over){ var ov=_over(x,z); if(ov!==undefined) return ov; }
@@ -70,11 +72,13 @@
     fence:function(x1,z1,x2,z2,t){ t=(t==null?0.25:t); put({t:2,x1:x1,z1:z1,x2:x2,z2:z2,th:t}, Math.min(x1,x2)-t,Math.max(x1,x2)+t,Math.min(z1,z2)-t,Math.max(z1,z2)+t); },
     water:function(fn){ waters.push(fn); },
     overrideWater:function(fn){ _over=fn; },
+    carve:function(fn){ carves.push(fn); },
     rawWater:function(x,z){ for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; } return false; },
     bridge:function(x,z,hw,hd){ bridges.push({x:x,z:z,hw:hw,hd:hd}); },
     door:function(d){ doors.push(d); },
     doors:function(){ return doors; },
     inWater:inWater,
+    onBridge:onBridge,   // 다리·부두 사각 영역 안인지(하천 배치가 기존 다리를 피하는 데 사용)
     resolve:resolve,
     // (ox,oz)→(nx,nz) 이동을 고체/물에 맞게 보정해 [x,z] 반환(벽 따라 미끄러짐)
     dyn:[],   // 움직이는 둥근 고체 [{x,z,r,id}] (NPC 등) — 플레이어/차가 투과하지 못함

@@ -105,6 +105,10 @@ function chosung(name){ var c=name.charCodeAt(0)-0xAC00; if(c>=0&&c<11172) retur
 function destinations(){ var out=[], seen={};
   (window.BLD_REG||[]).forEach(function(b){ if(!b||!b.name||!isFinite(b.x)||!isFinite(b.z)) return; var nm=String(b.name).replace(EMO,'').trim(); if(!nm) return; var dx=b.door?b.door.x:b.x, dz=b.door?b.door.z:b.z-(b.hd||2)-1; var vx=dx-b.x, vz=dz-b.z, vl=Math.hypot(vx,vz)||1; out.push({name:nm,x:b.x,z:b.z,sx:dx+vx/vl*3.2,sz:dz+vz/vl*3.2,id:b.id}); });
   (window.LM_PINS||[]).forEach(function(p){ var nm=String(p[0]).replace(EMO,'').trim(); if(nm) out.push({name:nm,x:p[1],z:p[2],sx:p[1],sz:p[2]-9,id:'lm'}); });
+  // 도착 지점이 물·고체 안이면 가장 가까운 빈 자리로 옮긴다(문 앞에서 멀지 않게)
+  out.forEach(function(d){ var ok=function(x,z){ if(COL.inWater(x,z)) return false; var q=COL.resolve(x,z,0.9); return Math.abs(q[0]-x)+Math.abs(q[1]-z)<0.02; };
+    if(ok(d.sx,d.sz)) return; var best=null, bd=1e9; for(var r=1;r<=14&&!best;r+=1){ for(var k=0;k<24;k++){ var a=k/24*PI*2, x=d.sx+Math.cos(a)*r, z=d.sz+Math.sin(a)*r; if(!ok(x,z)) continue; var dd=Math.hypot(x-d.x,z-d.z); if(dd<bd){ bd=dd; best=[x,z]; } } }
+    if(best){ d.sx=best[0]; d.sz=best[1]; d.moved=1; } });
   out.forEach(function(d){ d.cho=chosung(d.name); d.k=(d.cho==='기타'?1:0); });
   out.sort(function(a,b){ return a.k-b.k||a.name.localeCompare(b.name,'ko')||a.x-b.x; });
   return out; }
@@ -148,6 +152,7 @@ var J=null;   // 진행 중 여정
 function busyReason(){ if(!window.G3) return '준비 중'; if(G3.state().MODE!=='hub') return '마을에서만 부를 수 있어요'; if(window.CAR&&CAR.driving) return '내 차에서 내린 뒤에 불러주세요'; if((window.RIDE&&RIDE.riding)||(window.TRAFFIC&&TRAFFIC.riding)||(window.BOAT&&BOAT.riding)||(window.BALLOON&&BALLOON.riding)||(window.CABLE&&CABLE.riding)) return '탈것에서 내린 뒤에 불러주세요'; if(window.SWIM&&SWIM.on) return '물에서 나온 뒤에 불러주세요'; if(window.BUS&&BUS.riding) return '버스에서 내린 뒤에 불러주세요'; if(J) return '이미 택시를 이용 중이에요'; return null; }
 function canCall(){ var r=busyReason(); if(r){ toast('🚕 '+r); return false; } return true; }
 
+TX._dests=function(){ return destinations(); }; TX._plan=function(a,b,c,d){ return planRoad(a,b,c,d)||plan(a,b,c,d); }; TX._grid=function(a,b,c,d){ return plan(a,b,c,d); };
 TX.openList=openList; TX.car=function(){ return (ST&&ST.root&&ST.root.visible&&J&&(J.state==='riding'||J.state==='coming'))?{x:ST.x,z:ST.z,h:ST.h,v:ST.speed||0}:null; };
 TX.call=function(dest){ if(!canCall()) return; build(); if(ST.adopted){ try{ TRAFFIC.release(ST.adopted); }catch(e){} ST.adopted=null; } var P=G3.state().P;
   // 5초 안에 도착하는 택시: 플레이어 근처의 도달 가능한 길 위에서 출발

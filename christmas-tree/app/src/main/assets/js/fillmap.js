@@ -40,16 +40,16 @@ G3.register('fillmap',{ build:function(G){
   var T3=G.state().TOWN, cand=[], gi=0; try{ (window.BLD_REG||[]).forEach(function(b){ BLDVAR.reserve(b.name); }); }catch(e){}
   /* 지역 사이 물길: 건물 배치(clear 검사) 전에 먼저 물로 등록해 물 위에 건물·출입구가 생기지 않게 함 */
   var gaps=[[743,759],[901,917],[458,467]]; gaps.forEach(function(g2){ COL.water(function(x,z){ return z>g2[0]&&z<g2[1]; }); });
-  for(var gx=-292;gx<=292;gx+=11) for(var gz=0;gz<=332;gz+=11){ var x=gx+(hash(gi*3+1)-.5)*8, z=gz+(hash(gi*5+2)-.5)*8; gi++; cand.push([x,z,hash(gi*7+3)]); }
+  for(var gx=-292;gx<=292;gx+=11) for(var gz=0;gz<=1030;gz+=11){ var x=gx+(hash(gi*3+1)-.5)*8, z=gz+(hash(gi*5+2)-.5)*8; gi++; cand.push([x,z,hash(gi*7+3)]); }
   cand.sort(function(a,b){ return a[2]-b[2]; });
   /* 1) 명소 */ var placed=[], li=0;
-  for(var i=0;i<cand.length&&li<LM.length;i++){ var c=cand[i], lm=LM[li], r=lm[3]+3; if(c[0]<T3.minX+r||c[0]>T3.maxX-r||c[1]<4||c[1]>330-r) continue; var far=placed.every(function(p){ return Math.hypot(c[0]-p[0],c[1]-p[1])>55; }); if(!far||!clear(c[0],c[1],r)) continue;
+  for(var i=0;i<cand.length&&li<LM.length;i++){ var c=cand[i], lm=LM[li], r=lm[3]+3; if(c[0]<T3.minX+r||c[0]>T3.maxX-r||c[1]<4||c[1]>1034-r) continue; var far=placed.every(function(p){ return Math.hypot(c[0]-p[0],c[1]-p[1])>55; }); if(!far||!clear(c[0],c[1],r)) continue;
     placed.push([c[0],c[1]]); li++; var g=grp(root); lm[4](g,c[0],c[1]); try{ T2.reserve(c[0],c[1],lm[3]+1.5); }catch(e){} plate(g,lm[2]+' '+lm[1].split(' · ')[0],lm[1].split(' · ')[1]||'세계 명소','#3a5a8a',3.4,.7,c[0],lm[3]>6?5.6:4.2,c[1]-lm[3]+.4,PI);
     if(lm[0]!=='wheel') try{ CG.bake(g); }catch(e){}
     (function(lm,cx,cz){ var sid='lm_'+lm[0]; T2.STAMPS.push([sid,lm[2],lm[1].split(' · ')[1]||lm[1],'세계 명소 구경']); spot('fm_'+lm[0]+'_v',cx,cz-lm[3]+1.6,2.6,lm[2]+' '+(lm[1].split(' · ')[1]||lm[1])+' 구경하기',function(){ CG.watch({title:lm[1],emoji:lm[2],dur:8500,frames:lm[5]},function(){ T2.stamp(sid); CG.reward({bells:160,buff:['luck',15]}); toast('🍀 행운 15분 · 🔔 +160'); }); });
       spot('fm_'+lm[0]+'_q',cx+3,cz-lm[3]+1.6,2.2,'❓ '+lm[2]+' 퀴즈',function(){ CG.quiz({title:lm[1].split(' · ')[0]+' 퀴즈',emoji:lm[2],qs:QZ.world,n:3},function(ok,n){ CG.reward({bells:ok*130}); CG.res('퀴즈 결과',['정답 '+ok+' / '+n,'🔔 +'+ok*130]); }); }); })(lm,c[0],c[1]); }
   /* 2) 건물 */ var nb=0, ci=0, maxB=110, bl=[];
-  for(var j=0;j<cand.length&&nb<maxB;j++){ var c2=cand[(j*13)%cand.length]; if(c2[0]<T3.minX+7||c2[0]>T3.maxX-7||c2[1]<4||c2[1]>330) continue; var hwv=2.1+hash(j*3+9)*.9, hdv=1.9+hash(j*5+4)*.8, r2=Math.max(hwv,hdv)+2.2; if(!bl.every(function(p){ return Math.hypot(c2[0]-p[0],c2[1]-p[1])>12.5; })) continue; if(!clear(c2[0],c2[1],r2)) continue;
+  for(var j=0;j<cand.length&&nb<maxB;j++){ var c2=cand[(j*13)%cand.length]; if(c2[0]<T3.minX+7||c2[0]>T3.maxX-7||c2[1]<4||c2[1]>1034) continue; var hwv=2.1+hash(j*3+9)*.9, hdv=1.9+hash(j*5+4)*.8, r2=Math.max(hwv,hdv)+2.2; if(!bl.every(function(p){ return Math.hypot(c2[0]-p[0],c2[1]-p[1])>12.5; })) continue; if(!clear(c2[0],c2[1],r2)) continue;
     var ct=CAT[ci%CAT.length].slice(); ci++; var k=nb; ct[0]=BLDVAR.name(ct[0],k);
     var d={id:'fm_'+(nb+1),name:ct[0],e:ct[1],x:c2[0],z:c2[1],hw:hwv,hd:hdv,style:STY[Math.floor(hash(k*11+1)*STY.length)],wall:WALL[Math.floor(hash(k*13+2)*WALL.length)],roof:ROOF[Math.floor(hash(k*17+3)*ROOF.length)],theme:ct[2],floors:hash(k*19+5)>.7?1:0,opt:{},sub:'마을 상점',story:[ct[0],'이 동네 사람들이 자주 찾는 곳이에요. 안에서 체험해 보세요.'],st:ED.stFor(ct[2],ct[3]),sign:[ct[1]+' '+ct[0],'',SB[Math.floor(hash(k*23+7)*SB.length)]]};
     if(d.style==='cube'){ d.hw=2.4; d.hd=2.4; } if(hash(k*29+1)>.6) d.opt.awn=[0xe8453f,0x2a6ac8,0x2a8a4a,0xe8a030][k%4]; if(hash(k*31+2)>.7) d.opt.lamp=1; if(hash(k*37+3)>.75) d.opt.garden=1; if(hash(k*41+4)>.8) d.opt.chim=1;

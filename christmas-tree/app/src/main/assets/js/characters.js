@@ -170,7 +170,7 @@ G3.register('characters', {
       var face=makeFace(headR, DOG, 0, headY+0.02, headZ, 1.08, 0.3);
       g.add(face.mesh);
 
-      return { group:g, legL:fl, legR:fr, legBL:bl, legBR:br, face:face };
+      return { group:g, legL:fl, legR:fr, legBL:bl, legBR:br, tail:tail, face:face };
     }
 
     // ── 조립 ──
@@ -279,7 +279,10 @@ G3.register('characters', {
       if(s.carried&&isDog){ continue; }
       if(isDog){
         // 트롯: 대각선 다리 동위상
-        var a=sw*0.6;
+        var a=sw*(s.moving?0.85:0.6), tt2=performance.now()*0.001;
+        if(s.moving){ g.position.y+=Math.abs(Math.sin(s.bob))*0.035; g.rotation.z=Math.sin(s.bob)*0.05; g.rotation.x=Math.sin(s.bob*2)*0.035; }
+        else { g.rotation.z=0; }
+        if(c.tail){ c.tail.rotation.z=Math.sin(tt2*(s.moving?14:5))*(s.moving?0.55:0.3); c.tail.rotation.x=-1.05+(s.moving?-0.25:0); }
         c.legL.rotation.x =  a;    // 앞좌
         c.legR.rotation.x = -a;    // 앞우
         c.legBL.rotation.x= -a;    // 뒤좌

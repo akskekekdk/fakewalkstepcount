@@ -262,6 +262,12 @@ G3.register('citynet',{ build:function(G){
       window.__propsCleared=window.DETAIL_CLEAR(function(x,z,r){ var cx=Math.floor(x/8), cz=Math.floor(z/8);
         for(var a=-1;a<=1;a++) for(var b=-1;b<=1;b++){ var l=RH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i]; if(Math.hypot(q[0]-x,q[1]-z)<q[2]-1.0+r) return true; } } return false; }); } }catch(e){ console.warn('[citynet] props',e); }
   postReserve.forEach(function(q){ WORLD_RESERVE.push(q); });
+  // 🚶 도로 표면 높이 보정: 도로·보도 리본은 지면보다 ~0.17 높게 깔려 있어 걸을 때 하반신이 묻혔다 → GH 에 그만큼 더한다(가장자리에서 부드럽게)
+  try{ var LH={}, LC=8, g0=window.GH, LIFT=0.17;
+    plans.forEach(function(pl){ var hw=half(pl.L.k)+SW; pl.P.forEach(function(p){ var key=Math.floor(p[0]/LC)+','+Math.floor(p[1]/LC); (LH[key]||(LH[key]=[])).push([p[0],p[1],hw]); }); });
+    window.ROAD_LIFT=function(x,z){ var cx=Math.floor(x/LC), cz=Math.floor(z/LC), best=0; for(var a=-2;a<=2;a++) for(var b=-2;b<=2;b++){ var l=LH[(cx+a)+','+(cz+b)]; if(!l) continue; for(var i=0;i<l.length;i++){ var q=l[i], d=Math.hypot(x-q[0],z-q[1]), t=(q[2]+0.5-d)/0.9; if(t>best) best=t; if(best>=1) return LIFT; } } return best>0?LIFT*best*best*(3-2*best):0; };
+    if(g0&&!g0.__rl){ var g1=function(x,z){ return g0(x,z)+window.ROAD_LIFT(x,z); }; g1.__rl=1; window.GH=g1; }
+  }catch(e){ console.warn('[citynet] lift',e); }
   window.__citynet={pieces:plans.length,len:Math.round(len),reserve:nRes};
 }, update:function(dt,G){ if(this._g) this._g.visible=G.state().MODE==='hub'; } });
 })();

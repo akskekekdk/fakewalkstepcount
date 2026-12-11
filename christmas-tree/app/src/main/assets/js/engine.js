@@ -26,15 +26,26 @@
 
   // ── 곡면 월드 셰이더 주입 (모든 재질이 공유 uniform 사용 → 실내선 0으로 평탄화) ──
   var uCurveU={value:CURVE};
+  // 구름 그림자(skyfx.js 가 텍스처·세기를 채움): x=시간, y=세기(0이면 건너뜀). 실내(곡률≈0)에서는 꺼짐.
+  var uCS={value:new THREE.Vector4(0,0,0,0)}, tCS={value:null};
   function curveMat(m){
     m.onBeforeCompile=function(sh){
-      sh.uniforms.uCurve=uCurveU;
-      sh.vertexShader='uniform float uCurve;\n'+sh.vertexShader.replace('#include <project_vertex>',
+      sh.uniforms.uCurve=uCurveU; sh.uniforms.uCS=uCS; sh.uniforms.tCS=tCS;
+      sh.vertexShader='uniform float uCurve;\nvarying vec3 vCsW;\n'+sh.vertexShader.replace('#include <project_vertex>',
         [ 'vec4 mvPosition = vec4( transformed, 1.0 );',
           '#ifdef USE_INSTANCING','  mvPosition = instanceMatrix * mvPosition;','#endif',
+          'vec4 csw = modelMatrix * mvPosition; vCsW = vec3(csw.xz, step(0.001,uCurve));',
           'mvPosition = modelViewMatrix * mvPosition;',
           'mvPosition.y -= uCurve * mvPosition.z * mvPosition.z;',
           'gl_Position = projectionMatrix * mvPosition;' ].join('\n'));
+      sh.fragmentShader='uniform vec4 uCS;\nuniform sampler2D tCS;\nvarying vec3 vCsW;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',
+        [ '#include <dithering_fragment>',
+          'if(uCS.y>0.001 && vCsW.z>0.5){',
+          '  float csn=texture2D(tCS, vCsW.xy*0.026+vec2(uCS.x*0.03,uCS.x*0.011)).r;',
+          '  float css=smoothstep(0.60,0.72,csn)*uCS.y;',
+          '  #ifdef USE_FOG','  css*=1.0-smoothstep(fogNear,fogFar,fogDepth);','  #endif',
+          '  gl_FragColor.rgb*=mix(vec3(1.0),vec3(0.74,0.80,0.92),css);',
+          '}' ].join('\n'));
     };
     return m;
   }
@@ -86,7 +97,7 @@
   var modules=[], built=false;
   var G3={
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
-    mat:mat, curveMat:curveMat, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; },
+    mat:mat, curveMat:curveMat, cloudShadow:{u:uCS,tex:tCS}, lights:{hemi:hemi,sun:sun,ambient:ambient}, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
     // 게임 상태 읽기(쓰기 금지)
     state:function(){ return {

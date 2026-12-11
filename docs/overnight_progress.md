@@ -192,3 +192,10 @@
 - 다리 3곳: 하천을 가로지르는 4차선 도로(LINES)를 추가하고 다리 구간(폭 19)은 물에서 제외, 상판+난간(COL.fence). 하천 둘레는 도로 계획용 예약(`__reserve0`)으로 다리 부근만 비우고, 완료 후 건물용 WORLD_RESERVE 로 전체 예약. `KNOWN_WATER` 에도 하천 포함.
 - collide.js: `COL.carve(fn)`(다리/섬 사각 위라도 물로 취급)·`COL.onBridge` 노출. 동쪽 평원(x>70,z<334)은 바다 위 COL.bridge 판이라 일반 COL.water 로는 물이 되지 않아서 필요했음.
 - 검증(Playwright, 스크래치패드 t2/t4/t5/t11): 콘솔 오류 0, GHNaN 0, 다리 보행 blocked/wet/insolid 0, 수영 횡단 가능·비수영은 차단, 도로 성분 수 기준선과 동일(2), 차량 이상치는 기준선과 동일 수준이며 하천 30 이내 0.
+
+## 하늘·조명 연출 (skygrade.js / skyfx.js)
+- 조사: 카메라가 마을을 내려다보는 시점이라 하늘은 화면에 거의 안 보임(최대 줌아웃에서도 안개색뿐). 그래서 하늘 돔·별·구름 메쉬(life.js에 구름 34개·별 90개는 이미 있음)는 새로 만들지 않고, 화면에 실제로 보이는 땅·빛·안개 색에 효과를 집중.
+- skygrade.js(weather.js 앞): 시간대별 안개/지평선 색(새벽 분홍, 한낮 청량한 하늘색, 노을 주황, 황혼 보라), 해 색·방향(낮은 해일수록 주황·비스듬), 헤미 조명 색 보정. 날씨 흐림은 그 위에 얹힘. 끄기 `GFX.tod=false`.
+- skyfx.js(weather.js 뒤): ① 흐르는 구름 그림자 — engine.js `curveMat` 셰이더에 월드 XZ 기반 텍스처 샘플 1회(64x64 타일 노이즈 1장, 추가 드로우콜 0). 맑음 0.85/구름 많음 1/비·눈·안개 0.1, 밤엔 0, 실내(곡률≈0)에선 꺼짐. 끄기 `GFX.cloudShadow=false`(세기 0이면 셰이더가 샘플을 건너뜀). ② 일출/일몰 햇빛 번짐 — DOM 그라디언트 div 1개(WebGL 비용 0), 실내에서 숨김. 끄기 `GFX.sunGlow=false`.
+- engine.js: curveMat 확장(uCS/tCS 유니폼, vCsW varying), `G3.cloudShadow`·`G3.lights` 노출. index.html: `nightAmt()`가 `T2.fakeHour`를 따르게(테스트용), script 2줄 추가.
+- 검증(Playwright swiftshader): 콘솔 오류 0, GHNaN 0(5355점), 실내 진입/복귀 시 번짐 숨김·복원 오류 0, 차량 이상치 기준선과 같은 수준(기준 23/13800, 변경 31/14904 — 교통 코드 무변경, 무작위 경로 편차로 판단).

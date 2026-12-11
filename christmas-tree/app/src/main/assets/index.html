@@ -2124,7 +2124,7 @@ function _hx(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt
 function _mix(h1,h2,t){ t=Math.max(0,Math.min(1,t)); const a=_hx(h1),b=_hx(h2);
   return 'rgb('+Math.round(a[0]+(b[0]-a[0])*t)+','+Math.round(a[1]+(b[1]-a[1])*t)+','+Math.round(a[2]+(b[2]-a[2])*t)+')'; }
 // 밤 정도(0=낮/밝음 .. 1=밤/어두움): 실제 로컬 시각 기준
-function nightAmt(){ const d=new Date(); const h=d.getHours()+d.getMinutes()/60;
+function nightAmt(){ const d=new Date(); const h=(window.T2&&T2.fakeHour!=null)?T2.fakeHour:d.getHours()+d.getMinutes()/60;
   let day; if(h<5)day=0; else if(h<7.5)day=(h-5)/2.5; else if(h<17)day=1; else if(h<20)day=1-(h-17)/3; else day=0;
   return 1-Math.max(0,Math.min(1,day)); }
 
@@ -2594,7 +2594,9 @@ loadImg(FACE_DOG,'dog'); loadImg(FACE_WOMAN,'woman'); loadImg(FACE_MAN,'man');
 <script src="js/detail.js"></script>
 <script src="js/activities.js"></script>
 <script src="js/town2.js"></script>
+<script src="js/skygrade.js"></script>
 <script src="js/weather.js"></script>
+<script src="js/skyfx.js"></script>
 <script src="js/transit.js"></script>
 <script src="js/events2.js"></script>
 <script src="js/fun.js"></script>

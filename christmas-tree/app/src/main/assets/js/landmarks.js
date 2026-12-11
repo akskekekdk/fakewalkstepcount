@@ -378,7 +378,7 @@ function stall(B,cx,cz,s,kind,id,nm){
   S.box(cx-s*1.3,-0.05,cz-0.7,0.5,0.6,0.5,0xc8a878); S.cyl(cx-s*1.3,-0.05,cz+0.8,0.2,0.2,0.7,0xb8bcc4,8);
   // 주방 입장: 골목(x 16.2..21.8) 쪽 앞마당에 문 — 충돌은 뒷판~카운터까지만
   COL.box(cx,cz,1.1,1.5);
-  var dxs=cx+s*1.9; doorMark(B,id,id,dxs,cz,st.awn,1.5); regB(id,nm+' 노점 (주방)',cx,cz,1.1,1.5,dxs,cz,'landmark');
+  var dxs=cx+s*1.9; doorMark(B,id,id,dxs,cz,st.awn,1.5); regB(id,(window.BLDVAR?BLDVAR.name(nm+' 노점',id.length*7+cz+cx):nm+' 노점')+' (주방)',cx,cz,1.1,1.5,dxs,cz,'landmark');
 }
 function buildMarket(){
   var B=new Batch('nm',19,108,28,2048,1024), S=B.s, G=B.g, cx=19;
@@ -636,7 +636,7 @@ function buildDongtan(){
   [[3.5,146.7],[8.0,146.7]].forEach(function(p,k){
     S.box(p[0],-0.05,p[1]+0.5,2.4,2.4,0.1,0x9fb4c4); B.w.box(p[0],0.4,p[1]+0.5,2.3,1.9,0.06,0xbcd8ea); S.box(p[0],2.35,p[1],2.8,0.12,1.3,0x3a8a5a); S.box(p[0]-1.2,-0.05,p[1],0.08,2.4,0.08,0x9aa0a8); S.box(p[0]+1.2,-0.05,p[1],0.08,2.4,0.08,0x9aa0a8);
     bench(B,p[0],p[1]+0.15,0,0xb7905c);
-    B.sign({bg:'#3a8a5a',fg:'#fff',fg2:'#e8ffe8',lines:['버스정류장 BUS',k?'광역 M5422 · 1007':'7 · 9 · 1004'],rel:0.5,border:'#fff'},p[0],2.78,p[1]-0.4,2.0,0.5,PI,140); COL.box(p[0],p[1]+0.3,1.3,0.5);
+    B.sign({bg:'#3a8a5a',fg:'#fff',fg2:'#e8ffe8',lines:['버스정류장 BUS',k?'광역 M5422 · 1007':'7 · 9 · 1004'],rel:0.5,border:'#fff'},p[0],2.78,p[1]-0.4,2.0,0.5,PI,140); COL.box(p[0],p[1]+0.3,1.3,0.5); COL.circle(p[0]-1.2,p[1],0.18); COL.circle(p[0]+1.2,p[1],0.18);
     var bid=k?'busstop2':'busstop'; doorMark(B,bid,bid,p[0],145.3,0x3a8a5a,1.8); regB(bid,k?'버스 정류장 2 (광역)':'버스 정류장 1',p[0],p[1]+0.3,1.3,0.5,p[0],145.3,'landmark'); });
   // 버스 + 택시
   S.box(8.0,0.0,142.9,7.2,2.2,2.5,0xd8503f,0); S.box(8.0,0.9,141.62,7.1,0.9,0.06,0xe6f0f8); S.box(8.0,0.2,141.62,7.2,0.3,0.06,0xf3e7d6);
@@ -886,15 +886,18 @@ function poseAnimal(a,i,t){
     setI(P.aleg,i*4+q,a.x+lx*c+lz*s+0,lh*0.5+sitY*0.0+bob*0.2,a.z-lx*s+lz*c,k==='duck'?0.001:1,k==='duck'?0.001:(k==='pigeon'?0.8:1),1,ang,a.yaw); }
   setI(P.shadow,NPC.H.length+i,a.x,0.06,a.z,0.7,1,0.7,0,0);
 }
+/* 장애물(기둥·벤치 등)에 밀려 제자리에서 걸리면 다음 경유지로 넘어간다 */
+function unstick(h,ox,oz,dt,r){ var rr=COL.resolve(h.x,h.z,r); h.x=rr[0]; h.z=rr[1];
+  if(h.moving&&!h.follow){ var mv=Math.hypot(h.x-ox,h.z-oz); if(mv<(h.sp||0.5)*dt*0.35) h.stk=(h.stk||0)+dt; else h.stk=Math.max(0,(h.stk||0)-dt*2);
+    if(h.stk>0.5){ h.stk=0; if(h.route&&h.route.length>1){ h.wi=(h.wi+1)%h.route.length; h.wait=0.2; h.moving=false; } } } else h.stk=0; }
 function updateNPC(dt,px,pz,t){
   var N=NPC, H=N.H, A=N.A, i, P=N.parts;
   frame++;
   for(i=0;i<H.length;i++){ var h=H[i], dx=h.x-px, dz=h.z-pz; if(dx*dx+dz*dz>3600) continue;
-    if(!h.fixed) stepAgent(h,dt,h.sp);
-    if(!h.fixed&&((frame+i)&7)===0){ var rr=COL.resolve(h.x,h.z,0.2); h.x=rr[0]; h.z=rr[1]; }
+    if(!h.fixed){ var ox=h.x, oz=h.z; stepAgent(h,dt,h.sp); unstick(h,ox,oz,dt,0.2); }
     if(h.hidden){ var sc0=h.sc; h.sc=0; poseHuman(h,i,t); h.sc=sc0; } else poseHuman(h,i,t); }
   for(i=0;i<A.length;i++){ var a=A[i], ax=a.x-px, az=a.z-pz; if(ax*ax+az*az>3600) continue;
-    stepAgent(a,dt,a.sp); poseAnimal(a,i,t); }
+    var aox=a.x, aoz=a.z; stepAgent(a,dt,a.sp); unstick(a,aox,aoz,dt,0.25); poseAnimal(a,i,t); }
   P.body.instanceMatrix.needsUpdate=true; P.head.instanceMatrix.needsUpdate=true; P.hair.instanceMatrix.needsUpdate=true; P.leg.instanceMatrix.needsUpdate=true; P.arm.instanceMatrix.needsUpdate=true; P.eye.instanceMatrix.needsUpdate=true;
   P.accA.instanceMatrix.needsUpdate=true; P.accB.instanceMatrix.needsUpdate=true; P.shadow.instanceMatrix.needsUpdate=true;
   P.abody.instanceMatrix.needsUpdate=true; P.ahead.instanceMatrix.needsUpdate=true; P.aear.instanceMatrix.needsUpdate=true; P.atail.instanceMatrix.needsUpdate=true; P.aleg.instanceMatrix.needsUpdate=true;
@@ -966,7 +969,7 @@ G3.register('landmarks',{
     if(!NPC||typeof P==='undefined') return;
     var px=P.px, pz=P.pz, near=pz>40, i;
     var nv=G3.night();
-    for(i=0;i<CHUNKS.length;i++){ var c=CHUNKS[i], dx=px-c.cx, dz=pz-c.cz, d=Math.sqrt(dx*dx+dz*dz)-c.rad; c.group.visible=near&&(d<56||c.name==='ground'&&d<90); }
+    for(i=0;i<CHUNKS.length;i++){ var c=CHUNKS[i], dx=px-c.cx, dz=pz-c.cz, d=Math.sqrt(dx*dx+dz*dz)-c.rad; c.group.visible=near&&(d<130||c.name==='ground'&&d<180); }
     var vis=near&&pz>70;
     for(var k in NPC.parts) NPC.parts[k].visible=vis;
     if(this._steam) this._steam.visible=vis;

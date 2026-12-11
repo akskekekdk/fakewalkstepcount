@@ -91,14 +91,16 @@ var queue=[], root=null, stopHash={};
 function nearestBldName(x,z){ var L=window.BLD_REG||[], best=null, bd=1e9; for(var i=0;i<L.length;i++){ var b=L[i]; if(!b.name||b.x==null) continue; var d=Math.hypot(b.x-x,b.z-z); if(d<bd){ bd=d; best=b; } } return best?best.name:'정류장'; }
 function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines.push(ln);
   var o={x:0,z:0,h:0}, used={};
-  ln.stopS.forEach(function(s,k){ atLine(ln,s+0.5,o); var A=ln.seq[k]; var rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane;
-    var rx=-Math.cos(o.h), rz=Math.sin(o.h);   // 진행 방향의 오른쪽
-    var sx=o.x+rx*off, sz=o.z+rz*off, key=Math.round(sx/6)+','+Math.round(sz/6);
-    var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s,x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};
+  ln.stopS.forEach(function(s,k){ var A=ln.seq[k], rt=A.rt, lane=rt.nl?rt.med+1.45:1.0, curb=rt.nl?(rt.med+rt.nl*2.9+1.1):(rt.w/2+0.9), off=curb-lane, sx=0, sz=0, okp=false, ds, DSL=[-1.5,-3.5,-6,2.5,-9];
+    for(var di=0;di<DSL.length*3&&!okp;di++){ ds=DSL[di%DSL.length]; var of2=off+Math.floor(di/DSL.length)*1.6; atLine(ln,s+ds,o); var rx=-Math.cos(o.h), rz=Math.sin(o.h); sx=o.x+rx*of2; sz=o.z+rz*of2;
+      var R=TR.nearestRoad(sx,sz,null,12); var q=COL.resolve(sx,sz,0.3); if(R&&R.d>=curb-1.2&&!COL.inWater(sx,sz)&&Math.abs(q[0]-sx)+Math.abs(q[1]-sz)<0.05) okp=true; }
+    if(!okp){ atLine(ln,s-1.5,o); sx=o.x+(-Math.cos(o.h))*off; sz=o.z+Math.sin(o.h)*off; }
+    var key=Math.round(sx/6)+','+Math.round(sz/6);
+    var nm=nearestBldName(sx,sz), st={line:ln,idx:k,s:s+(ds||0),x:sx,z:sz,bx:o.x,bz:o.z,h:o.h,name:nm,lines:[ln]};
     // 근처에 다른 노선 정류장이 이미 있으면 표지판 공유(번호 칩 추가)
     var shared=null; BUS.stops.forEach(function(q){ if(!shared&&Math.hypot(q.x-sx,q.z-sz)<14) shared=q; });
     if(shared){ shared.lines.push(ln); st.shared=shared; } else { st.mesh=null; }
-    ln.stops.push(st); BUS.stops.push(st); });
+    var p0=atLine(ln,s,{x:0,z:0,h:0}); st.bx=p0.x; st.bz=p0.z; ln.stops.push(st); BUS.stops.push(st); });
   // 표지판 메시(공유 안 한 정류장만; 번호 칩은 나중에 모인 노선까지 반영)
   ln.stops.forEach(function(st){ if(st.shared||st.mesh) return; });
   // 버스 2대: 서로 반대편 정류장에서 정차 중으로 시작
@@ -106,7 +108,7 @@ function makeLine(def,idx){ var ln=buildLine(def,idx); if(!ln) return; BUS.lines
   starts.forEach(function(k,bi){ var m=mkBus(ln); root.add(m.root); var b={line:ln,m:m,state:'dwell',k:k,next:(k+1)%n,s:ln.stopS[k],v:0,t:Math.random()*4,dwell:6,h:0,x:0,z:0,rider:false,wantOff:false,spin:0};
     var p=atLine(ln,b.s,{x:0,z:0,h:0}); b.x=p.x; b.z=p.z; b.h=p.h; ln.buses.push(b); BUS.buses.push(b); }); }
 function finishStops(){ // 정류장 표지판 메시 생성(공유 반영)
-  BUS.stops.forEach(function(st){ if(st.shared) return; st.mesh=mkStopMesh(st,st.name,st.line); st.mesh.position.set(st.x,gy(st.x,st.z),st.z); st.mesh.rotation.y=st.h; root.add(st.mesh); COL.circle(st.x,st.z,0.18); });
+  BUS.stops.forEach(function(st){ if(st.shared) return; st.mesh=mkStopMesh(st,st.name,st.line); st.mesh.position.set(st.x,gy(st.x,st.z),st.z); st.mesh.rotation.y=st.h; root.add(st.mesh); var RR=TR.nearestRoad(st.x,st.z,null,12); if(!RR||RR.d>=2.5) COL.circle(st.x,st.z,0.18); });
   BUS.stops.forEach(function(st){ if(st.shared) st.mesh=st.shared.mesh; }); }
 
 /* ───────── 버스 운행 ───────── */
@@ -136,7 +138,7 @@ function seats(b,P,M3,D3){ var s=Math.sin(b.h), c=Math.cos(b.h), by=gy(b.x,b.z);
   a=w(0.62,-1.3); D3.seat={x:a[0],y:by+0.5,z:a[1]}; D3.px=a[0]; D3.pz=a[1]; }
 BUS.nearStop=function(x,z){ for(var i=0;i<BUS.stops.length;i++){ var st=BUS.stops[i]; if(Math.hypot(x-st.x,z-st.z)>3.2) continue;
     // 이 정류장에 정차 중인 버스(노선 무관)
-    for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<10) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }
+    for(var j=0;j<BUS.buses.length;j++){ var b=BUS.buses[j]; if(b.state==='dwell'&&!b.rider&&Math.hypot(b.x-st.bx,b.z-st.bz)<2.5&&Math.hypot(b.x-x,b.z-z)<14) return {x:st.x,z:st.z,label:'🚌 '+b.line.name+' 타기 · '+st.name,bus:b}; } }
   return null; };
 BUS.board=function(b,P,M3,D3){ if(BUS.riding||!b) return; CUR=b; b.rider=true; b.wantOff=false; BUS.riding=true; if(b.state==='dwell'&&b.dwell-b.t<2.2) b.t=b.dwell-2.2;
   seats(b,P,M3,D3); P.vx=P.vz=0; P.moving=false; M3.moving=D3.moving=false; toast('🚌 '+b.line.name+' 탑승! 다음 정류장: '+b.line.stops[b.next].name+' · 내리려면 [내리기]'); };

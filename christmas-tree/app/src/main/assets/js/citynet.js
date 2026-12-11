@@ -152,6 +152,12 @@ G3.register('citynet',{ build:function(G){
       window.__cnHeal.push(['comp',r2,made]); if(!made) break; }
     { var C2=comps(); var before=plans.length; plans=plans.filter(function(pl,pi){ return C2.len[C2.id[pi]]>=250; }); window.__cnHeal.push(['prune',before-plans.length]); }
   })();
+  // 마무리 다듬기: 겹친 점 제거 + 날카로운 꺾임을 이웃 평균으로 둥글게(끝점 고정, 이동량 ≤2.4)
+  plans.forEach(function(pl){ var P=[], i, it; pl.P.forEach(function(q){ var l=P[P.length-1]; if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>=1.2) P.push(q); else if(P.length>1&&q===pl.P[pl.P.length-1]) P[P.length-1]=q; });
+    if(P.length>=3){ var O=P.map(function(q){ return q.slice(); });
+      for(it=0;it<14;it++){ var chg=false; for(i=1;i<P.length-1;i++){ var a=P[i-1], b=P[i], c=P[i+1], h1=Math.atan2(b[0]-a[0],b[1]-a[1]), h2=Math.atan2(c[0]-b[0],c[1]-b[1]), d=h2-h1; while(d>Math.PI) d-=Math.PI*2; while(d<-Math.PI) d+=Math.PI*2;
+          if(Math.abs(d)>0.22){ var nx=(a[0]+b[0]*2+c[0])/4, nz=(a[1]+b[1]*2+c[1])/4; if(Math.hypot(nx-O[i][0],nz-O[i][1])<=2.4){ b[0]=nx; b[1]=nz; chg=true; } } } if(!chg) break; } }
+    pl.P=P; });
   plans.forEach(function(pl){ pl.P.forEach(function(p){ var key=Math.floor(p[0]/HS)+','+Math.floor(p[1]/HS); (hash[key]||(hash[key]=[])).push([p[0],p[1],pl.L]); }); });
   function nearOther(x,z,L,pad){ var cx=Math.floor(x/HS), cz=Math.floor(z/HS);
     for(var i=-1;i<=1;i++) for(var j=-1;j<=1;j++){ var l=hash[(cx+i)+','+(cz+j)]; if(!l) continue; for(var k=0;k<l.length;k++){ var q=l[k]; if(q[2]===L) continue; if(Math.hypot(x-q[0],z-q[1])<half(q[2].k)+pad) return true; } }

@@ -75,9 +75,9 @@ function free(x,z,r,o){ o=o||{}; r=r||0.35;
   if(!o.hill && GHf(x,z)>9) return false;
   if(!o.over && isTaken(x,z,r)) return false;
   return true; }
-var PLACED=0, STAT={};
+var PLACED=0, STAT={}, PREC=[];
 function place(fn,x,z,yaw,s,r,o){ if(!free(x,z,r==null?0.35:r,o)) return false; var y=GHf(x,z); if(o&&o.y!=null) y+=o.y;
-  begin(x,y,z,yaw==null?rr(0,PI*2):yaw,s||1); var v0=CUR.mb.p.length; fn(); (STAT[fn.name||'anon']=STAT[fn.name||'anon']||[0,0]); STAT[fn.name||'anon'][0]++; STAT[fn.name||'anon'][1]+=(CUR.mb.p.length-v0)/3; mark(x,z,(r==null?0.35:r)*(s||1)); if(o&&o.col) COL.circle(x,z,o.col*(s||1)); PLACED++; return true; }
+  begin(x,y,z,yaw==null?rr(0,PI*2):yaw,s||1); var v0=CUR.mb.p.length, _ck=CUR, _g0={}; Object.keys(_ck.gl).forEach(function(k){ _g0[k]=_ck.gl[k].p.length; }); fn(); if(!(o&&o.col)){ var _g1={}; Object.keys(_ck.gl).forEach(function(k){ _g1[k]=[_g0[k]||0,_ck.gl[k].p.length]; }); PREC.push([x,z,(r==null?0.35:r)*(s||1),_ck,v0,_ck.mb.p.length,_g1]); } (STAT[fn.name||'anon']=STAT[fn.name||'anon']||[0,0]); STAT[fn.name||'anon'][0]++; STAT[fn.name||'anon'][1]+=(CUR.mb.p.length-v0)/3; mark(x,z,(r==null?0.35:r)*(s||1)); if(o&&o.col) COL.circle(x,z,o.col*(s||1)); if(o&&o.box) COL.box(x,z,o.box[0]*(s||1),o.box[1]*(s||1)); PLACED++; return true; }
 function scatter(rect,n,fn,o){ o=o||{}; if(!fn.name) n=Math.max(1,Math.round(n*0.65)); var ok=0, tr=0; while(ok<n&&tr<n*14){ tr++; var x=rr(rect[0],rect[1]), z=rr(rect[2],rect[3]);
   if(o.circ){ if(Math.hypot(x-o.circ[0],z-o.circ[1])>o.circ[2]) continue; }
   if(place(fn,x,z,o.yaw,o.s?o.s():1,o.r,o)) ok++; } return ok; }
@@ -166,7 +166,7 @@ function buildDoorDetails(){
     [-1,1].forEach(function(s){ place(pPot(pc),dx+s*Math.min(1.55,b.hw*0.55+0.5),dz+0.55,0,1,0.22,{door:1,road:1,hill:1}); });
     var side=((h>>5)&1)?1:-1, bx=b.x+side*(b.hw+0.9), bz=b.z-b.hd+0.2;
     var th=b.theme||'';
-    if(h%3===0) place(pBench(),bx,bz,0,1,0.6,{col:0});
+    if(h%3===0) place(pBench(),bx,bz,0,1,0.6,{col:0,box:[0.7,0.28]});
     else if(h%5===1) place(pMail([0x4a7ac8,0xd9453a,0x6fae6a][h%3]),b.x-side*(b.hw+0.7),bz-0.2,0,1,0.2,{col:0.15});
     if(/campus/.test(th)&&h%2===0){ place(pRack,b.x+side*(b.hw+1.3),b.z-b.hd-0.2,0,1,0.9,{}); place(pBike([0xd9453a,0x4a7ac8,0xf0c040][h%3]),b.x+side*(b.hw+1.3),b.z-b.hd-0.2,rr(-0.3,0.3),1,0.4,{over:1}); }
     if(h%7===2) place(pBin,b.x-side*(b.hw+0.5),bz+0.2,0,1,0.25,{col:0.2});
@@ -193,7 +193,7 @@ function buildRegions(){
   scatter([-12,12,-4,24],26,pm('meadow'),{r:0.45});
   scatter([-12,12,-4,24],14,pTuft,{r:0.2}); scatter([-12,12,-4,24],4,pPebble,{r:0.25});
   place(pWell,-8,18,0,1,0.8,{col:0.65}); place(pGnome,-7,16,0.6,1,0.2); place(pMail(0xd9453a),9,2,PI,1,0.2,{col:0.15});
-  place(pBench(),-8,9.5,0,1,0.6); place(pBench(0xd98b7a),8,11,PI,1,0.6);
+  place(pBench(),-8,9.5,0,1,0.6,{box:[0.7,0.28]}); place(pBench(0xd98b7a),8,11,PI,1,0.6,{box:[0.7,0.28]});
   place(pLamp,-6,14,0,1,0.25,{col:0.12}); place(pLamp,6.5,16,PI,1,0.25,{col:0.12});
   // ── 광장·상점가 (z 24..40) ──
   scatter([-10,10,24,40],40,pPave,{r:0.3,over:1,road:1}); scatter([-10,10,24,40],8,pPlanter,{r:0.55,col:0.45});
@@ -300,7 +300,7 @@ function signTex(l1,l2,bg){
 var SIGNS=[
  ['마을 광장','VILLAGE PLAZA',3.4,23.2,'#4a7a6a'],['동쪽 해안 마을','COAST VILLAGE',11.5,5,'#3a78a8'],['농장 지대','FARMLAND',-12.6,5,'#8a6a3a'],
  ['언덕 마을','HILL TOWN',-8,43,'#7a5a8a'],['신도시 중심','NEW CITY',4,70.6,'#3a6a9a'],['성균관대학교','SKKU',-4.4,100.4,'#2a7a5c'],
- ['퇴행성체계면역질환연구실','RESEARCH LAB',-43,112,'#5a4a8a'],['동탄 호수공원','DONGTAN LAKE PARK',33.2,90,'#2a8aa0'],['삼성 DSR','SAMSUNG DSR',6,171,'#1c3a8a'],
+['동탄 호수공원','DONGTAN LAKE PARK',33.2,90,'#2a8aa0'],['삼성 DSR','SAMSUNG DSR',6,171,'#1c3a8a'],
  ['산악 지대','MOUNTAIN TRAIL',-31,178,'#6a5a3a'],['여수 항구','YEOSU PORT',19.4,246,'#c0503a'],['모래 언덕','DUNES',-44,28,'#b08a3a'],
  ['붉은 메사','RED MESA',-46,84,'#a8502f'],['화산','VOLCANO',-53,108,'#7a2a1a'],['계단 논밭','TERRACE FIELDS',-12,283,'#5a8a3a'],['해변','BEACH',20.6,15,'#2a9ab8']
 ];
@@ -411,8 +411,11 @@ G3.register('detail',{
     solidMat=G3.mat(0xffffff,{roughness:0.92}); solidMat.vertexColors=true;
     Object.keys(GLOWS).forEach(function(k){ var m=G3.mat(GLOWS[k],{roughness:0.5}); m.emissive=new T.Color(GLOWS[k]); m.emissiveIntensity=0.2; GMATS[k]=m; });
     var verts=0;
-    Object.keys(CH).forEach(function(key){ var c=CH[key], o=c.mb.mesh(solidMat); if(o){ GR.add(o); verts+=c.mb.p.length/3; }
-      Object.keys(c.gl).forEach(function(k){ var q=c.gl[k].mesh(GMATS[k]); if(q) GR.add(q); }); });
+    Object.keys(CH).forEach(function(key){ var c=CH[key], o=c.mb.mesh(solidMat); if(o){ GR.add(o); verts+=c.mb.p.length/3; } c.obj=o; c.gobj={};
+      Object.keys(c.gl).forEach(function(k){ var q=c.gl[k].mesh(GMATS[k]); if(q){ GR.add(q); c.gobj[k]=q; } }); });
+    window.DETAIL_CLEAR=function(test){ var n=0, dirty=[]; function kill(mesh,a,b){ if(!mesh) return; var pa=mesh.geometry.attributes.position, arr=pa.array; if(b*3>arr.length) return; var x0=arr[a*3],y0=arr[a*3+1],z0=arr[a*3+2]; for(var i=a;i<b;i++){ arr[i*3]=x0; arr[i*3+1]=y0; arr[i*3+2]=z0; } if(dirty.indexOf(pa)<0) dirty.push(pa); }
+      PREC.forEach(function(r){ if(r[7]||!test(r[0],r[1],r[2])) return; r[7]=1; n++; var c=r[3]; kill(c.obj,r[4],r[5]); Object.keys(r[6]).forEach(function(k){ var m=c.gobj&&c.gobj[k]; if(m&&r[6][k][1]>r[6][k][0]) kill(m,r[6][k][0]/3,r[6][k][1]/3); }); });
+      dirty.forEach(function(pa){ pa.needsUpdate=true; }); return n; };
     try{ buildFlyers(GR); }catch(e){ console.warn('[detail] flyers',e); }
     wrapAllRooms();
     try{ var E=window.engine3d, oe=E&&E.enterRoom; if(oe&&!oe.__dw){ E.enterRoom=function(){ try{ wrapAllRooms(); }catch(e){} return oe.apply(this,arguments); }; E.enterRoom.__dw=1; } }catch(e){}

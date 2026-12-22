@@ -9,7 +9,7 @@
 
   // ── 조정 상수(카메라/곡률) ──
   var FOV=36, CAM_H=7.2, CAM_BACK=6.2, LOOK_AHEAD=2.6, LOOK_H=0.35;
-  var CURVE=0.0042;        // 뷰공간 곡률(깊이²에 곱)
+  var CURVE=0.0016;        // 뷰공간 곡률(깊이²에 곱)
   var FOLLOW=0.22;        // 카메라 추적(클수록 바짝 따라옴 → 캐릭터가 중앙 유지)
 
   var gl=document.getElementById('gl');
@@ -19,8 +19,8 @@
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
   renderer.outputEncoding=THREE.sRGBEncoding;
   var scene=new THREE.Scene();
-  scene.fog=new THREE.Fog(0xbfd7ea, 70, 175);
-  var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 360);
+  scene.fog=new THREE.Fog(0xbfd7ea, 120, 330);   // 멀리까지 보이도록 안개를 멀리
+  var camera=new THREE.PerspectiveCamera(FOV, 1, 0.1, 620);
   var gyS=0, upS=0, camK={d:0,l:0,e:0};   // 이동 기반 카메라 보정(아래 이동량, 좌우 이동량, 운전 여유)
   var camPos=new THREE.Vector3(0,CAM_H,-CAM_BACK), camLook=new THREE.Vector3(0,LOOK_H,LOOK_AHEAD);
 
@@ -74,14 +74,19 @@
     return { x:(v.x*0.5+0.5)*window.innerWidth, y:(-v.y*0.5+0.5)*window.innerHeight, vis:v.z<1 }; }
 
   function resize(){ var w=window.innerWidth, h=window.innerHeight;
-    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+    renderer.setSize(w,h,false); camera.aspect=w/h; if(mode==='room') camera.fov=roomFov(); camera.updateProjectionMatrix(); }
+  // 방 안 전체가 잘리지 않도록 화면 비율에 맞춰 시야각 보정 (가로가 넓은 화면은 위아래, 세로 화면은 좌우)
+  function roomFov(){ var a=window.innerWidth/Math.max(1,window.innerHeight), f=52;
+    if(a>1.25) f=52+Math.min(26,(a-1.25)*22);
+    else if(a<0.9) f=52+Math.min(30,(0.9-a)*60);
+    return f; }
   window.addEventListener('resize',resize); resize();
 
   // ── 모듈 API ──
   var modules=[], built=false;
   var G3={
     THREE:THREE, scene:scene, camera:camera, renderer:renderer,
-    mat:mat, curveMat:curveMat, toScreen:toScreen, night:night,
+    mat:mat, curveMat:curveMat, toScreen:toScreen, night:night, curve:function(){ return uCurveU.value; },
     CAM:{ get H(){return CAM_H;}, get BACK(){return CAM_BACK;} },
     // 게임 상태 읽기(쓰기 금지)
     state:function(){ return {
@@ -105,9 +110,16 @@
   G3.registerRooms=function(m){ roomsMod=m; if(built && m.build){ try{m.build(G3);}catch(e){console.warn('[rooms] build',e);} } };
   // 마을(지형/건물/지면/길) 표시 토글. 캐릭터(charactersRoot)와 조명은 유지.
   var HIDE=['terrain','buildings','life','_ground','_path'];
-  function townVisible(v){ scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=v; }); }
-  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=52; camera.updateProjectionMatrix();
-    camera.position.set(0,3.6,-5.9);
+  // 실내에서는 방/캐릭터/조명만 그린다. 마을 모듈이 수십 개로 늘어서(건물·명소·도로·파티클 등 수백 개 오브젝트)
+  // 이름 목록으로는 못 숨기므로, 유지할 것(KEEP)만 남기고 전부 숨겼다가 나갈 때 원래 가시성으로 되돌린다.
+  var KEEP=['charactersRoot','roomsRoot','fashion'], hidden=null;
+  function townVisible(v){
+    if(!v){ if(hidden) return; hidden=[];
+      scene.children.forEach(function(c){ if(c.isLight||KEEP.indexOf(c.name)>=0) return; if(c.visible){ hidden.push(c); c.visible=false; } }); }
+    else { if(hidden){ hidden.forEach(function(c){ c.visible=true; }); hidden=null; }
+      scene.children.forEach(function(c){ if(HIDE.indexOf(c.name)>=0) c.visible=true; }); } }
+  function enterRoom(id){ mode='room'; roomId=id; buildOnce(); townVisible(false); uCurveU.value=0.0005; camera.fov=roomFov(); camera.updateProjectionMatrix();
+    camera.position.set(0,3.6,-5.9); roomCamPos.set(0,3.6,-5.9); roomCamLook.set(0,1.25,0.85);
     if(roomsMod && roomsMod.show){ try{roomsMod.show(id,G3);}catch(e){} } }
   function exitRoom(){ mode='hub'; roomId=null; townVisible(true); uCurveU.value=CURVE; camera.fov=FOV; camera.updateProjectionMatrix();
     if(roomsMod && roomsMod.hide){ try{roomsMod.hide(G3);}catch(e){} } }
@@ -120,6 +132,7 @@
   function render(ts,dt){
     buildOnce();
     if(mode==='room'){
+      { var wide=window.ROOM_WIDE&&window.ROOM_WIDE[roomId]; roomCamPos.y+=((wide?4.7:3.6)-roomCamPos.y)*0.15; roomCamPos.z+=((wide?-8.5:-5.9)-roomCamPos.z)*0.15; roomCamLook.y+=((wide?1.05:1.25)-roomCamLook.y)*0.15; }   // 넓은 방(앞 라운지 포함)은 카메라를 뒤로
       camera.position.lerp(roomCamPos, 0.2); camera.lookAt(roomCamLook);
       applyDayNight();
       // 캐릭터 모듈만 갱신(마을 소품은 숨김), 방 모듈 갱신
@@ -133,7 +146,7 @@
       var cm=window.CAM_MOVE||{vx:0,vz:0,ref:1.87,extra:0}, ref=cm.ref||1.87, kk=1-Math.exp(-Math.min(dt||0.016,0.1)*2.4);
       var dn=Math.max(0,Math.min(1.6,-cm.vz/ref)), lt=Math.max(-1.6,Math.min(1.6,cm.vx/ref)), ex=cm.extra||0;
       camK.d+=(dn-camK.d)*kk; camK.l+=(lt-camK.l)*kk; camK.e+=(ex-camK.e)*kk;
-      var back=CAM_BACK+2.2*camK.d+1.8*camK.e, hh=CAM_H+1.1*camK.d+0.9*camK.e, ahead=LOOK_AHEAD-2.8*camK.d;
+      var cz=window.CAM_ZOOM||1, back=(CAM_BACK+2.2*camK.d+1.8*camK.e)*cz, hh=(CAM_H+1.1*camK.d+0.9*camK.e)*cz, ahead=LOOK_AHEAD-2.8*camK.d;
       camPos.x+=((tx+camK.l*0.3)-camPos.x)*FOLLOW; camPos.z+=((tz-back)-camPos.z)*FOLLOW; camPos.y+=(hh-camPos.y)*0.25;
       camLook.x+=((tx+camK.l*0.7)-camLook.x)*FOLLOW; camLook.z+=((tz+ahead)-camLook.z)*FOLLOW; camLook.y=LOOK_H;
       var gy=0, up=0; if(window.GH){ gy=GH(P.px,P.pz)+(window.CAM_Y||0); up=Math.max(0,GH(P.px,P.pz+4.5)-gy); } gyS+=(gy-gyS)*0.12; upS+=(up-upS)*0.08; camera.position.set(camPos.x,camPos.y+gyS+upS*0.55,camPos.z); camera.lookAt(camLook.x,camLook.y+gyS+upS*0.12,camLook.z);

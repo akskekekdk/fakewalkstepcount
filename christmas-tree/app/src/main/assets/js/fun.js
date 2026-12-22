@@ -10,6 +10,7 @@ function water(x,z){ return COL.inWater&&COL.inWater(x,z); }
 function solid(x,z,r){ var q=COL.resolve(x,z,r); return Math.abs(q[0]-x)+Math.abs(q[1]-z)>0.05; }
 T2.claims=T2.claims||[];
 function claimed(x,z,r){ for(var i=0;i<T2.claims.length;i++){ var c=T2.claims[i]; if(Math.hypot(x-c[0],z-c[1])<r+c[2]) return true; } return false; }
+T2.freeSpot=function(){ return freeSpot.apply(null,arguments); };
 function freeSpot(x,z,r,maxR){ for(var rad=0;rad<=(maxR||40);rad+=2){ var n=rad?Math.ceil(rad*0.9):1; for(var k=0;k<n;k++){ var a=k/n*PI*2, cx=x+Math.cos(a)*rad, cz=z+Math.sin(a)*rad, ok=!water(cx,cz)&&GH(cx,cz)<2.5&&!claimed(cx,cz,r); for(var j=0;ok&&j<8;j++){ var b=j/8*PI*2; if(water(cx+Math.cos(b)*r,cz+Math.sin(b)*r)||solid(cx+Math.cos(b)*r,cz+Math.sin(b)*r,0.5)) ok=false; } if(ok&&!solid(cx,cz,r*0.6)){ T2.claims.push([cx,cz,r]); return [cx,cz]; } } } T2.claims.push([x,z,r]); return [x,z]; }
 T2.beep=function(f,d,type,v){ try{ var A=T2._ac||(T2._ac=new (window.AudioContext||window.webkitAudioContext)()); var o=A.createOscillator(), g=A.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.value=v==null?0.05:v; g.gain.exponentialRampToValueAtTime(0.0001,A.currentTime+(d||0.15)); o.connect(g); g.connect(A.destination); o.start(); o.stop(A.currentTime+(d||0.15)); }catch(e){} };
 function cv(el,w,h){ var c=document.createElement('canvas'); c.width=w; c.height=h; c.style.cssText='width:100%;max-width:'+w+'px;display:block;margin:0 auto;border-radius:12px;touch-action:none;background:#000'; el.appendChild(c); return c; }
@@ -25,6 +26,7 @@ var FISH=[ // id, 이름, 이모지, 서식(sea 여수/odo 오동도/lake 동탄
  ['bokeo','복어','🐡',['sea','odo'],'r',[20,40],0],['gold','금빛 갈치','✨',['sea'],'l',[110,150],1],['dongbaek','동백 도미','🌺',['odo'],'l',[40,60],0],
  ['bungeo','붕어','🐟',['lake'],'c',[14,32],0],['ingeo','잉어','🐟',['lake'],'c',[30,70],0],['catfish','메기','🐟',['lake'],'u',[30,60],1],['bass','배스','🐟',['lake'],'u',[25,45],0],
  ['bluegill','블루길','🐠',['lake'],'c',[12,22],0],['ssogari','쏘가리','🐟',['lake'],'r',[30,45],0],['koi','비단잉어','🎏',['lake'],'l',[45,75],0],['boot','낡은 장화','👢',['sea','odo','lake'],'x',[0,0],0],['can','빈 깡통','🥫',['sea','odo','lake'],'x',[0,0],0]];
+T2.FISH=FISH;
 var RW={c:60,u:24,r:9,l:2,x:7}, RN={c:'흔함',u:'보통',r:'희귀',l:'전설',x:'잡동사니'}, RC={c:'#7a8a96',u:'#4a8ad0',r:'#a050d0',l:'#e8a020',x:'#8a7a64'};
 var SPOTN={sea:'여수 앞바다 🌊',odo:'오동도 바위섬 🌺',lake:'동탄호수 🦢'};
 function rollFish(spot){ var w=window.WEATHER, night=T2.night()>0.5, pool=FISH.filter(function(f){ return f[3].indexOf(spot)>=0; }), tot=0; var wts=pool.map(function(f){ var x=RW[f[4]]; if(f[6]&&night) x*=2.2; if(!f[6]&&night) x*=0.8; if(w&&(w.kind==='rain'||w.kind==='storm')&&f[4]!=='x') x*=1.4; if(f[4]==='l'&&w&&w.kind==='clear'&&!night) x*=0.7; tot+=x; return x; }); var r=RND()*tot, i=0; for(;i<pool.length;i++){ r-=wts[i]; if(r<=0) break; } return pool[Math.min(i,pool.length-1)]; }
@@ -106,7 +108,7 @@ function bbqGame(){ if(T2.anyModal()) return; T2.modal('🍖 호숫가 바비큐
     if(!started){ x.fillStyle='rgba(0,0,0,0.55)'; x.fillRect(0,0,340,300); x.fillStyle='#fff'; x.textAlign='center'; x.font='900 20px sans-serif'; x.fillText('터치하면 시작! (45초)',170,130); x.font='700 14px sans-serif'; x.fillText('① 앞면이 반쯤 익으면 터치(뒤집기)',170,165); x.fillText('② 뒷면이 다 익으면 터치(접시에)',170,190); x.fillText('너무 오래 두면 타요 🔥',170,215); } }); info.textContent='숯불 위에 고기가 올라와요!'; },{sticky:true}); }
 
 /* ═══════════════ 월드 빌드 ═══════════════ */
-var root=null, campFire=null, flames=[], campLight=null, embers=null, bbqGlow=null;
+var root=null, campFire=null, _cf=0, flames=[], campLight=null, embers=null, bbqGlow=null;
 G3.register('fun',{
   build:function(G){
     root=new T.Group(); root.name='fun'; G.scene.add(root);
@@ -137,7 +139,7 @@ G3.register('fun',{
       [[-5,-5],[5,-5],[5,5],[-5,5]].forEach(function(q){ cy(g,M(0x6a4a30),q[0],1.4,q[1],0.06,2.8); }); [[[-5,-5],[5,-5]],[[5,-5],[5,5]],[[5,5],[-5,5]],[[-5,5],[-5,-5]]].forEach(function(sg){ for(var k=0;k<=10;k++){ var u=k/10, bxx=sg[0][0]+(sg[1][0]-sg[0][0])*u, bzz=sg[0][1]+(sg[1][1]-sg[0][1])*u; sp(g,EM([0xffd27a,0xff9ac8,0x9adcff,0xffffff][k%4],0.9),bxx,2.7-Math.sin(u*PI)*0.35,bzz,0.07); } });
       plate(g,'⛺ 호숫가 캠핑장','CAMPING · 모닥불 · 바비큐','#2a6a4a',3.6,0.8,0,3.4,-6.2,PI);
       var amber=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffb050,size:0.12,transparent:true,opacity:0.9,fog:false,depthWrite:false,blending:T.AdditiveBlending})); amber.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(40*3),3)); amber.frustumCulled=false; amber.userData.p=[]; for(i=0;i<40;i++) amber.userData.p.push([Math.random(),Math.random()*4,Math.random()*PI*2]); g.add(amber); embers=amber;
-      spotAt('campfire',cxx+1.8,czz-2.2,1.9,'🔥 모닥불 앞에 앉기',campChat,0xff8a2a); spotAt('bbq',cxx+2.6,czz+1.8,1.6,'🍖 바비큐 굽기 (45초 도전)',bbqGame,0xe8453f); spotAt('tent',cxx-3.6,czz+0.2,1.6,'⛺ 텐트에서 쉬기',tentRest,0x3fa0e8); campFire={x:cxx,z:czz,gy:gy}; })();
+      spotAt('campfire',cxx+1.8,czz-2.2,1.9,'🔥 모닥불 앞에 앉기',campChat,0xff8a2a); spotAt('bbq',cxx+2.6,czz+1.8,1.6,'🍖 바비큐 굽기 (45초 도전)',bbqGame,0xe8453f); spotAt('tent',cxx-3.6,czz+0.2,1.6,'⛺ 텐트에서 쉬기',tentRest,0x3fa0e8); campFire={x:cxx,z:czz,gy:gy}; T2.camp=campFire; })();
     // 수첩 탭 보조(도감은 위에서 등록)
   },
   update:function(dt,G){ if(!root||!campFire) return; var t=T2.clock(), nt=G.night(); flames.forEach(function(f,i){ var s=0.85+0.3*Math.sin(t*11+i*2)+0.12*Math.sin(t*23+i); f.scale.y=(1.2-i*0.25)*s; f.position.y=0.3+f.scale.y*0.5; f.rotation.y+=dt*3; }); var near=Math.hypot(G.state().P.px-campFire.x,G.state().P.pz-campFire.z)<45; campLight.intensity=near?(0.6+nt*1.8)*(0.85+0.15*Math.sin(t*17)):0; if(bbqGlow) bbqGlow.material.emissiveIntensity=0.5+0.4*Math.sin(t*5);

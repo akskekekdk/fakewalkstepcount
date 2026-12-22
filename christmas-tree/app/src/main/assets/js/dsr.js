@@ -156,7 +156,7 @@ G3.register('dsrcampus',{
     G3.scene.add(g);
   },
   update:function(dt,G3){
-    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-CX0,P.pz-CZ0); g.visible=d<150; if(!g.visible) return;
+    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-CX0,P.pz-CZ0); g.visible=d<240; if(!g.visible) return;
     ext.t+=dt; var na=G3.night(), t=ext.t;
     for(var i=0;i<ext.mats.length;i++) ext.mats[i].emissiveIntensity=na*.95;
     for(i=0;i<ext.lamps.length;i++) ext.lamps[i].emissiveIntensity=na*1.0;

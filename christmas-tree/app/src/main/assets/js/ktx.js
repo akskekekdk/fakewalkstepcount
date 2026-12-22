@@ -4,7 +4,7 @@
 (function(){
   var PI=Math.PI, R=window.ROOM_BUILDERS=window.ROOM_BUILDERS||{};
   window.ROOM_PORTALS=window.ROOM_PORTALS||{}; window.ROOM_META=window.ROOM_META||{}; window.STORIES=window.STORIES||{};
-  var EXPO={x:22,z:198,hw:4.2,hd:2.7}, DUR=24;
+  var EXPO={x:42,z:211,hw:4.2,hd:2.7}, DUR=24;
   var STOPS=[[0.12,'🚉 천안아산을 지나요'],[0.34,'🌾 대전 · 넓은 들판이 펼쳐져요'],[0.58,'🌉 광주송정 · 호남평야를 달려요'],[0.8,'🌊 순천만이 보여요. 곧 여수예요!']];
   function toast(t){ try{ if(window.showToast) showToast(t); }catch(e){} }
   function X(){ return window.XKIT; }

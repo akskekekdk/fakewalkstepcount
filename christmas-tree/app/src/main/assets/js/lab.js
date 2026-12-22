@@ -66,7 +66,7 @@ G3.register('labbuilding',{
     G3.scene.add(g);
   },
   update:function(dt,G3){
-    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-LX,P.pz-LZ); g.visible=d<95; if(!g.visible) return;
+    var g=ext.g; if(!g) return; var P=G3.state().P; var d=Math.hypot(P.px-LX,P.pz-LZ); g.visible=d<180; if(!g.visible) return;
     ext.t+=dt; var na=G3.night(); if(ext.wm) ext.wm.emissiveIntensity=na*.9;
     for(var i=0;i<ext.helix.length;i++){ var h=ext.helix[i], a=ext.t*1.4+h[2]*.55; h[0].position.x=LX*0+3.6+Math.cos(a)*.34; h[0].position.z=-HD-1.9+Math.sin(a)*.34; h[1].position.x=3.6-Math.cos(a)*.34; h[1].position.z=-HD-1.9-Math.sin(a)*.34; }
   }

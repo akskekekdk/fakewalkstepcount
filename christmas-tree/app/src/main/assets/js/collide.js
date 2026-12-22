@@ -25,7 +25,7 @@
       var i0=Math.floor((x-r-1)/CELL), i1=Math.floor((x+r+1)/CELL), j0=Math.floor((z-r-1)/CELL), j1=Math.floor((z+r+1)/CELL);
       for(var i=i0;i<=i1;i++) for(var j=j0;j<=j1;j++){
         var list=grid[key(i,j)]; if(!list) continue;
-        for(var q=0;q<list.length;q++){ var s=list[q];
+        for(var q=0;q<list.length;q++){ var s=list[q]; if(s.dead) continue;
           if(s.t===0){ // circle
             var dx=x-s.x, dz=z-s.z, d=Math.sqrt(dx*dx+dz*dz), m=s.r+r;
             if(d<m){ if(d<1e-5){ dx=1; dz=0; d=1; } var k=(m-d)/d; x+=dx*k; z+=dz*k; }
@@ -55,18 +55,22 @@
     for(var i=0;i<bridges.length;i++){ var b=bridges[i]; if(Math.abs(x-b.x)<=b.hw && Math.abs(z-b.z)<=b.hd) return true; }
     return false;
   }
+  var _over=null;
   function inWater(x,z){
     if(waters.length===0) return false;
     if(onBridge(x,z)) return false;
+    if(_over){ var ov=_over(x,z); if(ov!==undefined) return ov; }
     for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; }
     return false;
   }
 
   window.COL={
-    circle:function(x,z,r){ put({t:0,x:x,z:z,r:r}, x-r,x+r,z-r,z+r); },
-    box:function(x,z,hw,hd){ put({t:1,x:x,z:z,hw:hw,hd:hd}, x-hw,x+hw,z-hd,z+hd); },
+    circle:function(x,z,r){ var s={t:0,x:x,z:z,r:r}; put(s, x-r,x+r,z-r,z+r); return s; },
+    box:function(x,z,hw,hd){ var s={t:1,x:x,z:z,hw:hw,hd:hd}; put(s, x-hw,x+hw,z-hd,z+hd); return s; },
     fence:function(x1,z1,x2,z2,t){ t=(t==null?0.25:t); put({t:2,x1:x1,z1:z1,x2:x2,z2:z2,th:t}, Math.min(x1,x2)-t,Math.max(x1,x2)+t,Math.min(z1,z2)-t,Math.max(z1,z2)+t); },
     water:function(fn){ waters.push(fn); },
+    overrideWater:function(fn){ _over=fn; },
+    rawWater:function(x,z){ for(var i=0;i<waters.length;i++){ if(waters[i](x,z)) return true; } return false; },
     bridge:function(x,z,hw,hd){ bridges.push({x:x,z:z,hw:hw,hd:hd}); },
     door:function(d){ doors.push(d); },
     doors:function(){ return doors; },
@@ -81,16 +85,17 @@
         if(Math.abs(GH(x,z)-h0)>lim){ if(Math.abs(GH(x,oz)-h0)<=1.25*Math.abs(x-ox)+0.03) z=oz; else if(Math.abs(GH(ox,z)-h0)<=1.25*Math.abs(z-oz)+0.03) x=ox; else { x=ox; z=oz; } } }
       { var D=COL.dyn; for(var q=0;q<D.length;q++){ var c=D[q]; if(c.skip) continue; if(opt&&opt.nodyn&&!c.hard) continue; var dx=x-c.x, dz=z-c.z, m=c.r+r, dd=dx*dx+dz*dz;
         if(dd<m*m){ var d=Math.sqrt(dd); if(d<1e-5){ dx=ox-c.x; dz=oz-c.z; d=Math.sqrt(dx*dx+dz*dz)||1; } var k=(m-d)/d; x+=dx*k; z+=dz*k; } } }
-      if(inWater(x,z)){
+      if(!(opt&&opt.swim)&&inWater(x,z)){
         if(!inWater(x,oz)) z=oz; else if(!inWater(ox,z)) x=ox; else { x=ox; z=oz; }
         p=resolve(x,z,r); x=p[0]; z=p[1];
       }
       return [x,z];
     },
     doorAt:function(x,z){
-      for(var i=0;i<doors.length;i++){ var d=doors[i], dx=x-d.x, dz=z-d.z; if(dx*dx+dz*dz<d.r*d.r) return d; }
+      for(var i=0;i<doors.length;i++){ var d=doors[i]; if(d.dead||d.closed) continue; var dx=x-d.x, dz=z-d.z; if(dx*dx+dz*dz<d.r*d.r) return d; }
       return null;
     },
+    _at:function(x,z,r){ var l=grid[key(Math.floor(x/CELL),Math.floor(z/CELL))]||[]; return l.filter(function(s){ if(s.dead) return false; if(s.t===0) return Math.hypot(x-s.x,z-s.z)<s.r+r; if(s.t===1) return Math.abs(x-s.x)<s.hw+r&&Math.abs(z-s.z)<s.hd+r; return false; }); },   // 디버그
     count:function(){ return {solids:n, waters:waters.length, bridges:bridges.length, doors:doors.length}; }
   };
 })();

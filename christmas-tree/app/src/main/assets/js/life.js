@@ -931,7 +931,12 @@ function update(dt,Gx){
   for(i=0;i<ents.length;i++){ var e=ents[i], dx=e.x-px, dz=e.z-pz;
     if(dx*dx+dz*dz>e.R2){ if(e.g.visible && e.upd!==fishUpd) e.g.visible=false; continue; }
     if(!e.g.visible && e.upd!==fishUpd) e.g.visible=true;
-    e.upd(e,dt,t); if(e.pet) petReact(e,dt,t); }
+    var ox0=e.x, oz0=e.z, wk=(e.upd===npcUpd||e.upd===walkUpd||e.upd===resUpd);
+    e.upd(e,dt,t); if(e.pet) petReact(e,dt,t);
+    /* 건물·모형 통과 금지: 이동 후 솔리드 안이면 이전 위치로 되돌리고 목적지를 취소(이미 안에 있으면 밖으로 밀어냄) */
+    if(wk&&CL&&(e.x!==ox0||e.z!==oz0)&&bad(e.x,e.z,0.2,e.leg)){
+      if(!bad(ox0,oz0,0.2,e.leg)){ e.x=ox0; e.z=oz0; e.mode=0; e.moving=false; e.timer=rr(0.6,1.6); e.tx=ox0; e.tz=oz0; }
+      else { var qq=CL.resolve(e.x,e.z,0.3); if(!CL.inWater(qq[0],qq[1])){ e.x=qq[0]; e.z=qq[1]; } e.mode=0; e.moving=false; e.timer=rr(0.6,1.6); e.tx=e.x; e.tz=e.z; } } }
   emoUpd(dt,t); notesUpd(dt,t,night);
   /* 링 */
   for(i=0;i<rings.length;i++){ var r=rings[i]; if(r.age<1){ r.age+=dt; var u=r.age/1.0; r.m.scale.setScalar((0.3+u*2.6)*r.sz); r.m.material.opacity=0.7*(1-u); if(u>=1) r.m.visible=false; } }

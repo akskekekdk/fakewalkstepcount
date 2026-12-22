@@ -266,6 +266,31 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        if (web != null) {
+            try { web.evaluateJavascript("window.__pauseAudio&&window.__pauseAudio()", null); } catch (Exception ignore) {}
+            web.onPause();
+            web.pauseTimers();
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (web != null) web.resumeTimers();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) {
+            try { web.loadUrl("about:blank"); web.onPause(); web.destroy(); } catch (Exception ignore) {}
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onBackPressed() {
         if (web != null && web.canGoBack()) {
             web.goBack();

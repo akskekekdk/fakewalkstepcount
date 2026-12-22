@@ -143,10 +143,10 @@
   // interiors.js 등이 window.ROOM_BUILDERS[id]=function(G3,Kit){ return THREE.Group } 로 등록 → 입장 시 1회 생성
   function show(id,G3){
     if(!roots[id] && window.ROOM_BUILDERS && window.ROOM_BUILDERS[id]){
-      try{ var grp=window.ROOM_BUILDERS[id](G3, window.RoomKit); if(grp){ grp.visible=false; root.add(grp); roots[id]=grp; } }
+      try{ var grp=window.ROOM_BUILDERS[id](G3, window.RoomKit); if(grp){ grp.visible=false; root.add(grp); roots[id]=grp; try{ window.ROOM_WIDE=window.ROOM_WIDE||{}; window.ROOM_WIDE[id]=!!(window.WINGS&&WINGS.has(grp)); if(!window.ROOM_WIDE[id]) grp.scale.z=0.78; }catch(e2){} } }
       catch(e){ console.warn('[rooms] build '+id, e); }
     }
-    for(var k in roots) roots[k].visible=(k===id);
+    for(var k in roots){ roots[k].userData.roomId=k; roots[k].visible=(k===id); }
   }
   function hide(G3){ for(var k in roots) roots[k].visible=false; }
   function update(dt,G3,id){ var g=roots[id]; if(g && g.userData && g.userData.update){ try{ g.userData.update(dt,G3); }catch(e){} } }

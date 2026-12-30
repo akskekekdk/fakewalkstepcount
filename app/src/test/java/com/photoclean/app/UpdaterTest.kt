@@ -40,6 +40,21 @@ class UpdaterTest {
     }
 
     @Test
+    fun ignoresOtherAppsReleases() {
+        fun rel(tag: String, apk: String, extra: String = "") =
+            """{"tag_name":"$tag","assets":[{"name":"$apk","browser_download_url":"https://x/$apk","size":1}]$extra}"""
+        val xmas = rel("xmas-v1.210", "ChristmasTree-1.210.apk")
+        assertNull(Updater.parseRelease(xmas))
+        assertNull(Updater.parseRelease(rel("v9.9.9", "ChristmasTree-9.apk")))
+        val list = listOf(
+            xmas, rel("v2.1.9", "PhotoClean-2.1.9.apk"), rel("v2.1.17", "PhotoClean-2.1.17.apk"),
+            rel("v2.1.99", "PhotoClean-2.1.99.apk", ""","draft":true"""),
+        ).joinToString(",", "[", "]")
+        assertEquals("2.1.17", Updater.newestRelease(list)!!.version)
+        assertNull(Updater.newestRelease("[$xmas]"))
+    }
+
+    @Test
     fun buildVersionFollowsBuildNumber() {
         // 버전 = 2.1.<빌드 번호>, versionCode = 100 + 빌드 번호 → 다음 빌드가 항상 더 새 버전
         val parts = Updater.versionParts(BuildConfig.VERSION_NAME)

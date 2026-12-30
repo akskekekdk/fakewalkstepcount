@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -41,14 +42,21 @@ object Updater {
         return 0
     }
 
-    /** GitHub "latest release" 응답 해석. APK 가 없으면 null */
-    fun parseRelease(json: String): Release? {
-        val o = JSONObject(json)
+    /** 이 저장소에는 다른 앱(크리스마스 트리)의 릴리즈도 있어서 태그와 파일 이름을 모두 확인한다 */
+    private val TAG = Regex("v\\d+(\\.\\d+)+")
+    private const val APK_PREFIX = "PhotoClean-"
+
+    /** GitHub 릴리즈 하나 해석. 이 앱의 정식 릴리즈가 아니거나 APK 가 없으면 null */
+    fun parseRelease(json: String): Release? = parseRelease(JSONObject(json))
+
+    private fun parseRelease(o: JSONObject): Release? {
+        val tag = o.optString("tag_name")
+        if (!TAG.matches(tag) || o.optBoolean("draft") || o.optBoolean("prerelease")) return null
         val assets = o.optJSONArray("assets") ?: return null
         for (i in 0 until assets.length()) {
             val a = assets.getJSONObject(i)
-            if (a.optString("name").endsWith(".apk", ignoreCase = true)) {
-                val tag = o.optString("tag_name")
+            val name = a.optString("name")
+            if (name.startsWith(APK_PREFIX) && name.endsWith(".apk", ignoreCase = true)) {
                 return Release(
                     version = tag.removePrefix("v"),
                     title = o.optString("name").ifEmpty { tag },
@@ -62,17 +70,32 @@ object Updater {
         return null
     }
 
+    /** 릴리즈 목록에서 이 앱의 가장 높은 버전 */
+    fun newestRelease(json: String): Release? {
+        val list = JSONArray(json)
+        return (0 until list.length()).mapNotNull { parseRelease(list.getJSONObject(it)) }
+            .maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
+    }
+
     /** 최신 릴리즈 가져오기 (네트워크, 백그라운드에서 호출) */
     fun fetchLatest(): Release? {
-        val c = URL("https://api.github.com/repos/$OWNER/$REPO/releases/latest").openConnection() as HttpURLConnection
+        get("latest")?.let { parseRelease(it) }?.let { return it }
+        // '최신'이 다른 앱의 릴리즈면 목록에서 직접 찾는다
+        return get("?per_page=100")?.let { newestRelease(it) }
+    }
+
+    /** 404(릴리즈 없음)면 null */
+    private fun get(path: String): String? {
+        val sep = if (path.startsWith("?")) "" else "/"
+        val c = URL("https://api.github.com/repos/$OWNER/$REPO/releases$sep$path").openConnection() as HttpURLConnection
         c.connectTimeout = 10_000
         c.readTimeout = 15_000
         c.setRequestProperty("Accept", "application/vnd.github+json")
         c.setRequestProperty("User-Agent", "PhotoClean-app")
         try {
-            if (c.responseCode == 404) return null // 아직 릴리즈 없음
+            if (c.responseCode == 404) return null
             if (c.responseCode != 200) throw RuntimeException("서버 응답 ${c.responseCode}")
-            return parseRelease(c.inputStream.bufferedReader().use { it.readText() })
+            return c.inputStream.bufferedReader().use { it.readText() }
         } finally {
             c.disconnect()
         }
@@ -125,17 +148,23 @@ object Updater {
             }
         }
         val id = installer.createSession(params)
-        installer.openSession(id).use { s ->
-            s.openWrite("PhotoClean.apk", 0, apk.length()).use { out ->
-                apk.inputStream().use { it.copyTo(out) }
-                s.fsync(out)
+        try {
+            installer.openSession(id).use { s ->
+                s.openWrite("PhotoClean.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out) }
+                    s.fsync(out)
+                }
+                val intent = Intent(context, MainActivity::class.java).setAction(ACTION_INSTALL_STATUS)
+                val pi = PendingIntent.getActivity(
+                    context, id, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                s.commit(pi.intentSender)
             }
-            val intent = Intent(context, MainActivity::class.java).setAction(ACTION_INSTALL_STATUS)
-            val pi = PendingIntent.getActivity(
-                context, id, intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            s.commit(pi.intentSender)
+        } catch (e: Exception) {
+            // 실패한 설치 세션이 남지 않도록 정리
+            runCatching { installer.abandonSession(id) }
+            throw e
         }
     }
 }

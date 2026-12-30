@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0F1113</color>
+    <color name="surface">#FF1A1D21</color>
+    <color name="surface2">#FF262A30</color>
+    <color name="surface3">#FF31363D</color>
+    <color name="outline">#FF343A42</color>
+    <color name="text">#FFF0F2F5</color>
+    <color name="text2">#FFA7AEB9</color>
+    <color name="text3">#FF6F7783</color>
+
+    <color name="forest">#FF86D9A9</color>
+    <color name="forest_on">#FF063820</color>
+    <color name="forest_container">#FF1B5236</color>
+    <color name="forest_on_container">#FFC9EFD8</color>
+    <color name="ocean">#FF9DBEFF</color>
+    <color name="ocean_on">#FF08285F</color>
+    <color name="ocean_container">#FF1E3F7D</color>
+    <color name="ocean_on_container">#FFDBE7FF</color>
+    <color name="lavender">#FFC4B3FF</color>
+    <color name="lavender_on">#FF2A1570</color>
+    <color name="lavender_container">#FF46339A</color>
+    <color name="lavender_on_container">#FFE7DFFF</color>
+    <color name="rose">#FFFFB0C2</color>
+    <color name="rose_on">#FF5A0F26</color>
+    <color name="rose_container">#FF832A45</color>
+    <color name="rose_on_container">#FFFFDDE5</color>
+    <color name="mono">#FFECEEF1</color>
+    <color name="mono_on">#FF1A1C1F</color>
+    <color name="mono_container">#FF3A3E44</color>
+    <color name="mono_on_container">#FFECEEF1</color>
+
+    <bool name="light_bars">false</bool>
+</resources>

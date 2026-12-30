@@ -19,16 +19,16 @@ class GridCell(context: Context) : FrameLayout(context) {
         scaleType = ImageView.ScaleType.CENTER_CROP
     }
 
-    /** 선택하면 크림색으로 살짝 덮기 */
+    /** 선택하면 포인트 색으로 살짝 덮기 */
     private val dim = View(context).apply {
-        setBackgroundColor(0x66FFF4DF)
+        setBackgroundColor(context.themeColor(androidx.appcompat.R.attr.colorPrimary) and 0x00FFFFFF or 0x4D000000)
         visibility = GONE
     }
 
     private val check = ImageView(context).apply {
         val pad = (3 * dp).toInt()
         setPadding(pad, pad, pad, pad)
-        imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.on_primary))
+        imageTintList = ColorStateList.valueOf(context.themeColor(com.google.android.material.R.attr.colorOnPrimary))
         visibility = GONE
     }
 
@@ -43,9 +43,19 @@ class GridCell(context: Context) : FrameLayout(context) {
     private val label = TextView(context).apply {
         textSize = 11f
         setTextColor(Color.WHITE)
-        setBackgroundColor(0xCC8F603A.toInt())
+        setBackgroundColor(0x99000000.toInt())
         gravity = Gravity.CENTER
         setPadding(0, (3 * dp).toInt(), 0, (3 * dp).toInt())
+        visibility = GONE
+    }
+
+    /** 왼쪽 위 작은 알약 (비슷한 사진: "추천") */
+    private val badge = TextView(context).apply {
+        textSize = 11f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setTextColor(context.themeColor(com.google.android.material.R.attr.colorOnPrimary))
+        setBackgroundResource(R.drawable.bg_badge)
+        setPadding((8 * dp).toInt(), (2 * dp).toInt(), (8 * dp).toInt(), (3 * dp).toInt())
         visibility = GONE
     }
 
@@ -64,6 +74,10 @@ class GridCell(context: Context) : FrameLayout(context) {
         val h = (16 * dp).toInt()
         addView(heart, LayoutParams(h, h, Gravity.BOTTOM or Gravity.START).apply {
             val m = (6 * dp).toInt()
+            setMargins(m, m, m, m)
+        })
+        addView(badge, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+            val m = (5 * dp).toInt()
             setMargins(m, m, m, m)
         })
         addView(label, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
@@ -89,6 +103,11 @@ class GridCell(context: Context) : FrameLayout(context) {
 
     fun setFavorite(fav: Boolean) {
         heart.visibility = if (fav) VISIBLE else GONE
+    }
+
+    fun setBadge(text: String?) {
+        badge.text = text ?: ""
+        badge.visibility = if (text == null) GONE else VISIBLE
     }
 
     fun setLabel(text: String?) {

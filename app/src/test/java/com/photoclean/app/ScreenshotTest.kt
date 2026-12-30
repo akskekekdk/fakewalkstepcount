@@ -42,9 +42,18 @@ class ScreenshotTest {
 
     private fun ms(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0) }.timeInMillis
 
-    @Suppress("UNCHECKED_CAST")
     @Test
-    fun captureScreens() {
+    fun captureScreens() = capture("")
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+    fun captureDarkScreens() {
+        AppSettings(org.robolectric.RuntimeEnvironment.getApplication()).accent = Accent.OCEAN
+        capture("dark_")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun capture(prefix: String) {
         if (dir == null) return
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val a = controller.get()
@@ -62,11 +71,24 @@ class ScreenshotTest {
         MainActivity::class.java.getDeclaredMethod("applyFilters", java.lang.Long::class.java).apply { isAccessible = true }.invoke(a, null)
         MainActivity::class.java.getDeclaredMethod("refresh").apply { isAccessible = true }.invoke(a)
         ShadowLooper.idleMainLooper()
-        shot(root, "1_grid")
+        shot(root, prefix + "1_grid")
+
+        // 비슷한 사진: 1·2·3번, 12·13번이 같은 묶음
+        val hashes = MainActivity::class.java.getDeclaredField("hashes").apply { isAccessible = true }.get(a) as MutableMap<Long, PhotoHash>
+        all.forEachIndexed { i, p ->
+            val g = when (i) { in 1..3 -> 1; in 12..13 -> 2; else -> 100 + i }
+            hashes[p.id] = kotlin.random.Random(g).let { PhotoHash(it.nextLong(), it.nextLong(), 0x808080, p.size) }
+        }
+        a.findViewById<View>(R.id.chipSimilar).performClick()
+        Thread.sleep(500)
+        ShadowLooper.idleMainLooper()
+        shot(root, prefix + "6_similar")
+        a.findViewById<View>(R.id.chipAll).performClick()
+        ShadowLooper.idleMainLooper()
 
         a.findViewById<View>(R.id.btnSelect).performClick()
         ShadowLooper.idleMainLooper()
-        shot(root, "2_select")
+        shot(root, prefix + "2_select")
         a.findViewById<View>(R.id.btnSelCancel).performClick()
 
         // 한 장 보기: 그라데이션 그림을 사진 대신
@@ -79,17 +101,17 @@ class ScreenshotTest {
         a.findViewById<ZoomImageView>(R.id.photo).setImageBitmap(bmp)
         a.findViewById<View>(R.id.loading).visibility = View.GONE
         ShadowLooper.idleMainLooper()
-        shot(root, "3_viewer")
+        shot(root, prefix + "3_viewer")
 
         a.onBackPressedDispatcher.onBackPressed()
         a.findViewById<View>(R.id.btnSettings).performClick()
         ShadowLooper.idleMainLooper()
-        shot(root, "4_settings")
+        shot(root, prefix + "4_settings")
 
         a.onBackPressedDispatcher.onBackPressed()
         a.findViewById<View>(R.id.btnOpenTrash).performClick()
         ShadowLooper.idleMainLooper()
-        shot(root, "5_trash")
+        shot(root, prefix + "5_trash")
         controller.pause().stop().destroy()
     }
 }

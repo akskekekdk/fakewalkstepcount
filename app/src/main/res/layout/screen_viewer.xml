@@ -20,7 +20,7 @@
         android:layout_gravity="center"
         android:indeterminate="true"
         android:visibility="gone"
-        app:indicatorColor="@color/cream" />
+        app:indicatorColor="@color/viewer_text" />
 
     <TextView
         android:id="@+id/empty"
@@ -30,12 +30,12 @@
         android:drawablePadding="14dp"
         android:gravity="center"
         android:padding="32dp"
-        android:textColor="@color/cream"
+        android:textColor="@color/viewer_text"
         android:textSize="18sp"
         android:visibility="gone"
-        android:drawableTop="@drawable/illus_sprout" />
+        android:drawableTop="@drawable/ic_empty" />
 
-    <!-- 위쪽: 크림색 둥근 막대 -->
+    <!-- 위쪽: 어두운 둥근 막대 -->
     <LinearLayout
         android:id="@+id/viewerTop"
         android:layout_width="match_parent"
@@ -53,11 +53,11 @@
             android:paddingStart="4dp"
             android:paddingTop="2dp"
             android:paddingEnd="4dp"
-            android:paddingBottom="6dp">
+            android:paddingBottom="2dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBack"
-                style="@style/Widget.PhotoClean.IconButton"
+                style="@style/Widget.PhotoClean.IconButton.Viewer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="전체 보기"
@@ -73,8 +73,9 @@
                     android:id="@+id/counter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/text"
-                    android:textSize="18sp" />
+                    android:textColor="@color/viewer_text"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/info"
@@ -82,13 +83,13 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/text2"
+                    android:textColor="@color/viewer_text2"
                     android:textSize="12sp" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFav"
-                style="@style/Widget.PhotoClean.IconButton"
+                style="@style/Widget.PhotoClean.IconButton.Viewer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="즐겨찾기"
@@ -96,7 +97,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnUndo"
-                style="@style/Widget.PhotoClean.IconButton"
+                style="@style/Widget.PhotoClean.IconButton.Viewer"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="되돌리기"
@@ -109,18 +110,18 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginTop="8dp"
-            android:background="@drawable/bg_pill_amber"
+            android:background="@drawable/bg_pill_viewer"
             android:paddingStart="14dp"
             android:paddingTop="5dp"
             android:paddingEnd="14dp"
             android:paddingBottom="6dp"
-            android:text="🔍 확대 유지 중 · 더블탭으로 해제"
-            android:textColor="@color/text"
+            android:text="확대 유지 중 · 더블탭으로 해제"
+            android:textColor="@color/viewer_text"
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- 아래쪽: 크림색 둥근 판 -->
+    <!-- 아래쪽: 어두운 둥근 판 -->
     <LinearLayout
         android:id="@+id/viewerBottom"
         android:layout_width="match_parent"
@@ -136,8 +137,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textColor="@color/text2"
-            android:textSize="13sp" />
+            android:textColor="@color/viewer_text2"
+            android:textSize="12sp" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/strip"
@@ -156,13 +157,13 @@
             android:paddingStart="12dp"
             android:paddingTop="10dp"
             android:paddingEnd="12dp"
-            android:paddingBottom="14dp">
+            android:paddingBottom="12dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPrev"
-                style="@style/PhotoClean.Button3D.Cream"
-                android:layout_width="58dp"
-                android:layout_height="60dp"
+                style="@style/PhotoClean.Button.Viewer"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:contentDescription="이전 사진"
                 android:minWidth="0dp"
                 android:paddingStart="0dp"
@@ -173,9 +174,9 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTrash"
-                style="@style/Widget.PhotoClean.Button.Danger"
+                style="@style/PhotoClean.Button.Danger"
                 android:layout_width="0dp"
-                android:layout_height="60dp"
+                android:layout_height="54dp"
                 android:layout_marginStart="8dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
@@ -185,9 +186,9 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnKeep"
-                style="@style/PhotoClean.Button3D.Green"
+                style="@style/PhotoClean.Button.ViewerPrimary"
                 android:layout_width="0dp"
-                android:layout_height="60dp"
+                android:layout_height="54dp"
                 android:layout_weight="1"
                 android:text="남기기"
                 app:icon="@drawable/ic_chevron_right"

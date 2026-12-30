@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 월 구분: 나무 표지판 -->
+<!-- 월·묶음 구분 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -14,19 +14,15 @@
         android:id="@+id/headerTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/sign_wood"
-        android:paddingStart="14dp"
-        android:paddingTop="5dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="8dp"
-        android:textColor="@color/cream"
-        android:textSize="16sp" />
+        android:textColor="@color/text"
+        android:textSize="17sp"
+        android:textStyle="bold" />
 
     <TextView
         android:id="@+id/headerCount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="10dp"
+        android:layout_marginStart="8dp"
         android:textColor="@color/text2"
-        android:textSize="14sp" />
+        android:textSize="13sp" />
 </LinearLayout>

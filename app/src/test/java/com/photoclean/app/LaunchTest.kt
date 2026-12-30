@@ -91,4 +91,35 @@ class LaunchTest {
         assertEquals(SwipeAction.GRID, again.swipeDown)
         assertTrue(again.swipeReverse)
     }
+
+    @Test
+    fun accentChangeRecreatesAndReturnsToSettings() {
+        val app = RuntimeEnvironment.getApplication()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val a = controller.get()
+        a.findViewById<View>(R.id.btnSettings).performClick()
+        val swatches = a.findViewById<android.widget.LinearLayout>(R.id.accentSwatches)
+        assertEquals(Accent.entries.size, swatches.childCount)
+        swatches.getChildAt(Accent.ROSE.ordinal).performClick()
+        assertEquals(Accent.ROSE, AppSettings(app).accent)
+        controller.recreate()
+        ShadowLooper.idleMainLooper()
+        val b = controller.get()
+        assertEquals(View.VISIBLE, b.findViewById<View>(R.id.settingsScreen).visibility)
+        assertEquals("로즈", b.findViewById<TextView>(R.id.tvAccent).text.toString())
+        assertEquals(b.getColor(R.color.rose), b.themeColor(androidx.appcompat.R.attr.colorPrimary))
+    }
+
+    @Test
+    fun everyAccentAndNightModeLaunches() {
+        val app = RuntimeEnvironment.getApplication()
+        for (accent in Accent.entries) for (mode in NightMode.entries) {
+            AppSettings(app).accent = accent
+            AppSettings(app).nightMode = mode
+            val c = Robolectric.buildActivity(MainActivity::class.java).setup()
+            ShadowLooper.idleMainLooper()
+            assertEquals(c.get().getColor(accent.color), c.get().themeColor(androidx.appcompat.R.attr.colorPrimary))
+            c.pause().stop().destroy()
+        }
+    }
 }

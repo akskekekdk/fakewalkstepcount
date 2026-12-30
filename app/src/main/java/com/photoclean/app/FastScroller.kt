@@ -36,23 +36,16 @@ class FastScroller @JvmOverloads constructor(
     private val edge = 6 * dp
 
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.wood)
+        color = ContextCompat.getColor(context, R.color.text3)
     }
-    /** 날짜 말풍선: 나무 표지판 */
+    /** 날짜 말풍선 */
     private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.wood)
-    }
-    private val bubbleLipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.wood_dark)
+        color = context.themeColor(androidx.appcompat.R.attr.colorPrimary)
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.cream)
+        color = context.themeColor(com.google.android.material.R.attr.colorOnPrimary)
         textSize = 16 * resources.displayMetrics.scaledDensity
-        typeface = try {
-            androidx.core.content.res.ResourcesCompat.getFont(context, R.font.jua)
-        } catch (e: Exception) {
-            null
-        } ?: Typeface.DEFAULT_BOLD
+        typeface = Typeface.DEFAULT_BOLD
     }
     private val rect = RectF()
 
@@ -108,9 +101,7 @@ class FastScroller @JvmOverloads constructor(
                 val bw = tw + 36 * dp
                 val cy = (top + thumbH / 2).coerceIn(bh / 2, height - bh / 2)
                 val right = width - edge - thumbWActive - 14 * dp
-                val r = 14 * dp
-                rect.set(right - bw, cy - bh / 2 + 3 * dp, right, cy + bh / 2 + 3 * dp)
-                canvas.drawRoundRect(rect, r, r, bubbleLipPaint)
+                val r = 22 * dp
                 rect.set(right - bw, cy - bh / 2, right, cy + bh / 2)
                 canvas.drawRoundRect(rect, r, r, bubblePaint)
                 val fm = textPaint.fontMetrics

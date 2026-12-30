@@ -110,10 +110,13 @@ object PhotoLogic {
         bucketId: String?,
         blurScores: Map<Long, Float>,
         threshold: Double,
+        isKept: (Photo) -> Boolean = { false },
     ): List<Photo> {
         val base = if (bucketId == null) all else all.filter { it.bucketId == bucketId }
         return when (mode) {
-            ViewMode.ALL -> base
+            // 비슷한 사진은 묶음이 필요해서 SimilarLogic.visibleGroups 로 따로 만든다
+            ViewMode.ALL, ViewMode.SIMILAR -> base
+            ViewMode.UNSEEN -> base.filterNot(isKept)
             ViewMode.FAVORITES -> base.filter { it.favorite }
             ViewMode.BLURRY -> base
                 .filter { p -> blurScores[p.id]?.let { it < threshold } == true }

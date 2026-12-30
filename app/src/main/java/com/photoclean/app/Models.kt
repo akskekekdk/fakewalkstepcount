@@ -19,7 +19,7 @@ data class Photo(
 
 data class Folder(val bucketId: String, val name: String, val count: Int, val cover: Photo)
 
-enum class ViewMode { ALL, FAVORITES, BLURRY }
+enum class ViewMode { ALL, UNSEEN, SIMILAR, FAVORITES, BLURRY }
 
 /** 사진 크게 보기에서 위/아래로 밀었을 때 할 일 */
 enum class SwipeAction(val label: String, val short: String) {
@@ -29,8 +29,8 @@ enum class SwipeAction(val label: String, val short: String) {
     NONE("사용 안 함", ""),
 }
 
-/** 전체 보기 목록의 한 줄: 월 구분 머리말 또는 사진 한 칸 */
+/** 전체 보기 목록의 한 줄: 월(또는 비슷한 사진 묶음) 머리말, 또는 사진 한 칸 */
 sealed class GridRow {
-    data class Header(val label: String, val count: Int) : GridRow()
+    data class Header(val label: String, val count: Int, val group: Int = -1) : GridRow()
     data class Item(val photoIndex: Int) : GridRow()
 }

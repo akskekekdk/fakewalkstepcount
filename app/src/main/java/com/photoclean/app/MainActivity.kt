@@ -6,7 +6,11 @@ import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,13 +28,16 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.GridView
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -100,6 +107,18 @@ class MainActivity : AppCompatActivity() {
     // 흐린 사진
     private val blurScores = ConcurrentHashMap<Long, Float>()
     private var blurScanning = false
+
+    // 비슷한 사진
+    private val hashes = ConcurrentHashMap<Long, PhotoHash>()
+    private var similarScanning = false
+    /** 찾아 둔 묶음 (사진 id) */
+    private var similarIds: List<List<Long>> = emptyList()
+    /** 지금 화면에 보이는 묶음. 각 묶음의 첫 사진이 추천 */
+    private var similarGroups: List<List<Photo>> = emptyList()
+    private var bestIds: Set<Long> = emptySet()
+
+    /** '남기기'한 사진 */
+    private lateinit var kept: KeptStore
 
     // ------------------------------------------------------------ 기반
     private val io = Executors.newFixedThreadPool(2)
@@ -183,6 +202,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvSwipeDown: TextView
     private lateinit var tvBlur: TextView
     private lateinit var tvManage: TextView
+    private lateinit var tvKept: TextView
+    private lateinit var tvNight: TextView
     private lateinit var tvUpdate: TextView
     private lateinit var swAutoUpdate: MaterialSwitch
 
@@ -194,9 +215,12 @@ class MainActivity : AppCompatActivity() {
     // ============================================================ 시작
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
         settings = AppSettings(this)
+        AppCompatDelegate.setDefaultNightMode(settings.nightMode.delegate)
+        super.onCreate(savedInstanceState)
+        theme.applyStyle(settings.accent.style, true)
+        setContentView(R.layout.activity_main)
+        kept = KeptStore(File(filesDir, "kept.txt"))
 
         gridScreen = findViewById(R.id.gridScreen)
         viewerScreen = findViewById(R.id.viewerScreen)
@@ -219,7 +243,10 @@ class MainActivity : AppCompatActivity() {
         })
 
         loadBlurCache()
+        loadHashCache()
         showScreen(Screen.GRID)
+        // 테마를 바꾸면 화면을 다시 만든다 → 설정 화면으로 돌아오기
+        if (savedInstanceState?.getBoolean(STATE_SETTINGS) == true) openSettings()
         if (hasReadPermission()) loadAll() else requestReadPermission()
         maybeAutoCheckUpdate()
     }
@@ -241,6 +268,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_SETTINGS, screen == Screen.SETTINGS)
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         io.shutdownNow()
@@ -254,6 +286,20 @@ class MainActivity : AppCompatActivity() {
         viewerScreen.visibility = if (s == Screen.VIEWER) View.VISIBLE else View.GONE
         trashScreen.visibility = if (s == Screen.TRASH) View.VISIBLE else View.GONE
         settingsScreen.visibility = if (s == Screen.SETTINGS) View.VISIBLE else View.GONE
+
+        // 상태/내비게이션 막대 뒤도 화면과 같은 색으로 (크게 보기는 항상 어둡게)
+        val viewer = s == Screen.VIEWER
+        val color = ContextCompat.getColor(this, if (viewer) R.color.viewer_bg else R.color.bg)
+        findViewById<View>(R.id.root).setBackgroundColor(color)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = color
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = color
+        val lightBars = !viewer && resources.getBoolean(R.bool.light_bars)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
     }
 
     /** 뒤로가기 처리. false 면 앱 종료. */
@@ -345,16 +391,24 @@ class MainActivity : AppCompatActivity() {
                 refresh()
                 checkResume()
                 if (viewMode == ViewMode.BLURRY) ensureBlurScan()
+                if (viewMode == ViewMode.SIMILAR) ensureSimilarScan()
             }
         }
     }
 
     /** 보기 조건에 맞게 [photos] 다시 만들기. keepId 사진이 있으면 그 위치 유지. */
     private fun applyFilters(keepId: Long?) {
-        val list = PhotoLogic.applyFilter(
+        val base = PhotoLogic.applyFilter(
             allPhotos, viewMode, bucketFilter, blurScores,
-            PhotoLogic.blurThreshold(settings.blurSensitivity),
+            PhotoLogic.blurThreshold(settings.blurSensitivity), kept::isKept,
         )
+        similarGroups = if (viewMode == ViewMode.SIMILAR) {
+            SimilarLogic.visibleGroups(base, similarIds, kept::isKept)
+        } else {
+            emptyList()
+        }
+        bestIds = similarGroups.mapTo(HashSet()) { it.first().id }
+        val list = if (viewMode == ViewMode.SIMILAR) similarGroups.flatten() else base
         photos.clear()
         photos.addAll(list)
         val keepPos = keepId?.let { id -> photos.indexOfFirst { it.id == id } } ?: -1
@@ -365,7 +419,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun rebuildRows() {
-        rows = PhotoLogic.buildRows(photos, withHeaders = viewMode != ViewMode.BLURRY)
+        rows = if (viewMode == ViewMode.SIMILAR) SimilarLogic.buildRows(similarGroups)
+        else PhotoLogic.buildRows(photos, withHeaders = viewMode != ViewMode.BLURRY)
         photoToRow = IntArray(photos.size)
         rows.forEachIndexed { r, row -> if (row is GridRow.Item) photoToRow[row.photoIndex] = r }
         gridAdapter.notifyDataSetChanged()
@@ -427,7 +482,8 @@ class MainActivity : AppCompatActivity() {
         btnSelect.setOnClickListener { setSelectionMode(true) }
         findViewById<View>(R.id.btnSelCancel).setOnClickListener { setSelectionMode(false) }
         btnSelectAll.setOnClickListener {
-            if (selected.size == photos.size) selected.clear() else photos.forEach { selected.add(it.id) }
+            val all = selectAllIds()
+            if (isAllSelected(all)) selected.clear() else selected.addAll(all)
             gridAdapter.notifyDataSetChanged()
             updateGridHeader()
         }
@@ -439,8 +495,18 @@ class MainActivity : AppCompatActivity() {
         chipFolder.setOnClickListener { showFolderPicker() }
         chipFolder.setOnCloseIconClickListener { showFolderPicker() }
         chipGroupMode.setOnCheckedStateChangeListener { _, ids ->
+            // 고른 칩이 화면 밖으로 잘리지 않게 가운데로
+            ids.firstOrNull()?.let { id ->
+                val scroll = findViewById<HorizontalScrollView>(R.id.chipScroll)
+                val chip = findViewById<View>(id)
+                scroll.post {
+                    scroll.smoothScrollTo(chipGroupMode.left + chip.left - (scroll.width - chip.width) / 2, 0)
+                }
+            }
             setViewMode(
                 when (ids.firstOrNull()) {
+                    R.id.chipUnseen -> ViewMode.UNSEEN
+                    R.id.chipSimilar -> ViewMode.SIMILAR
                     R.id.chipFav -> ViewMode.FAVORITES
                     R.id.chipBlur -> ViewMode.BLURRY
                     else -> ViewMode.ALL
@@ -457,7 +523,7 @@ class MainActivity : AppCompatActivity() {
     private fun labelForRow(pos: Int): String {
         if (viewMode == ViewMode.BLURRY) return ""
         return when (val row = rows.getOrNull(pos)) {
-            is GridRow.Header -> row.label
+            is GridRow.Header -> if (row.group >= 0) labelForRow(pos + 1) else row.label
             is GridRow.Item -> PhotoLogic.monthLabelOf(photos[row.photoIndex].dateMillis)
             null -> ""
         }
@@ -468,7 +534,29 @@ class MainActivity : AppCompatActivity() {
         gridEmpty.visibility = View.VISIBLE
     }
 
+    /** '전체 선택'으로 고를 사진. 비슷한 사진에서는 묶음마다 추천 사진을 남긴다 */
+    private fun selectAllIds(): List<Long> =
+        if (viewMode == ViewMode.SIMILAR) similarGroups.flatMap { SimilarLogic.extras(it, kept::isKept) }
+        else photos.map { it.id }
+
+    private fun isAllSelected(all: List<Long>) = all.isNotEmpty() && selected.containsAll(all)
+
+    /** 비슷한 사진 묶음의 머리말을 누르면: 추천 사진만 빼고 고르기 (다시 누르면 해제) */
+    private fun toggleGroupExtras(group: Int) {
+        val g = similarGroups.getOrNull(group) ?: return
+        val ids = SimilarLogic.extras(g, kept::isKept)
+        if (ids.isEmpty() || busy) return
+        if (!selectionMode) setSelectionMode(true)
+        if (isAllSelected(ids)) selected.removeAll(ids.toSet()) else selected.addAll(ids)
+        gridAdapter.notifyDataSetChanged()
+        updateGridHeader()
+    }
+
     private fun showGrid() {
+        // 크게 보면서 '남기기'한 사진을 목록에서 뺀다 (보는 동안에는 '이전'으로 돌아갈 수 있게 남겨둠)
+        if (viewMode == ViewMode.UNSEEN || viewMode == ViewMode.SIMILAR) {
+            applyFilters(photos.drop(index).firstOrNull { !kept.isKept(it) }?.id)
+        }
         showScreen(Screen.GRID)
         gridAdapter.notifyDataSetChanged()
         updateGridHeader()
@@ -489,6 +577,8 @@ class MainActivity : AppCompatActivity() {
 
         gridTitle.text = when (viewMode) {
             ViewMode.ALL -> "사진 정리"
+            ViewMode.UNSEEN -> "안 본 사진"
+            ViewMode.SIMILAR -> "비슷한 사진"
             ViewMode.FAVORITES -> "즐겨찾기"
             ViewMode.BLURRY -> "흐린 사진"
         }
@@ -496,12 +586,19 @@ class MainActivity : AppCompatActivity() {
         gridCount.text = buildString {
             if (folder != null) append(folder.name).append(" · ")
             append("%,d장".format(photos.size))
+            if (viewMode == ViewMode.SIMILAR) append(" · %,d묶음".format(similarGroups.size))
             if (trashedCount > 0) append(" · 오늘 %,d장 정리".format(trashedCount))
         }
         chipFolder.text = folder?.name ?: "모든 폴더"
 
         selTitle.text = if (selected.isEmpty()) "사진 선택" else "%,d장 선택".format(selected.size)
-        btnSelectAll.text = if (photos.isNotEmpty() && selected.size == photos.size) "선택 해제" else "전체 선택"
+        if (selectionMode) {
+            btnSelectAll.text = when {
+                isAllSelected(selectAllIds()) -> "선택 해제"
+                viewMode == ViewMode.SIMILAR -> "추천 빼고 선택"
+                else -> "전체 선택"
+            }
+        }
         btnTrashSelected.text = if (selected.isEmpty()) "사진을 골라주세요" else "%,d장 휴지통으로".format(selected.size)
         btnTrashSelected.isEnabled = selected.isNotEmpty() && !busy
 
@@ -510,6 +607,8 @@ class MainActivity : AppCompatActivity() {
                 when (viewMode) {
                     ViewMode.FAVORITES -> "즐겨찾기한 사진이 없어요\n\n사진을 크게 연 뒤 위쪽 ♡ 를 누르면\n즐겨찾기에 추가돼요"
                     ViewMode.BLURRY -> if (blurScanning) "흐린 사진을 찾고 있어요…" else "흐린 사진이 없어요 👍\n\n설정에서 민감도를 높이면 더 찾아봐요"
+                    ViewMode.UNSEEN -> if (allPhotos.isEmpty()) "정리할 사진이 없어요 🎉" else "다 봤어요 🎉\n\n'남기기'한 사진은 여기 다시 나오지 않아요\n설정에서 처음부터 다시 볼 수 있어요"
+                    ViewMode.SIMILAR -> if (similarScanning) "비슷한 사진을 찾고 있어요…" else "비슷한 사진이 없어요 👍"
                     ViewMode.ALL -> "정리할 사진이 없어요 🎉"
                 }
             )
@@ -543,6 +642,7 @@ class MainActivity : AppCompatActivity() {
         grid.scrollToPosition(0)
         blurProgressBox.visibility = View.GONE
         if (m == ViewMode.BLURRY) ensureBlurScan()
+        if (m == ViewMode.SIMILAR) ensureSimilarScan()
         updateGridHeader()
     }
 
@@ -591,7 +691,7 @@ class MainActivity : AppCompatActivity() {
                 shapeAppearanceModel = ShapeAppearanceModel.builder().setAllCornerSizes(12 * dp).build()
                 if (cover == null) {
                     setImageResource(R.drawable.ic_folder)
-                    imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.primary))
+                    imageTintList = ColorStateList.valueOf(context.themeColor(androidx.appcompat.R.attr.colorPrimary))
                     scaleType = ImageView.ScaleType.CENTER
                 } else {
                     loadThumb(this, cover)
@@ -615,7 +715,7 @@ class MainActivity : AppCompatActivity() {
             if (bucketId == bucketFilter) {
                 row.addView(ImageView(this).apply {
                     setImageResource(R.drawable.ic_check)
-                    imageTintList = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.primary))
+                    imageTintList = ColorStateList.valueOf(context.themeColor(androidx.appcompat.R.attr.colorPrimary))
                 }, LinearLayout.LayoutParams((24 * dp).toInt(), (24 * dp).toInt()))
             }
             list.addView(row)
@@ -806,12 +906,20 @@ class MainActivity : AppCompatActivity() {
             when (val row = rows[position]) {
                 is GridRow.Header -> (holder as HeaderHolder).apply {
                     title.text = row.label
-                    count.text = "%,d장".format(row.count)
+                    if (row.group >= 0) {
+                        count.text = "%,d장  ·  눌러서 나머지 고르기".format(row.count)
+                        itemView.setOnClickListener { toggleGroupExtras(row.group) }
+                    } else {
+                        count.text = "%,d장".format(row.count)
+                        itemView.setOnClickListener(null)
+                        itemView.isClickable = false
+                    }
                 }
                 is GridRow.Item -> (holder as CellHolder).cell.apply {
                     val p = photos[row.photoIndex]
                     setSelectionState(selectionMode, p.id in selected)
                     setFavorite(p.favorite)
+                    setBadge(if (p.id in bestIds) "추천" else null)
                     setLabel(null)
                     loadThumb(image, p)
                 }
@@ -879,7 +987,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.btnBack).setOnClickListener { showGrid() }
         btnTrash.setOnClickListener { trashCurrent() }
-        btnKeep.setOnClickListener { move(+1) }
+        btnKeep.setOnClickListener { keepCurrent() }
         btnPrev.setOnClickListener { move(-1) }
         btnUndo.setOnClickListener { undo() }
         btnFav.setOnClickListener { toggleFavorite() }
@@ -934,7 +1042,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** 위/아래 막대 보이기/숨기기 (사진만 크게 보기) */
-    /** 위쪽 막대의 크림색 판 (아래 '확대 유지 중' 알림은 제외) */
+    /** 위쪽 막대의 판 (아래 '확대 유지 중' 알림은 제외) */
     private fun viewerTopCard(): View = (viewerTop as ViewGroup).getChildAt(0)
 
     /**
@@ -999,14 +1107,16 @@ class MainActivity : AppCompatActivity() {
 
         val p = photos[index]
         counterText.text = "%,d / %,d".format(index + 1, photos.size)
-        infoText.text = listOf(
+        infoText.text = listOfNotNull(
+            if (p.id in bestIds) "추천" else null,
+            if (kept.isKept(p)) "남김 ✓" else null,
             DATE_FMT.format(Date(p.dateMillis)),
             Formatter.formatShortFileSize(this, p.size),
             PhotoLogic.folderDisplayName(p.bucketName),
         ).joinToString("  ·  ")
         btnFav.setIconResource(if (p.favorite) R.drawable.ic_heart else R.drawable.ic_heart_outline)
         btnFav.iconTint = ColorStateList.valueOf(
-            ContextCompat.getColor(this, if (p.favorite) R.color.heart else R.color.wood_dark)
+            ContextCompat.getColor(this, if (p.favorite) R.color.heart else R.color.viewer_text)
         )
 
         displayImage(p)
@@ -1059,6 +1169,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 남기기: 기억해 두고 다음 사진으로 */
+    private fun keepCurrent() {
+        if (busy) return
+        val p = photos.getOrNull(index) ?: return
+        kept.add(p)
+        if (index == photos.size - 1) show()
+        move(+1)
+    }
+
     private fun move(delta: Int) {
         if (photos.isEmpty() || busy) return
         val next = index + delta
@@ -1090,9 +1209,9 @@ class MainActivity : AppCompatActivity() {
                 shapeAppearanceModel = shape
                 // 배경도 같은 둥근 모양으로 (네모 모서리가 비치지 않게)
                 background = com.google.android.material.shape.MaterialShapeDrawable(shape).apply {
-                    fillColor = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.surface2))
+                    fillColor = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.viewer_button))
                 }
-                strokeColor = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.primary))
+                strokeColor = ColorStateList.valueOf(ContextCompat.getColor(context, R.color.viewer_text))
                 val pad = (1.5f * dp).toInt()
                 setPadding(pad, pad, pad, pad)
             }
@@ -1191,7 +1310,8 @@ class MainActivity : AppCompatActivity() {
             }
             trashedNow.clear()
             folders = PhotoLogic.groupFolders(allPhotos)
-            rebuildRows()
+            // 한 장만 남은 묶음은 사라져야 하므로 다시 묶는다
+            if (viewMode == ViewMode.SIMILAR) applyFilters(photos.getOrNull(index)?.id) else rebuildRows()
         }
         if (selectionMode) setSelectionMode(false)
         refresh()
@@ -1359,6 +1479,81 @@ class MainActivity : AppCompatActivity() {
         PhotoLogic.laplacianVariance(gray, w, h).toFloat()
     } catch (e: Exception) {
         Float.MAX_VALUE // 읽지 못한 사진은 흐린 사진으로 치지 않음
+    }
+
+    // ============================================================ 비슷한 사진 찾기
+
+    private fun hashFile() = File(filesDir, "photo_hashes.txt")
+
+    private fun loadHashCache() {
+        blurIo.execute {
+            runCatching {
+                hashFile().takeIf { it.exists() }?.forEachLine { line ->
+                    PhotoHash.parseLine(line)?.let { (id, h) -> hashes[id] = h }
+                }
+            }
+        }
+    }
+
+    /** 새 사진의 지문을 폰 안에서 계산하고 (파일에 저장) 비슷한 것끼리 묶는다 */
+    private fun ensureSimilarScan() {
+        if (similarScanning) return
+        val snapshot = allPhotos.toList()
+        similarScanning = true
+        blurIo.execute {
+            val todo = snapshot.filter { hashes[it.id]?.size != it.size }
+            val total = todo.size
+            val out = StringBuilder()
+            var done = 0
+            for (p in todo) {
+                if (Thread.currentThread().isInterrupted) return@execute
+                hashOf(p)?.let {
+                    hashes[p.id] = it
+                    out.append(it.toLine(p.id)).append('\n')
+                }
+                done++
+                if (done % 25 == 0 || done == total) {
+                    runCatching { hashFile().appendText(out.toString()) }
+                    out.setLength(0)
+                    val d = done
+                    // 찾는 동안에도 조금씩 결과를 보여준다
+                    val partial = if (d % 500 == 0) SimilarLogic.group(snapshot, hashes) else null
+                    main.post { onSimilarProgress(d, total, partial, finished = false) }
+                }
+            }
+            val result = SimilarLogic.group(snapshot, hashes)
+            main.post { onSimilarProgress(total, total, result, finished = true) }
+        }
+    }
+
+    private fun onSimilarProgress(done: Int, total: Int, groups: List<List<Long>>?, finished: Boolean) {
+        if (isDestroyed) return
+        if (finished) similarScanning = false
+        if (groups != null) similarIds = groups
+        if (viewMode != ViewMode.SIMILAR) return
+        if (finished) {
+            blurProgressBox.visibility = View.GONE
+        } else {
+            blurProgressBox.visibility = View.VISIBLE
+            blurProgressText.text = "비슷한 사진 찾는 중  %,d / %,d".format(done, total)
+            blurProgress.max = total
+            blurProgress.setProgressCompat(done, true)
+        }
+        // 고르거나 지우는 중에는 목록을 바꾸지 않는다 (끝났을 때는 반영)
+        if (groups != null && (finished || !(selectionMode || busy || screen == Screen.VIEWER))) {
+            applyFilters(photos.getOrNull(index)?.id)
+            refresh()
+        }
+    }
+
+    private fun hashOf(p: Photo): PhotoHash? = try {
+        var b = contentResolver.loadThumbnail(p.uri, Size(HASH_SIZE, HASH_SIZE), null)
+        if (b.config != Bitmap.Config.ARGB_8888) b = b.copy(Bitmap.Config.ARGB_8888, false)
+        val px = IntArray(b.width * b.height)
+        b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+        SimilarLogic.hash(px, b.width, b.height, p.size)
+    } catch (e: Exception) {
+        null // 읽지 못한 사진은 묶지 않음
     }
 
     // ============================================================ 휴지통 화면
@@ -1564,6 +1759,22 @@ class MainActivity : AppCompatActivity() {
                 if (viewMode == ViewMode.BLURRY) applyFilters(null)
             }
         }
+        tvKept = findViewById(R.id.tvKept)
+        setupThemeSettings()
+        groupSettingsRows()
+        findViewById<View>(R.id.rowKept).setOnClickListener {
+            if (kept.count == 0) return@setOnClickListener
+            MaterialAlertDialogBuilder(this)
+                .setTitle("처음부터 다시 볼까요?")
+                .setMessage("'남기기'한 기록만 지워요. 사진은 지워지지 않아요.")
+                .setPositiveButton("다시 보기") { _, _ ->
+                    kept.clear()
+                    applyFilters(null)
+                    updateSettingsUi()
+                }
+                .setNegativeButton("취소", null)
+                .show()
+        }
         findViewById<View>(R.id.rowManage).setOnClickListener {
             if (Build.VERSION.SDK_INT >= 31) requestManageMedia()
         }
@@ -1577,6 +1788,64 @@ class MainActivity : AppCompatActivity() {
             "사진 정리 " + packageManager.getPackageInfo(packageName, 0).versionName
         } catch (e: Exception) {
             "사진 정리"
+        }
+    }
+
+    private fun setupThemeSettings() {
+        tvNight = findViewById(R.id.tvNight)
+        findViewById<View>(R.id.rowNight).setOnClickListener {
+            val modes = NightMode.entries
+            choose("화면 밝기", modes.map { it.label }.toTypedArray(), settings.nightMode.ordinal) {
+                settings.nightMode = modes[it]
+                AppCompatDelegate.setDefaultNightMode(modes[it].delegate) // 필요하면 화면을 다시 만든다
+            }
+        }
+        findViewById<TextView>(R.id.tvAccent).text = settings.accent.label
+        val box = findViewById<LinearLayout>(R.id.accentSwatches)
+        val size = (48 * resources.displayMetrics.density).toInt()
+        Accent.entries.forEach { a ->
+            val on = a == settings.accent
+            val color = ContextCompat.getColor(this, a.color)
+            val ring = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setStroke(size / 20, if (on) color else Color.TRANSPARENT)
+            }
+            val fill = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(color)
+            }
+            val dot = LayerDrawable(arrayOf(ring, fill)).apply {
+                setLayerInset(0, size / 12, size / 12, size / 12, size / 12)
+                setLayerInset(1, size / 5, size / 5, size / 5, size / 5)
+            }
+            box.addView(View(this).apply {
+                background = dot
+                contentDescription = a.label
+                isSelected = on
+                setOnClickListener {
+                    if (a == settings.accent) return@setOnClickListener
+                    settings.accent = a
+                    recreate()
+                }
+            }, LinearLayout.LayoutParams(size, size).apply { marginEnd = size / 6 })
+        }
+    }
+
+    /** 같은 묶음의 줄들을 한 장의 카드처럼: 묶음의 맨 위/아래만 크게 둥글게 */
+    private fun groupSettingsRows() {
+        val list = findViewById<LinearLayout>(R.id.settingsList)
+        val dp = resources.displayMetrics.density
+        fun isRow(i: Int) = list.getChildAt(i) is LinearLayout
+        for (i in 0 until list.childCount) {
+            if (!isRow(i)) continue
+            val top = (if (isRow(i - 1)) 4 else 20) * dp
+            val bottom = (if (isRow(i + 1)) 4 else 20) * dp
+            val shape = GradientDrawable().apply {
+                setColor(ContextCompat.getColor(this@MainActivity, R.color.surface))
+                cornerRadii = floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom)
+            }
+            val ripple = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.surface3))
+            list.getChildAt(i).background = RippleDrawable(ripple, shape, null)
         }
     }
 
@@ -1607,6 +1876,8 @@ class MainActivity : AppCompatActivity() {
         tvSwipeUp.text = settings.swipeUp.short.ifEmpty { "사용 안 함" }
         tvSwipeDown.text = settings.swipeDown.short.ifEmpty { "사용 안 함" }
         tvBlur.text = BLUR_LABELS[settings.blurSensitivity.coerceIn(0, 2)]
+        tvNight.text = settings.nightMode.label
+        tvKept.text = "%,d장".format(kept.count)
         tvManage.text = when {
             Build.VERSION.SDK_INT < 31 -> "지원 안 함"
             canManageMedia() -> "켜짐"
@@ -1787,6 +2058,8 @@ class MainActivity : AppCompatActivity() {
     companion object {
         private const val THUMB = 320
         private const val BLUR_SIZE = 256
+        private const val HASH_SIZE = 128
+        private const val STATE_SETTINGS = "settings_open"
         private const val MIN_COLUMNS = 2
         private const val MAX_COLUMNS = 8
         private const val TRASH_CHUNK = 500

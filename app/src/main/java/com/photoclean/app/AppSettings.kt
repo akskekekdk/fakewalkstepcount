@@ -51,6 +51,14 @@ class AppSettings(context: Context) {
         get() = p.getLong("last_update_check", 0)
         set(v) = p.edit().putLong("last_update_check", v).apply()
 
-    private fun enumOr(name: String?, def: SwipeAction) =
-        SwipeAction.entries.firstOrNull { it.name == name } ?: def
+    var nightMode: NightMode
+        get() = enumOr(p.getString("night_mode", null), NightMode.SYSTEM)
+        set(v) = p.edit().putString("night_mode", v.name).apply()
+
+    var accent: Accent
+        get() = enumOr(p.getString("accent", null), Accent.FOREST)
+        set(v) = p.edit().putString("accent", v.name).apply()
+
+    private inline fun <reified T : Enum<T>> enumOr(name: String?, def: T): T =
+        enumValues<T>().firstOrNull { it.name == name } ?: def
 }
